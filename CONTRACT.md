@@ -262,7 +262,17 @@ but what that changes is a race, red in other rows each time.
 Definitions and calls, recursion, missing and extra arguments, scalars by value
 and arrays by reference, an unset argument that becomes an array in the callee,
 parameters that share a global's name.
-Cases: 120 tables, 600 generated, all seeded.
+
+What was measured on gawk 5.4.2 and is held to: a variable never used may become an array
+in the function it is given to, and is a scalar for good once the function so much as
+assigns to its parameter; arguments past the declared ones are worked out and warned of
+at every call; a function that is not there is fatal only when it is called; `next`,
+`nextfile` and `exit` leave through any number of calls; and what a function prints
+comes before the line of the `print` that called it.
+
+Not asked: an element passed to be made an array, which is an array of arrays; and the
+words of three syntax errors, which come with M9.
+Cases: 222 by hand, 600 generated from a seed.
 Controls: an array passed by copy; a local that keeps its value between calls.
 
 Until M8b a call takes some of the system's stack, so the depth of recursion is
@@ -315,7 +325,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,284 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,662 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 
@@ -432,7 +442,9 @@ anything, since no record ends there:
   statement returns, never as a value from its region. A returned value goes into
   a place the machine keeps for it.
 - The arguments and locals of a function, M8, live in one stack that the machine
-  keeps, so a call inside a loop needs no region of its own.
+  keeps, so a call inside a loop needs no region of its own. Calls outside any loop
+  hold what they make until the first of them is over, so once that is 4 MiB a function's
+  body runs in a turn of its own.
 - The test is a workload that only loops in `BEGIN`: `integer-loop`, and
   `string-build` for text. Its peak has to stay within the bound in
   `tests/workloads.json`, and a control that makes a loop's turns sixty-four times
