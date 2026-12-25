@@ -2381,8 +2381,7 @@ fn stream_function(
     if name.len == 0 {
         return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
     }
-    var k = stream.find_out(m.streams.outs, name, false)
-    if k < 0 { k = stream.find_out(m.streams.outs, name, true) }
+    let k = stream.newest(m.streams.outs, m.streams.ins, name, false)
     if k >= 0 { return if stream.flush(mut m.streams, mut output, k) then 0.0 else -1.0 }
     // The two standard outputs are there without being opened.
     if stream.is_standard(name) {
@@ -2390,17 +2389,14 @@ fn stream_function(
     }
     let shown = str_from_utf8(name) else "?"
     let where = place(m, line)
-    if stream.find_in(m.streams.ins, name, false) >= 0 {
-        eprint(
-            "{m.name}: {where} warning: fflush: cannot flush: file `{shown}' opened for reading, not writing",
-        )
-    } else if stream.find_in(m.streams.ins, name, true) >= 0 {
-        eprint(
-            "{m.name}: {where} warning: fflush: cannot flush: pipe `{shown}' opened for reading, not writing",
-        )
-    } else {
+    if k == -stream.NOWHERE {
         eprint(
             "{m.name}: {where} warning: fflush: `{shown}' is not an open file, pipe or co-process",
+        )
+    } else {
+        let what = if m.streams.ins[-1 - k].command then "pipe" else "file"
+        eprint(
+            "{m.name}: {where} warning: fflush: cannot flush: {what} `{shown}' opened for reading, not writing",
         )
     }
     -1.0

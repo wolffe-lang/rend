@@ -17,6 +17,9 @@ const OUTPUT: int = 1
 
 const ERROR: int = 2
 
+/// More than there are ever streams.
+pub const NOWHERE: int = 1000000000
+
 /// How much is held before it is written.
 pub const FULL: int = 65536
 
@@ -351,6 +354,26 @@ pub fn close(mut t: Streams, mut output: List[byte], name: List[byte]) -> int {
     close_last(mut t, mut output, name, false)
 }
 
+/// The stream of that name that was opened last: its place among the outputs, or -1 -
+/// its place among the inputs, or 0 - NOWHERE.
+pub fn newest(outs: List[Out], ins: List[In], name: List[byte], any: bool) -> int {
+    var born: int = 0
+    var place: int = -NOWHERE
+    for k in 0..outs.len {
+        if outs[k].born > born && (any || same(outs[k].name, name)) {
+            born = outs[k].born
+            place = k
+        }
+    }
+    for k in 0..ins.len {
+        if ins[k].born > born && (any || same(ins[k].name, name)) {
+            born = ins[k].born
+            place = -1 - k
+        }
+    }
+    place
+}
+
 /// Close everything, the last opened first.
 pub fn close_all(mut t: Streams, mut output: List[byte]) {
     for _ in 0..t.outs.len + t.ins.len {
@@ -359,22 +382,7 @@ pub fn close_all(mut t: Streams, mut output: List[byte]) {
 }
 
 fn close_last(mut t: Streams, mut output: List[byte], name: List[byte], any: bool) -> int {
-    var born: int = 0
-    var place: int = -1
-    var reads = false
-    for k in 0..t.outs.len {
-        if t.outs[k].born > born && (any || same(t.outs[k].name, name)) {
-            born = t.outs[k].born
-            place = k
-        }
-    }
-    for k in 0..t.ins.len {
-        if t.ins[k].born > born && (any || same(t.ins[k].name, name)) {
-            born = t.ins[k].born
-            place = k
-            reads = true
-        }
-    }
-    if place < 0 { return -1 }
-    if reads then close_in(mut t, place) else close_out(mut t, mut output, place)
+    let place = newest(t.outs, t.ins, name, any)
+    if place == -NOWHERE { return -1 }
+    if place < 0 then close_in(mut t, -1 - place) else close_out(mut t, mut output, place)
 }
