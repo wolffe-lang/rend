@@ -268,3 +268,5 @@
 {"name":"o-rule-8","argv":["BEGIN { while ((getline line) > 0) n++; print n } END { print NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-rule-9","argv":["{ \"echo \" $1 \" | cat\" | getline v; w = w v } END { print w }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-rule-10","argv":["{ print; if (NR == 2) exit 4 } END { print \"x\" > \"o\"; close(\"o\"); getline < \"o\"; print $0, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-closed-1","argv":["BEGIN { print \"x\"; print \"a\" >> \"/dev/fd/8\"; print \"after\" }"],"section":"streams"}
+{"name":"o-closed-2","argv":["BEGIN { x = \"kept\"; print (getline x < \"/dev/fd/9\"), x, (getline < \"/dev/fd/9\") }"],"section":"streams"}
