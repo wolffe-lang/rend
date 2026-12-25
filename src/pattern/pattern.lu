@@ -567,7 +567,7 @@ fn first_empty(p: Pattern, text: List[byte], lo: int, hi: int, from: int, stop: 
     if p.empties == ALWAYS { return if from <= stop then from else -1 }
     if p.empties & 21845 == 0 && p.empties != 0 {
         // Only at the start.
-        return if from == lo && empty_at(p, text, lo, hi, lo) then lo else -1
+        return if from == lo && lo <= stop && empty_at(p, text, lo, hi, lo) then lo else -1
     }
     var i = from
     while i <= stop {
