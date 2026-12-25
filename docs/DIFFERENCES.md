@@ -3,10 +3,11 @@
 rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
-Most were decided before the code they concern was written, and only `lost-field`
-and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go in
-`tests/divergences.json` under the name used here. A case that only needs its
-output lines compared in any order says so in the case itself.
+Most were decided before the code they concern was written, and only `lost-field`,
+`nan-sign` and `own-text` can be seen yet. When a difference becomes real, its
+exact cases, with both programs' bytes, go in `tests/divergences.json` under the
+name used here. A case that only needs its output lines compared in any order says
+so in the case itself.
 
 ## `array-order`
 
@@ -33,6 +34,14 @@ next change to a field. In `{ $0 = 5; $3 = "x"; print $3 }` it prints an empty
 line. rend keeps the change, as POSIX requires, and prints `x`, as macOS's awk
 does. gawk keeps it too when `$0` is assigned a string, or when the whole record
 is read before any field. The cases are in `tests/divergences.json`.
+
+## `nan-sign`
+
+rend writes every value that is not a number as `+nan`. gawk writes `+nan` or
+`-nan`, by the sign bit of the value. For the result of an operation, such as
+infinity less infinity, that bit is the processor's choice, so gawk itself prints
+different signs on different machines. wolf has no way to read the bit. Such a
+value compares as gawk's does.
 
 ## `own-text`
 

@@ -46,5 +46,37 @@
    null
   ],
   "rule": "lost-field"
+ },
+ "v-text-10": {
+  "case_sha256": "1d7a606168854591b3540ca57dd2530f8aa33b74061105403618a732a43842b5",
+  "gnu": [
+   "2b6e616e202d6e616e0a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "2b6e616e202b6e616e0a",
+   "",
+   0,
+   null
+  ],
+  "rule": "nan-sign"
+ },
+ "v-text-field-4": {
+  "case_sha256": "85e2e7af52144325853a112ce750169bc78eb3b4ade8a19f7e755a043e9738e0",
+  "gnu": [
+   "2d6e616e202b6e616e202d6e616e0a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "2b6e616e202b6e616e202b6e616e0a",
+   "",
+   0,
+   null
+  ],
+  "rule": "nan-sign"
  }
 }

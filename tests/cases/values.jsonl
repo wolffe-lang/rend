@@ -2,7 +2,7 @@
 {"name":"v-const-2","argv":["BEGIN { print 1e5 \"x\" }"],"section":"values"}
 {"name":"v-const-3","argv":["BEGIN { print 1.e2, .5e1, 5., .5 }"],"section":"values"}
 {"name":"v-const-4","argv":["BEGIN { print 1e, 2 }"],"section":"values"}
-{"name":"v-const-5","argv":["BEGIN { print 1e+, 2 }"],"section":"values"}
+{"name":"v-const-5","argv":["BEGIN { print 1e+1, 2e+ 3 }"],"section":"values"}
 {"name":"v-const-6","argv":["BEGIN { print 0x1A, 0X1f, 0xff }"],"section":"values"}
 {"name":"v-const-7","argv":["BEGIN { print 011, 017, 00 }"],"section":"values"}
 {"name":"v-const-8","argv":["BEGIN { print 08, 019, 09.5 }"],"section":"values"}
@@ -257,7 +257,7 @@
 {"name":"v-unset-2","argv":["BEGIN { x = u; x++; print x, u }"],"section":"values"}
 {"name":"v-unset-3","argv":["BEGIN { print (u == u), (u == v), (u < v) }"],"section":"values"}
 {"name":"v-unset-4","argv":["BEGIN { print length_, u + v, u v \"|\" }"],"section":"values"}
-{"name":"v-unset-5","argv":["BEGIN { x[1]; print \"x\"; u = 3; print u }"],"section":"values"}
+{"name":"v-unset-5","argv":["BEGIN { print (u ? \"t\" : \"f\"), u; u = 3; print u, (u == 3) }"],"section":"values"}
 {"name":"v-unset-field","argv":["{ x = $9; print x, x + 0, (x == 0), (x == \"\"); print NF }"],"section":"values","stdin":{"text":"a b\n"}}
 {"name":"v-kept-1","argv":["BEGIN { x = \"010\"; y = x + 0; print x, y }"],"section":"values"}
 {"name":"v-kept-2","argv":["BEGIN { x = 1e3; print x; x = \"1e3\"; print x, x + 0 }"],"section":"values"}
