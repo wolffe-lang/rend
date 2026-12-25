@@ -669,7 +669,7 @@ fn joined(mut p: Parser, text: List[byte], least: int) -> int ! {halt} {
             left = add(mut p, IN, name, line, [left])
             continue
         }
-        if kind == lex.AND || kind == lex.OR { newlines(mut p, text)? }
+        if kind == lex.OR { newlines(mut p, text)? }
         let right = joined(mut p, text, binds + 1)?
         let node = if kind == lex.COMPARE {
             COMPARE
