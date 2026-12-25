@@ -8,8 +8,9 @@ Each row of tests/parse/*.jsonl is a program. Two things are asked of it.
 1. The same programs are taken. gawk reads the text under -o/dev/null, which parses and never
    runs it; rend reads it under --rend-parse. Both take it or both refuse it. A row may carry
    `later`, the name of something gawk takes and rend refuses by name until its milestone, or
-   `differs`, a decided difference: then gawk must take it and rend must refuse it (exit 2 for
-   `later`), so a row that starts to agree is stale and fails.
+   `differs`, why the two disagree for now or by decision: then gawk must take the first and
+   rend refuse it with exit 2, and exactly one of them must take the second, so a row that starts
+   to agree is stale and fails.
 2. It is read the same way. --rend-parse prints the program back with every grouping in
    parentheses. gawk runs the original and the print-back on the same input in fresh
    directories, and standard output, exit status and the files left behind must be equal. And
@@ -62,9 +63,8 @@ def check(row, rend, gawk, work):
         ours, printed, said = call(rend, ['--rend-parse', text], work)
         if gnu is None or ours not in (0, 1, 2):
             return 'differ', 'gawk %s, rend %s %s' % (gnu, ours, said[-200:].decode('latin-1'))
-        for key, status in (('later', 2), ('differs', None)):
+        for key, right in (('later', gnu == 0 and ours == 2), ('differs', (gnu == 0) != (ours == 0))):
             if key in row:
-                right = gnu == 0 and ours != 0 and status in (None, ours)
                 return ('reviewed' if right else 'stale-review'), '%s: gawk %d, rend %d' % (row[key], gnu, ours)
         if (gnu == 0) != (ours == 0):
             return 'differ', 'gawk %s it, rend %s it: %s' % ('takes' if gnu == 0 else 'refuses', 'takes' if ours == 0

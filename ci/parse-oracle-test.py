@@ -77,7 +77,8 @@ class Verdicts(unittest.TestCase):
 
     def test_a_decided_difference_holds_only_while_it_is_one(self):
         self.assertEqual(self.ask('strict', differs='x')[0], 'reviewed')
-        self.assertEqual(self.ask('a', differs='x')[0], 'stale-review')
+        for program in ('a', 'bad'):
+            self.assertEqual(self.ask(program, differs='x')[0], 'stale-review', program)
 
 
 class Rows(unittest.TestCase):

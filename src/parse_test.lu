@@ -48,9 +48,11 @@ fn main() {
     )
     assert(reads("BEGIN {{ getline < \"f\" + 1 }}", "BEGIN {{ (getline < (\"f\" + 1)); }}\n"))
     // `>` in a print list, and in parentheses.
-    assert(reads("BEGIN {{ print a, b > \"f\" }}", "BEGIN {{ print(a, b) > \"f\"; }}\n"))
-    assert(reads("BEGIN {{ print (a > b) c }}", "BEGIN {{ print(((a > b) c)); }}\n"))
-    assert(reads("BEGIN {{ print (a, b) in m }}", "BEGIN {{ print(((a, b) in m)); }}\n"))
+    assert(reads("BEGIN {{ print a, b > \"f\" }}", "BEGIN {{ print a, b > \"f\"; }}\n"))
+    assert(reads("BEGIN {{ print (a > b) c }}", "BEGIN {{ print ((a > b) c); }}\n"))
+    assert(reads("BEGIN {{ print (a, b) in m }}", "BEGIN {{ print ((a, b) in m); }}\n"))
+    assert(reads("BEGIN {{ print \"x\" | getline }}", "BEGIN {{ print \"x\" | (getline); }}\n"))
+    assert(reads("BEGIN {{ print (\"x\" | getline) }}", "BEGIN {{ print (\"x\" | getline); }}\n"))
     // Statements and where they end.
     assert(
         reads(
@@ -58,7 +60,7 @@ fn main() {
             "{{ if (x) {{ if (y) {{ a; }} else {{ b; }} }} else {{ c; }} }}\n",
         ),
     )
-    assert(reads("{{ do x; while (y) z }}", "{{ do {{ x; }} while (y); z; }}\n"))
+    assert(reads("{{ do x; while (y) z }}", "{{ do {{ x; }} while (y) z; }}\n"))
     assert(reads("{{ for (;;) break }}", "{{ for (; ; ) {{ break; }} }}\n"))
     assert(reads("{{ for (k in m) delete m[k, 1] }}", "{{ for (k in m) {{ delete m[k, 1]; }} }}\n"))
     // A program neither awk takes.

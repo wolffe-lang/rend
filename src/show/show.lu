@@ -189,11 +189,12 @@ fn print_statement(mut out: List[byte], p: parse.Program, at: int) {
     let value = p.nodes[at].value
     let count = p.nodes[at].count
     let items = if value == 0 then count else count - 1
+    // Every operand that is not a single one carries its own parentheses, so the
+    // list needs none.
     put(mut out, if p.nodes[at].kind == parse.PRINT then "print" else "printf")
     if items > 0 {
-        put(mut out, "(")
+        put(mut out, " ")
         list(mut out, p, at, 0, items)
-        put(mut out, ")")
     }
     if value != 0 {
         put(
@@ -237,6 +238,14 @@ fn leaving(mut out: List[byte], p: parse.Program, at: int, word: str) {
     put(mut out, ";")
 }
 
+// A statement under another, in braces whether or not the program wrote them.
+fn body(mut out: List[byte], p: parse.Program, at: int) {
+    if p.nodes[at].kind == parse.BLOCK { return statement(mut out, p, at) }
+    put(mut out, "{{ ")
+    statement(mut out, p, at)
+    put(mut out, " }}")
+}
+
 fn statement(mut out: List[byte], p: parse.Program, at: int) {
     if p.nodes[at].kind == parse.BLOCK {
         put(mut out, "{{")
@@ -248,26 +257,24 @@ fn statement(mut out: List[byte], p: parse.Program, at: int) {
     } else if p.nodes[at].kind == parse.IF {
         put(mut out, "if (")
         expression(mut out, p, child(p, at, 0))
-        put(mut out, ") {{ ")
-        statement(mut out, p, child(p, at, 1))
-        put(mut out, " }}")
+        put(mut out, ") ")
+        body(mut out, p, child(p, at, 1))
         if p.nodes[at].count > 2 {
-            put(mut out, " else {{ ")
-            statement(mut out, p, child(p, at, 2))
-            put(mut out, " }}")
+            put(mut out, " else ")
+            body(mut out, p, child(p, at, 2))
         }
     } else if p.nodes[at].kind == parse.WHILE {
         put(mut out, "while (")
         expression(mut out, p, child(p, at, 0))
-        put(mut out, ") {{ ")
-        statement(mut out, p, child(p, at, 1))
-        put(mut out, " }}")
+        put(mut out, ") ")
+        body(mut out, p, child(p, at, 1))
     } else if p.nodes[at].kind == parse.DO {
-        put(mut out, "do {{ ")
-        statement(mut out, p, child(p, at, 0))
-        put(mut out, " }} while (")
+        // What follows needs no `;` after the test, and one would be a statement.
+        put(mut out, "do ")
+        body(mut out, p, child(p, at, 0))
+        put(mut out, " while (")
         expression(mut out, p, child(p, at, 1))
-        put(mut out, ");")
+        put(mut out, ")")
     } else if p.nodes[at].kind == parse.FOR {
         put(mut out, "for (")
         simple(mut out, p, child(p, at, 0))
@@ -277,17 +284,15 @@ fn statement(mut out: List[byte], p: parse.Program, at: int) {
         }
         put(mut out, "; ")
         simple(mut out, p, child(p, at, 2))
-        put(mut out, ") {{ ")
-        statement(mut out, p, child(p, at, 3))
-        put(mut out, " }}")
+        put(mut out, ") ")
+        body(mut out, p, child(p, at, 3))
     } else if p.nodes[at].kind == parse.FOR_IN {
         put(mut out, "for (")
         expression(mut out, p, child(p, at, 0))
         put(mut out, " in ")
         expression(mut out, p, child(p, at, 1))
-        put(mut out, ") {{ ")
-        statement(mut out, p, child(p, at, 2))
-        put(mut out, " }}")
+        put(mut out, ") ")
+        body(mut out, p, child(p, at, 2))
     } else if p.nodes[at].kind == parse.BREAK {
         put(mut out, "break;")
     } else if p.nodes[at].kind == parse.CONTINUE {

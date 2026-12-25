@@ -597,7 +597,9 @@ fn common(mut p: Parser, text: List[byte]) -> int ! {halt} {
         if joins(p) {
             let right = additive(mut p, text)?
             left = add(mut p, CONCAT, 0, line, [left, right])
-        } else if p.scan.kind == lex.PIPE && peek(p, text) == lex.GETLINE {
+        } else if p.scan.kind == lex.PIPE && !p.printing && peek(p, text) == lex.GETLINE {
+            // In a print list, outside parentheses, `|` is the redirection:
+            // `print "x" | getline` pipes to the command that getline names.
             advance(mut p, text)?
             advance(mut p, text)?
             var kids = [left]
@@ -1045,6 +1047,7 @@ fn items(mut p: Parser, text: List[byte]) -> () ! {halt} {
             rule(mut p, text)?
         }
         (mut p.out.items).push(item)
+        newlines(mut p, text)?
         if p.scan.kind == lex.SEMICOLON { advance(mut p, text)? }
         newlines(mut p, text)?
     }
