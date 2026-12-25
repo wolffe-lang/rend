@@ -1698,7 +1698,7 @@ fn repeat(
     while code == GO {
         region turn {
             var inner = pattern.spaces()
-            while code == GO && inner.bytes < TURN_BYTES {
+            while code == GO && inner.bytes < 64 * TURN_BYTES {
                 code = round(program, mut m, mut inner, at, true, mut out)?
             }
             sound(mut m, inner.others.stuck)?
