@@ -19,7 +19,7 @@
   {"name": "field-sum", "milestone": 3, "argv": ["{ s += $3 } END { print s }"], "input": "lines", "times": 3, "slack_kib": 8192, "timed": true},
   {"name": "regex-filter", "milestone": 4, "argv": ["/err(or|no)[0-9]+/ { n++ } END { print n }"], "input": "lines", "times": 3, "slack_kib": 8192, "timed": true},
   {"name": "regex-fields", "milestone": 4, "argv": ["-F[: /]+", "{ print $2, NF }"], "input": "colons-short", "times": 3, "slack_kib": 8192, "timed": true},
-  {"name": "integer-loop", "milestone": 5, "argv": ["BEGIN { for (i = 0; i < 20000000; i++) s += i % 7; print s }"], "input": "none", "times": 3, "slack_kib": 8192, "timed": true},
+  {"name": "integer-loop", "milestone": 5, "argv": ["BEGIN { for (i = 0; i < 20000000; i++) s += i % 7; print s }"], "input": "none", "times": 2, "slack_kib": 4096, "timed": true},
   {"name": "substitute", "milestone": 5, "argv": ["{ gsub(/[aeiou]+/, \"<&>\"); print }"], "input": "lines-short", "times": 3, "slack_kib": 8192, "timed": true},
   {"name": "string-build", "milestone": 5, "argv": ["{ s = s substr($2, 1, 1) } END { print length(s) }"], "input": "lines", "times": 4, "slack_kib": 8192, "timed": true},
   {"name": "word-count", "milestone": 6, "argv": ["{ for (i = 1; i <= NF; i++) c[$i]++ } END { for (k in c) n++; print n }"], "input": "lines", "times": 3, "slack_kib": 8192, "timed": true},
