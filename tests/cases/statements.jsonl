@@ -132,6 +132,7 @@
 {"name":"c-sub-field","argv":["{ gsub(/[0-9]/, \"<&&>\"); print; print sub(/</, \"\", $1), $0, NF }"],"section":"statements","stdin":{"text":"1 a2\n\n33\n"}}
 {"name":"c-sub-field-many","argv":["{ $2 = \"a a\"; print gsub(/a/, \"b\", $2), $0, NF; print gsub(/ /, \"_\"), $0, NF }"],"section":"statements","stdin":{"text":"1 2 3\nx\n"}}
 {"name":"c-sub-field-far","argv":["{ print gsub(/a/, \"b\", $5), NF; print sub(/^/, \"x\", $5), NF, $0 }"],"section":"statements","stdin":{"text":"1 2\n"}}
+{"name":"c-sub-field-none","argv":["{ print gsub(/a/, \"b\", $4), NF, \"[\" $0 \"]\"; $1 = $1; print \"[\" $0 \"]\"; print sub(/z/, \"\", $6), NF, \"[\" $0 \"]\"; $2 = \"q\"; print \"[\" $0 \"]\" }"],"section":"statements","stdin":{"text":"1 2\n\n"}}
 {"name":"c-sub-field-kind","argv":["{ sub(/z/, \"\"); print ($1 < 9), $0; sub(/1/, \"1\"); print ($1 < 9), ($0 < 9); sub(/0/, \"0\", $1); print ($1 < 9) }"],"section":"statements","stdin":{"text":"10\n"}}
 {"name":"c-sub-field-each","argv":["{ $0 = \"b a b\"; print sub(/b/, \"x\", $3), $0; print sub(/ /, \"\", $(1 + 1)), NF; print gsub(/$/, \"!\"), $0; print gsub(/\\y/, \"|\"), $0; print sub(/a/, \"q\", $(2)), $0 }"],"section":"statements","stdin":{"text":"x\n"}}
 {"name":"c-math-17-1","argv":["BEGIN { OFMT = \"%.17g\"; for (i = 1; i <= 40; i++) print sqrt(i / 7), log(i / 9) }"],"section":"statements"}

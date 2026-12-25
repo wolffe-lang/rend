@@ -6,8 +6,8 @@ for byte with gawk 5.4.2.
 ## Status
 
 **Not an awk yet.** rend reads the whole language and runs a small part of it:
-`BEGIN`, `END`, patterns and ranges; regular expressions, with `~`, `!~` and
-`match`; `print`; records and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`, `NF`, `NR` and
+`BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
+expressions, with `~` and `!~`; the functions on texts and numbers; `print`; records and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`, `NF`, `NR` and
 `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`, `||` and `?:`,
 with numbers written by `OFMT` and `CONVFMT`.
 
@@ -15,7 +15,8 @@ with numbers written by `OFMT` and `CONVFMT`.
 rend -F: '{ n += $3 > 99; s += $3 } END { print n, s / NR }' < /etc/passwd
 ```
 
-There is no `if` yet, and there are no loops, functions, arrays or redirections.
+There are no arrays, redirections or functions of your own yet, and no `printf`,
+`sprintf` or `split`.
 The shortest-match operators, `a*?` and the like, are refused. Input is standard
 input only, and `-F` is the only option.
 
@@ -50,7 +51,7 @@ decided for later, are explained in
 parenthesised copy of it do the same thing.
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. Nine of them can run today.
+beside gawk's. Twelve of them can run today.
 
 ## Clean room
 

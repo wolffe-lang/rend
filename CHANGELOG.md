@@ -17,3 +17,7 @@
 - Patterns: expressions and ranges choose records; regular expressions, constant or
   made while running, with `~`, `!~` and `match`; `FS` and `RS` as regular
   expressions. The shortest-match operators, `a*?` and the like, are refused.
+- Statements and functions: `if`, `while`, `do`, `for`, `break`, `continue`, `next`,
+  `nextfile` and `exit`; `length`, `substr`, `index`, `match`, `sub`, `gsub`,
+  `tolower`, `toupper` and the arithmetic functions. A loop frees what it makes as it
+  goes, and a string that grows is added to in place.

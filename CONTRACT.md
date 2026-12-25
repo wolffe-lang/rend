@@ -173,7 +173,7 @@ arithmetic functions. `split` comes with arrays, M6, and `sprintf` with `printf`
 sequence is a named difference. What is checked is what POSIX promises: a value
 in [0, 1), the same sequence for the same seed, and `srand`'s return values.
 
-Cases: 140 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
+Cases: 141 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
 `gsub` over 30 patterns x 12 replacements x 8 strings, 2,880; 1,000 seeded
 control-flow programs).
 Controls: a `gsub` that also takes the empty match right after a match; a
@@ -233,7 +233,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,271 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,272 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 

@@ -1113,6 +1113,7 @@ fn substitute(
     var where = 0
     var text = List[byte]()
     var kept = true
+    var stale = m.record.stale
     if program.nodes[at].count > 2 {
         let third = child(program, at, 2)
         let kind = program.nodes[third].kind
@@ -1126,6 +1127,7 @@ fn substitute(
     if kept {
         if where >= 0 {
             // Naming a field past the last makes it, whether or not it changes.
+            stale = m.record.stale
             if where > record.count(mut m.record, mut s) {
                 record.resize(mut m.record, where, mut s)
             }
@@ -1141,6 +1143,9 @@ fn substitute(
         replace(s.made[-1 - k], mut s.beside[-1 - k], mut s.others, text, with, all, mut out)
     }
     s.bytes += text.len + out.len
+    // Nothing replaced: a field that was made is there, and the record's text is not
+    // put together again for it.
+    if count == 0 { m.record.stale = stale }
     if kept && count > 0 {
         let v = Value { kind: record.TEXT, number: 0.0, text: out }
         assign(mut m, mut s, where, v, program.nodes[at].line)?
