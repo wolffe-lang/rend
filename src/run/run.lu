@@ -1075,6 +1075,10 @@ fn has_item(program: parse.Program, kind: int) -> bool {
 // How many records one turn takes at most.
 const TURN: int = 1024
 
+// The same when a pattern ends records: each search for one makes lists as long as
+// the input held, where a search in a record makes them as long as the record.
+const SHORT_TURN: int = 128
+
 // Read records and run the rules on each. A turn's region holds what its records
 // make and need no longer, and frees it at the turn's end; what lasts, the
 // record, the variables and the output, is kept in buffers of the machine's own
@@ -1084,7 +1088,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
     while more {
         region turn {
             var s = pattern.spaces()
-            var left = TURN
+            var left = if m.record.record_mode == record.PATTERN then SHORT_TURN else TURN
             while more && left > 0 {
                 left -= 1
                 more = record.next(mut m.record, mut s) else |_| {
