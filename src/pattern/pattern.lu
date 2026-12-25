@@ -732,14 +732,27 @@ pub fn find(
     hi: int,
 ) -> re.Span ! {none} {
     let who = stand_in(mut o, p, text, lo, hi, crosses(p, text, lo, hi))
+    let any = solid_begin(p, mut w, mut o, who, text, lo, hi)
+    find_from(p, mut w, mut o, who, any, text, lo, hi, lo)?
+}
+
+/// The same from `from` on, when `stand_in` gave `who` and `solid_begin` gave `any`
+/// for the bytes: one text can then be gone through match by match.
+pub fn find_from(
+    p: Pattern,
+    mut w: re.Workspace,
+    mut o: Others,
+    who: int,
+    any: bool,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    let beyond = re.Span { lo: hi + 1, hi: hi + 1 }
     var span = re.Span { lo: hi + 1, hi: hi + 1 }
-    if solid_begin(p, mut w, mut o, who, text, lo, hi) {
-        span = solid_next(p, mut w, mut o, who, text, lo, hi, lo) else re.Span {
-            lo: hi + 1,
-            hi: hi + 1,
-        }
-    }
-    let i = first_empty(p, text, lo, hi, lo, span.lo - 1)
+    if any { span = solid_next(p, mut w, mut o, who, text, lo, hi, from) else beyond }
+    let i = first_empty(p, text, lo, hi, from, span.lo - 1)
     if i >= 0 { return re.Span { lo: i, hi: i } }
     if span.lo > hi { return none }
     span

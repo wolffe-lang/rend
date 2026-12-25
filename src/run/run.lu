@@ -88,6 +88,11 @@ pub struct Machine {
     nf_count: int,
     /// Awk's name, for messages.
     name: str,
+    /// Which function each of lex's names is.
+    functions: List[int],
+    /// Where the random numbers are, and the seed they started from.
+    random: int,
+    seed: f64,
     /// The status `exit` asked for.
     status: int,
     /// Why the run stopped, or nothing.
@@ -158,7 +163,7 @@ fn beyond_expression(program: parse.Program, at: int) -> int {
         kind == parse.CONDITION ||
         kind == parse.REGEX ||
         kind == parse.MATCH ||
-        kind == parse.BUILTIN && program.nodes[at].count == 2 && lex.builtin(value) == "match"
+        kind == parse.BUILTIN && function_of(lex.builtin(value)) != NO_FUNCTION
     if !runs { return line }
     for i in 0..program.nodes[at].count {
         let inner = beyond_expression(program, child(program, at, i))
@@ -231,7 +236,10 @@ pub fn beyond(program: parse.Program) -> int {
 fn leaves(program: parse.Program, at: int, name: int) -> bool {
     let kind = program.nodes[at].kind
     if kind == parse.CALL || kind == parse.GETLINE || kind == parse.PIPE_GETLINE { return false }
-    if kind == parse.BUILTIN && lex.builtin(program.nodes[at].value) != "match" { return false }
+    if kind == parse.BUILTIN {
+        let function = function_of(lex.builtin(program.nodes[at].value))
+        if function == NO_FUNCTION || function == SUB || function == GSUB { return false }
+    }
     if kind == parse.ASSIGN || kind == parse.BEFORE || kind == parse.AFTER {
         let place = child(program, at, 0)
         if program.nodes[place].kind == parse.NAME && program.nodes[place].value == name {
@@ -257,6 +265,67 @@ fn sets_format(program: parse.Program, at: int) -> bool {
         if sets_format(program, child(program, at, i)) { return true }
     }
     false
+}
+
+// The functions this build runs.
+const NO_FUNCTION: int = 0
+
+const LENGTH: int = 1
+
+const INDEX: int = 2
+
+const MATCH: int = 3
+
+const SUB: int = 4
+
+const GSUB: int = 5
+
+const INT: int = 6
+
+const SQRT: int = 7
+
+const EXP: int = 8
+
+const LOG: int = 9
+
+const SIN: int = 10
+
+const COS: int = 11
+
+const ATAN2: int = 12
+
+const RAND: int = 13
+
+const SRAND: int = 14
+
+// From here on they give text.
+const SUBSTR: int = 15
+
+const TOLOWER: int = 16
+
+const TOUPPER: int = 17
+
+fn function_of(name: str) -> int {
+    match name {
+        "length" => LENGTH,
+        "index" => INDEX,
+        "match" => MATCH,
+        "sub" => SUB,
+        "gsub" => GSUB,
+        "int" => INT,
+        "sqrt" => SQRT,
+        "exp" => EXP,
+        "log" => LOG,
+        "sin" => SIN,
+        "cos" => COS,
+        "atan2" => ATAN2,
+        "rand" => RAND,
+        "srand" => SRAND,
+        "substr" => SUBSTR,
+        "tolower" => TOLOWER,
+        "toupper" => TOUPPER,
+        _ => NO_FUNCTION,
+    }
 }
 
 // Whether a node is `v = v x`, with any number of things joined to the end of v.
@@ -306,11 +375,15 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         nf_turn: -1,
         nf_count: 0,
         name: name,
+        functions: List[int](),
+        random: scattered(FIRST_SEED as int),
+        seed: FIRST_SEED,
         status: 0,
         problem: List[byte](),
     }
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
     for _ in program.items { (mut m.open).push(false) }
+    for name in lex.builtins() { (mut m.functions).push(function_of(name)) }
     for at in 0..program.nodes.len { (mut m.grows).push(adds_to_itself(program, at)) }
     for at in 0..program.nodes.len {
         let late = program.nodes[at].kind == parse.CONCAT && sets_format(program, at)
@@ -565,6 +638,8 @@ fn append(
         append_bytes(mut out, program.pools.strings[slot])
     } else if kind == parse.NAME {
         append_variable(mut m, mut s, slot, mut out, printed)?
+    } else if kind == parse.BUILTIN && m.functions[slot] >= SUBSTR {
+        text_function(program, mut m, mut s, at, mut out)?
     } else if kind == parse.CONCAT && m.late[at] {
         var values = List[Value]()
         operands(program, mut m, mut s, at, mut values)?
@@ -793,6 +868,286 @@ fn match_function(program: parse.Program, mut m: Machine, mut s: pattern.Spaces,
     start
 }
 
+// The seed before the first `srand`, as gawk 5.4.2 reports it.
+const FIRST_SEED: f64 = 1.0
+
+// A seed's place in the sequence: one step of splitmix, so that seeds next to each
+// other start far apart.
+fn scattered(seed: int) -> int {
+    // 31 bits of the seed, so that no product passes 63.
+    var x = (seed & 2147483647) * 2654435769 + 1779033703
+    x = x ^ x >> 29
+    x = (x & 1073741823) * 3266489917 + (x >> 30 & 4294967295)
+    (x ^ x >> 31) & 4611686018427387903 | 1
+}
+
+// The next random number, at least 0 and below 1: 53 bits of a xorshift step kept
+// in 62 bits.
+fn random(mut m: Machine) -> f64 {
+    var x = m.random
+    x = x ^ x << 13 & 4611686018427387903
+    x = x ^ x >> 7
+    x = x ^ x << 17 & 4611686018427387903
+    m.random = if x == 0 then 1 else x
+    (m.random >> 9) as f64 / 9007199254740992.0
+}
+
+// Say that a function was given a number below 0.
+fn negative(mut m: Machine, name: str, x: f64, line: int) {
+    var shown = List[byte]()
+    num.put(mut shown, x, m.ofmt, mut m.work)
+    let text = str_from_utf8(shown) else "?"
+    let where = place(m, line)
+    eprint("{m.name}: {where} warning: {name}: received negative argument {text}")
+}
+
+fn argument_text(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    i: int,
+) -> List[byte] ! {halt} {
+    var text = List[byte]()
+    if program.nodes[at].count == 0 {
+        append_field(mut m, mut s, 0, mut text, false)?
+    } else {
+        append(program, mut m, mut s, child(program, at, i), mut text, false)?
+    }
+    text
+}
+
+fn number_function(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
+    let function = m.functions[program.nodes[at].value]
+    let line = program.nodes[at].line
+    if function == MATCH { return match_function(program, mut m, mut s, at)? }
+    if function == SUB || function == GSUB {
+        return substitute(program, mut m, mut s, at, function == GSUB)?
+    }
+    if function == LENGTH {
+        let text = argument_text(program, mut m, mut s, at, 0)?
+        return text.len as f64
+    }
+    if function == INDEX {
+        let text = argument_text(program, mut m, mut s, at, 0)?
+        let part = argument_text(program, mut m, mut s, at, 1)?
+        return (first_place(text, part) + 1) as f64
+    }
+    if function == RAND { return random(mut m) }
+    if function == SRAND {
+        let before = m.seed
+        m.seed = if program.nodes[at].count == 0 {
+            (time_unix_ms() / 1000) as f64
+        } else {
+            whole_part(number(program, mut m, mut s, child(program, at, 0))?)
+        }
+        m.random = scattered(if m.seed > -9e18 && m.seed < 9e18 then m.seed as int else 0)
+        return before
+    }
+    if function >= SUBSTR {
+        var text = List[byte]()
+        text_function(program, mut m, mut s, at, mut text)?
+        return num.parse(text, 0, text.len)
+    }
+    let x = number(program, mut m, mut s, child(program, at, 0))?
+    if function == INT { return whole_part(x) }
+    if function == EXP { return num.exp(x) }
+    if function == SQRT {
+        if x < 0.0 { negative(mut m, "sqrt", x, line) }
+        return num.root(x)
+    }
+    if function == LOG {
+        if x < 0.0 { negative(mut m, "log", x, line) }
+        return num.ln(x)
+    }
+    if function == ATAN2 {
+        let y = number(program, mut m, mut s, child(program, at, 1))?
+        return num.angle(x, y)
+    }
+    if x - x == 0.0 && (x >= num.TOO_FAR || x <= -num.TOO_FAR) {
+        stop(mut m, "this build does not take the sine or cosine of a number this large")?
+    }
+    if function == SIN then num.sine(x) else num.cosine(x)
+}
+
+// Where `part` first is in `text`, or -1.
+fn first_place(text: List[byte], part: List[byte]) -> int {
+    if part.len == 0 { return if text.len == 0 then -1 else 0 }
+    var from = 0
+    while from + part.len <= text.len {
+        let i = bytes_find(text, part[0], from) else { return -1 }
+        if i + part.len > text.len { return -1 }
+        var same = 1
+        while same < part.len && text[i + same] == part[same] { same += 1 }
+        if same == part.len { return i }
+        from = i + 1
+    }
+    -1
+}
+
+// substr's place or length: the fraction is dropped, and it is kept to a size where
+// sums are safe. What is not a number is below every place.
+fn cut_at(x: f64) -> int {
+    if x != x { return -1 }
+    if x > 1e15 { return 1000000000000000 }
+    if x < -1e15 { return -1000000000000000 }
+    x as int
+}
+
+// Add the text a function gives to `out`.
+fn text_function(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let function = m.functions[program.nodes[at].value]
+    let text = argument_text(program, mut m, mut s, at, 0)?
+    s.bytes += text.len
+    if function == SUBSTR {
+        // gawk 5.4.2 takes a start below 1 as 1, and does not shorten the length.
+        let start = cut_at(number(program, mut m, mut s, child(program, at, 1))?)
+        let lo = if start < 1 then 0 else start - 1
+        var hi = text.len
+        if program.nodes[at].count > 2 {
+            let length = cut_at(number(program, mut m, mut s, child(program, at, 2))?)
+            if lo + length < hi { hi = lo + length }
+        }
+        var i = lo
+        while i < hi {
+            (mut out).push(text[i])
+            i += 1
+        }
+        return
+    }
+    let (first, last, by) = if function == TOUPPER then (97, 122, -32) else (65, 90, 32)
+    for b in text {
+        let c = b as int
+        (mut out).push((if c >= first && c <= last then c + by else c) as byte)
+    }
+}
+
+// Add what replaces a match, bytes lo..hi of `text`. `&` is the match and `\&` an
+// ampersand; before either, two backslashes are one. Anywhere else a backslash is
+// only itself.
+fn append_replacement(mut out: List[byte], with: List[byte], text: List[byte], lo: int, hi: int) {
+    var i = 0
+    while i < with.len {
+        var end = i
+        while end < with.len && with[end] as int == 92 { end += 1 }
+        if end < with.len && with[end] as int == 38 {
+            for _ in 0..(end - i) / 2 { (mut out).push(92 as byte) }
+            if (end - i) % 2 == 1 {
+                (mut out).push(38 as byte)
+            } else {
+                for k in lo..hi { (mut out).push(text[k]) }
+            }
+            i = end + 1
+            continue
+        }
+        if end == i { end = i + 1 }
+        while i < end {
+            (mut out).push(with[i])
+            i += 1
+        }
+    }
+}
+
+// Copy `text` into `out` with its matches replaced, the first or `all`; how many
+// there were. Nothing is matched right where a match just ended.
+fn replace(
+    p: pattern.Pattern,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    text: List[byte],
+    with: List[byte],
+    all: bool,
+    mut out: List[byte],
+) -> int {
+    let hi = text.len
+    let who = pattern.stand_in(mut o, p, text, 0, hi, pattern.crosses(p, text, 0, hi))
+    let any = pattern.solid_begin(p, mut w, mut o, who, text, 0, hi)
+    var count = 0
+    var copied = 0
+    var from = 0
+    var ended = -1
+    while from <= hi && (all || count == 0) {
+        let span = pattern.find_from(p, mut w, mut o, who, any, text, 0, hi, from) else {
+            break
+        }
+        if span.lo == span.hi && span.lo == ended {
+            from = span.lo + 1
+            ended = -1
+            continue
+        }
+        for k in copied..span.lo { (mut out).push(text[k]) }
+        append_replacement(mut out, with, text, span.lo, span.hi)
+        count += 1
+        copied = span.hi
+        ended = span.hi
+        from = if span.lo == span.hi then span.hi + 1 else span.hi
+    }
+    for k in copied..hi { (mut out).push(text[k]) }
+    count
+}
+
+// sub and gsub. The pattern, the replacement and then the place are found, in that
+// order; the place changes only when something was replaced.
+fn substitute(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    all: bool,
+) -> f64 ! {halt} {
+    let k = wanted(program, mut m, mut s, child(program, at, 0))?
+    var with = List[byte]()
+    append(program, mut m, mut s, child(program, at, 1), mut with, false)?
+    var where = 0
+    var text = List[byte]()
+    var kept = true
+    if program.nodes[at].count > 2 {
+        var third = child(program, at, 2)
+        while program.nodes[third].kind == parse.PAREN { third = child(program, third, 0) }
+        let kind = program.nodes[third].kind
+        if kind == parse.FIELD || kind == parse.NAME {
+            where = target(program, mut m, mut s, third)?
+        } else {
+            append(program, mut m, mut s, third, mut text, false)?
+            kept = false
+        }
+    }
+    if kept {
+        if where >= 0 {
+            // Naming a field past the last makes it, whether or not it changes.
+            if where > record.count(mut m.record, mut s) {
+                record.resize(mut m.record, where, mut s)
+            }
+            append_field(mut m, mut s, where, mut text, false)?
+        } else {
+            append_variable(mut m, mut s, -where - 1, mut text, false)?
+        }
+    }
+    var out = List[byte]()
+    let count = if k >= 0 {
+        replace(m.patterns[k], mut s.constants[k], mut s.others, text, with, all, mut out)
+    } else {
+        replace(s.made[-1 - k], mut s.beside[-1 - k], mut s.others, text, with, all, mut out)
+    }
+    s.bytes += text.len + out.len
+    if kept && count > 0 {
+        let v = Value { kind: record.TEXT, number: 0.0, text: out }
+        assign(mut m, mut s, where, v, program.nodes[at].line)?
+    }
+    count as f64
+}
+
 // Whether a value is true: a number that is not 0, or text that is not empty.
 // Input that looks like a number is one.
 fn true_value(v: Value) -> bool {
@@ -894,7 +1249,7 @@ fn number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
         let b = number(program, mut m, mut s, child(program, at, 1))?
         return calculate(mut m, op, a, b, program.nodes[at].line, false)?
     }
-    if kind == parse.BUILTIN { return match_function(program, mut m, mut s, at)? }
+    if kind == parse.BUILTIN { return number_function(program, mut m, mut s, at)? }
     if kind == parse.COMPARE ||
         kind == parse.MATCH ||
         kind == parse.REGEX ||
@@ -990,7 +1345,9 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
             }
         }
     }
-    if kind == parse.STRING || kind == parse.CONCAT {
+    if kind == parse.STRING ||
+        kind == parse.CONCAT ||
+        kind == parse.BUILTIN && m.functions[op] >= SUBSTR {
         var text = List[byte]()
         append(program, mut m, mut s, at, mut text, false)?
         s.bytes += text.len
