@@ -3,6 +3,8 @@
 
 m0-generated.jsonl: print lists x layouts x program shapes, all within what the first row's
 path runs: BEGIN actions that print string constants.
+m2-generated.jsonl: 10 separators x 24 inputs x 10 edits, every program printing the record,
+NF and three fields before and after its edit.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -48,6 +50,28 @@ def m0():
             for shape_tag, shape in SHAPES:
                 yield dict(name='m0-%s-%s-%s' % (print_tag, layout_tag, shape_tag),
                            argv=[shape % (layout % (statement, 'print "x"'))], section='m0-generated')
+
+
+# (tag, FS as the program spells it, the byte the inputs use for `:`)
+SEPARATORS = [('blank', ' ', ' '), ('colon', ':', ':'), ('tab', '\\t', '\t'), ('comma', ',', ','), ('bar', '|', '|'),
+              ('dot', '.', '.'), ('star', '*', '*'), ('letter', 'q', 'q'), ('backslash', '\\\\', '\\'), ('null', '', ':')]
+# `:` stands for the separator
+SHAPES_M2 = ['a:b:c', ':a:b', 'a:b:', '::', ':', 'a', '', ' a:b ', 'a b:c d', 'a::b', 'a:::b:', ' : : ', 'a\tb:c', '1:2:3',
+             '01:1.0:x', 'a:b\nc:d', 'a\n\nb', '\n', 'a:b\n:c', ':\n:', 'aa:bb:cc:dd:ee:ff', 'a:b c:d\ne f:g', 'a:b\r', '-1:+2:0']
+EDITS = [('none', '1'), ('first', '$1 = "X"'), ('second', '$2 = ""'), ('past', '$6 = "Z"'), ('cut', 'NF = 1'), ('grow', 'NF = 4'),
+         ('record', '$0 = $0 "%s" "n"'), ('ofs', 'OFS = "-"; $1 = $1'), ('swap', 't = $1; $1 = $2; $2 = t'),
+         ('own', '$2 = $0; $1 = NF')]
+M2_FLOOR = 10 * 24 * 10
+
+
+def m2():
+    show = 'print "[" $0 "]", NF, "<" $1 "><" $2 "><" $NF ">"'
+    for sep_tag, fs, byte in SEPARATORS:
+        for k, shape in enumerate(SHAPES_M2, 1):
+            for edit_tag, edit in EDITS:
+                yield dict(name='m2-%s-%02d-%s' % (sep_tag, k, edit_tag),
+                           argv=['BEGIN { FS = "%s" } { %s; %s; %s }' % (fs, show, edit.replace('%s', fs), show)],
+                           stdin={'text': shape.replace(':', byte) + '\n'}, section='m2-generated')
 
 
 TOKENS = ['a', '2', '"s"', '/1/', '$', '-', '!', '(', ')', '~', 'in', '<', '=', '++']
@@ -123,7 +147,8 @@ def trees():
             'print r; print a, b, c, m[1], $0, NF }') % expression(rng, 2 + rng.below(11)))
 
 
-SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
+SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.jsonl', m2, M2_FLOOR),
+          (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
 

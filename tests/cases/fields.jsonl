@@ -1,0 +1,242 @@
+{"name":"f-blank-nf-1","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-blank-nf-2","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-blank-nf-3","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-blank-nf-4","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-blank-nf-5","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"a b c"},"section":"fields"}
+{"name":"f-blank-nf-6","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"\t\n x\n"},"section":"fields"}
+{"name":"f-blank-nf-7","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"a\r\nb c\r\n"},"section":"fields"}
+{"name":"f-blank-nf-8","argv":["{ print NF; print $1; print $2; print $NF }"],"stdin":{"text":"a\u000bb c\fd\n"},"section":"fields"}
+{"name":"f-blank-all-1","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-blank-all-2","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-blank-all-3","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-blank-all-4","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-blank-all-5","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"a b c"},"section":"fields"}
+{"name":"f-blank-all-6","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"\t\n x\n"},"section":"fields"}
+{"name":"f-blank-all-7","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"a\r\nb c\r\n"},"section":"fields"}
+{"name":"f-blank-all-8","argv":["{ print $1, $2, $3, $4 }"],"stdin":{"text":"a\u000bb c\fd\n"},"section":"fields"}
+{"name":"f-record-kept-1","argv":["{ print $0; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-record-kept-2","argv":["{ print $0; print }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-record-kept-3","argv":["{ print $0; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-record-kept-4","argv":["{ print $0; print }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-record-kept-5","argv":["{ print $0; print }"],"stdin":{"text":"a b c"},"section":"fields"}
+{"name":"f-record-kept-6","argv":["{ print $0; print }"],"stdin":{"text":"\t\n x\n"},"section":"fields"}
+{"name":"f-record-kept-7","argv":["{ print $0; print }"],"stdin":{"text":"a\r\nb c\r\n"},"section":"fields"}
+{"name":"f-record-kept-8","argv":["{ print $0; print }"],"stdin":{"text":"a\u000bb c\fd\n"},"section":"fields"}
+{"name":"f-blank-explicit-1","argv":["BEGIN { FS = \" \" } { print NF, $1, $2 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-blank-explicit-2","argv":["BEGIN { FS = \" \" } { print NF, $1, $2 }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-blank-explicit-3","argv":["BEGIN { FS = \" \" } { print NF, $1, $2 }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-blank-explicit-4","argv":["BEGIN { FS = \" \" } { print NF, $1, $2 }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-nf-minus","argv":["{ print $(NF - 1), $(NF-2) }"],"stdin":{"text":"a b c d\n1 2 3\n"},"section":"fields"}
+{"name":"f-field-of-field-1","argv":["{ print $$1, $$2, $$NF }"],"stdin":{"text":"2 3 1\n"},"section":"fields"}
+{"name":"f-field-of-field-2","argv":["{ print $$1, $$2, $$NF }"],"stdin":{"text":"3 1 2 x\n"},"section":"fields"}
+{"name":"f-field-from-text","argv":["{ print $(\"2\"), $\"1\", $(\"2\" \"\") }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-sum","argv":["{ print $(1 + 1), $(4 - 1), $(1 * 2) }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-zero","argv":["{ print $0; print $(1 - 1); print $(\"x\"); print $u }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-far","argv":["{ print $9 \"|\" $100 \"|\" NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-leading","argv":["{ print $\" 2\", $\"+2\", $\"2x\", $\"02\" }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-steps","argv":["{ i = 1; print $i++; print i; print $++i; print i; print $i--; print $0 }"],"stdin":{"text":"5 6 7\n"},"section":"fields"}
+{"name":"f-field-negate-1","argv":["{ print -$1, - -$1, +$2, $1 - $2, $1 * $2, $1 + $2 }"],"stdin":{"text":"5 6\n"},"section":"fields"}
+{"name":"f-field-negate-2","argv":["{ print -$1, - -$1, +$2, $1 - $2, $1 * $2, $1 + $2 }"],"stdin":{"text":"-5 +6\n"},"section":"fields"}
+{"name":"f-field-assign-value-1","argv":["{ print ($2 = \"x\") \"|\" $0 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-field-assign-value-2","argv":["{ print ($2 = \"x\") \"|\" $0 }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-middle-1","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-middle-2","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-set-middle-3","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-middle-4","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-set-middle-5","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"a b c"},"section":"fields"}
+{"name":"f-set-middle-6","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"\t\n x\n"},"section":"fields"}
+{"name":"f-set-middle-7","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"a\r\nb c\r\n"},"section":"fields"}
+{"name":"f-set-middle-8","argv":["{ $2 = \"X\"; print; print NF }"],"stdin":{"text":"a\u000bb c\fd\n"},"section":"fields"}
+{"name":"f-set-first-1","argv":["{ $1 = $1; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-first-2","argv":["{ $1 = $1; print }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-set-first-3","argv":["{ $1 = $1; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-first-4","argv":["{ $1 = $1; print }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-set-first-5","argv":["{ $1 = $1; print }"],"stdin":{"text":"a b c"},"section":"fields"}
+{"name":"f-set-first-6","argv":["{ $1 = $1; print }"],"stdin":{"text":"\t\n x\n"},"section":"fields"}
+{"name":"f-set-first-7","argv":["{ $1 = $1; print }"],"stdin":{"text":"a\r\nb c\r\n"},"section":"fields"}
+{"name":"f-set-first-8","argv":["{ $1 = $1; print }"],"stdin":{"text":"a\u000bb c\fd\n"},"section":"fields"}
+{"name":"f-set-empty-1","argv":["{ $2 = \"\"; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-empty-2","argv":["{ $2 = \"\"; print; print NF }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-set-empty-3","argv":["{ $2 = \"\"; print; print NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-empty-4","argv":["{ $2 = \"\"; print; print NF }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-set-past-1","argv":["{ $5 = \"e\"; print; print NF }"],"stdin":{"text":"a b\n"},"section":"fields"}
+{"name":"f-set-past-2","argv":["{ $5 = \"e\"; print; print NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-past-3","argv":["{ $5 = \"e\"; print; print NF }"],"stdin":{"text":"a b c d e f\n"},"section":"fields"}
+{"name":"f-set-past-one-1","argv":["{ $(NF + 1) = \"n\"; print; print NF }"],"stdin":{"text":"a b\n"},"section":"fields"}
+{"name":"f-set-past-one-2","argv":["{ $(NF + 1) = \"n\"; print; print NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-set-with-blank","argv":["{ $1 = \"p q\"; print; print NF; print $1; print $2 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-then-split","argv":["{ $1 = \"p q\"; $0 = $0; print NF; print $2 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-number","argv":["{ $2 = 7; $3 = 1 + 1; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-chain","argv":["{ $1 = $2 = $3; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-from-record","argv":["{ $2 = $0; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-self","argv":["{ $1 = $1 $1; $1 = $1 $1; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-many","argv":["{ $1 = \"x\"; $3 = \"z\"; $2 = \"y\"; $4 = \"w\"; print; print $3, $4 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-twice","argv":["{ $1 = \"x\"; print; $1 = \"longer\"; print; $1 = \"\"; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-step-field-1","argv":["{ $1++; print; ++$2; print; $3--; print; print $1 + $2 }"],"stdin":{"text":"1 2 3\n"},"section":"fields"}
+{"name":"f-step-field-2","argv":["{ $1++; print; ++$2; print; $3--; print; print $1 + $2 }"],"stdin":{"text":"a 7x\n"},"section":"fields"}
+{"name":"f-step-field-value","argv":["{ print $1++, $1, ++$1, $1--; print }"],"stdin":{"text":"4 b\n"},"section":"fields"}
+{"name":"f-add-field-1","argv":["{ $1 += 3; $2 -= 1; $3 *= 2; print }"],"stdin":{"text":"1 2 3\n"},"section":"fields"}
+{"name":"f-add-field-2","argv":["{ $1 += 3; $2 -= 1; $3 *= 2; print }"],"stdin":{"text":"x\n"},"section":"fields"}
+{"name":"f-set-zero","argv":["{ $0 = \"x y z w\"; print NF; print $2; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-zero-then-field","argv":["{ $0 = \"x y\"; $2 = \"Q\"; print; $0 = \"one\"; print NF, $1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-zero-empty","argv":["{ $0 = \"\"; print NF; print \"[\" $1 \"]\"; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-zero-from-field","argv":["{ $0 = $2; print; print NF, $1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-set-zero-number","argv":["{ $0 = 12; print; print NF, $1 + 1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-cut-1","argv":["{ NF = 2; print; print $3 \"|\" NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-cut-2","argv":["{ NF = 2; print; print $3 \"|\" NF }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-nf-cut-3","argv":["{ NF = 2; print; print $3 \"|\" NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-nf-cut-4","argv":["{ NF = 2; print; print $3 \"|\" NF }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-nf-grow-1","argv":["{ NF = 5; print; print $5 \"|\" NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-grow-2","argv":["{ NF = 5; print; print $5 \"|\" NF }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-nf-grow-3","argv":["{ NF = 5; print; print $5 \"|\" NF }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-nf-grow-4","argv":["{ NF = 5; print; print $5 \"|\" NF }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-nf-same-1","argv":["{ NF = NF; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-same-2","argv":["{ NF = NF; print }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-nf-same-3","argv":["{ NF = NF; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-nf-same-4","argv":["{ NF = NF; print }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-nf-zero","argv":["{ NF = 0; print; print NF \"|\" $1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-cut-grow","argv":["{ NF = 1; NF = 3; print; print $2 \"|\" }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-step","argv":["{ NF--; print; NF++; print; ++NF; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-add","argv":["{ NF += 2; print; NF -= 3; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-text","argv":["{ NF = \"2\"; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-kept","argv":["{ n = NF; $0 = \"x\"; print n, NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-value","argv":["{ print (NF = 2), $0 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-begin","argv":["BEGIN { print NF; $0 = \"a b\"; print NF; $3 = \"c\"; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-nf-begin-set","argv":["BEGIN { NF = 3; print; $2 = \"x\"; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-1","argv":["BEGIN { OFS = \"-\" } { print $1, $2; $1 = $1; print; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-2","argv":["BEGIN { OFS = \"-\" } { print $1, $2; $1 = $1; print; print }"],"stdin":{"text":"  a   b\tc  \n"},"section":"fields"}
+{"name":"f-ofs-3","argv":["BEGIN { OFS = \"-\" } { print $1, $2; $1 = $1; print; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-ofs-4","argv":["BEGIN { OFS = \"-\" } { print $1, $2; $1 = $1; print; print }"],"stdin":{"text":"one\n"},"section":"fields"}
+{"name":"f-ofs-untouched","argv":["BEGIN { OFS = \"-\" } { print; print $0, NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-later","argv":["{ $1 = \"x\"; OFS = \"-\"; print; $1 = \"y\"; print }"],"stdin":{"text":"a b c\nd e f\n"},"section":"fields"}
+{"name":"f-ofs-pending","argv":["{ $1 = \"x\"; OFS = \"-\"; $2 = \"y\"; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-long","argv":["BEGIN { OFS = \" <> \" } { $2 = \"x\"; print; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-empty","argv":["BEGIN { OFS = \"\" } { $1 = $1; print; print $1, $2; print NF }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-number","argv":["BEGIN { OFS = 0 } { $1 = $1; print; print 1, 2 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-in-nf","argv":["BEGIN { OFS = \":\" } { NF = 4; print; NF = 2; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-field","argv":["{ OFS = $1; $2 = \"x\"; print; print $1, $3 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ofs-then-read","argv":["{ $1 = \"x\"; a = $0; OFS = \"-\"; print a; print; $1 = $1; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-ors","argv":["BEGIN { ORS = \"|\" } { print; print $1 }"],"stdin":{"text":"a b\nc d\n"},"section":"fields"}
+{"name":"f-ors-empty","argv":["BEGIN { ORS = \"\" } { print $1, $2 }"],"stdin":{"text":"a b\nc d\n"},"section":"fields"}
+{"name":"f-ors-change","argv":["{ print; ORS = ORS \";\" }"],"stdin":{"text":"a\nb\nc\n"},"section":"fields"}
+{"name":"f-ors-end","argv":["{ print } END { ORS = \"!\\n\"; print \"end\" }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-fs-colon-1","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a:b:c\n"},"section":"fields"}
+{"name":"f-fs-colon-2","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":":a::b:\n"},"section":"fields"}
+{"name":"f-fs-colon-3","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":":\n"},"section":"fields"}
+{"name":"f-fs-colon-4","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"abc\n"},"section":"fields"}
+{"name":"f-fs-colon-5","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-fs-colon-6","argv":["BEGIN { FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":" a : b \n"},"section":"fields"}
+{"name":"f-fs-tab-1","argv":["BEGIN { FS = \"\\t\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a\tb c\t\td\n"},"section":"fields"}
+{"name":"f-fs-tab-2","argv":["BEGIN { FS = \"\\t\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"\t\n"},"section":"fields"}
+{"name":"f-fs-comma","argv":["BEGIN { FS = \",\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a,b,,c\n"},"section":"fields"}
+{"name":"f-fs-pipe","argv":["BEGIN { FS = \"|\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a|b||c\n"},"section":"fields"}
+{"name":"f-fs-dot","argv":["BEGIN { FS = \".\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a.b..c\n"},"section":"fields"}
+{"name":"f-fs-star","argv":["BEGIN { FS = \"*\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a*b*c\n"},"section":"fields"}
+{"name":"f-fs-plus","argv":["BEGIN { FS = \"+\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a+b\n"},"section":"fields"}
+{"name":"f-fs-caret","argv":["BEGIN { FS = \"^\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a^b^c\n"},"section":"fields"}
+{"name":"f-fs-dollar","argv":["BEGIN { FS = \"$\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a$b$c\n"},"section":"fields"}
+{"name":"f-fs-bracket","argv":["BEGIN { FS = \"[\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a[b[c\n"},"section":"fields"}
+{"name":"f-fs-paren","argv":["BEGIN { FS = \"(\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a(b\n"},"section":"fields"}
+{"name":"f-fs-question","argv":["BEGIN { FS = \"?\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a?b\n"},"section":"fields"}
+{"name":"f-fs-letter-1","argv":["BEGIN { FS = \"x\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"axbxxc\n"},"section":"fields"}
+{"name":"f-fs-letter-2","argv":["BEGIN { FS = \"x\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"aXbxc\n"},"section":"fields"}
+{"name":"f-fs-letter-t","argv":["BEGIN { FS = \"t\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"atb\tc\n"},"section":"fields"}
+{"name":"f-fs-backslash","argv":["BEGIN { FS = \"\\\\\" } { print NF; print $1 \"|\" $2 \"|\" $3 \"|\" $4; $1 = $1; print }"],"stdin":{"text":"a\\b\\\\c\n"},"section":"fields"}
+{"name":"f-fs-null-1","argv":["BEGIN { FS = \"\" } { print NF; print $1 \"|\" $2 \"|\" $NF; $2 = \"-\"; print }"],"stdin":{"text":"abc\n"},"section":"fields"}
+{"name":"f-fs-null-2","argv":["BEGIN { FS = \"\" } { print NF; print $1 \"|\" $2 \"|\" $NF; $2 = \"-\"; print }"],"stdin":{"text":"\n"},"section":"fields"}
+{"name":"f-fs-null-3","argv":["BEGIN { FS = \"\" } { print NF; print $1 \"|\" $2 \"|\" $NF; $2 = \"-\"; print }"],"stdin":{"text":" a\n"},"section":"fields"}
+{"name":"f-fs-later","argv":["{ FS = \":\"; print $1; print NF }"],"stdin":{"text":"a:b c\nd:e f\n"},"section":"fields"}
+{"name":"f-fs-after-read","argv":["{ x = $1; FS = \":\"; print $1, NF }"],"stdin":{"text":"a:b c\nd:e f\n"},"section":"fields"}
+{"name":"f-fs-then-zero","argv":["{ FS = \":\"; $0 = $0; print $1, NF }"],"stdin":{"text":"a:b c\nd:e f\n"},"section":"fields"}
+{"name":"f-fs-in-rule","argv":["BEGIN { FS = \":\" } { print $2; FS = \",\" }"],"stdin":{"text":"a:b,c\nd:e,f\ng:h,i\n"},"section":"fields"}
+{"name":"f-fs-from-field","argv":["{ FS = $1; print NF } END { print FS }"],"stdin":{"text":": a\nb:c\n"},"section":"fields"}
+{"name":"f-fs-value","argv":["BEGIN { print \"[\" FS \"]\"; FS = \":\"; print \"[\" FS \"]\" }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-fs-number","argv":["BEGIN { FS = 1 } { print $1, $2, NF }"],"stdin":{"text":"a1b1c\n"},"section":"fields"}
+{"name":"f-fs-newline","argv":["BEGIN { FS = \"\\n\" } { print NF, $1 }"],"stdin":{"text":"a b\nc\n"},"section":"fields"}
+{"name":"f-rs-colon-1","argv":["BEGIN { RS = \":\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a b:c:d\n"},"section":"fields"}
+{"name":"f-rs-colon-2","argv":["BEGIN { RS = \":\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":":::\n"},"section":"fields"}
+{"name":"f-rs-colon-3","argv":["BEGIN { RS = \":\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a:b"},"section":"fields"}
+{"name":"f-rs-colon-4","argv":["BEGIN { RS = \":\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":""},"section":"fields"}
+{"name":"f-rs-blank","argv":["BEGIN { RS = \" \" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a b  c\n"},"section":"fields"}
+{"name":"f-rs-letter-1","argv":["BEGIN { RS = \"x\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"axbxx\n"},"section":"fields"}
+{"name":"f-rs-letter-2","argv":["BEGIN { RS = \"x\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"aXb\n"},"section":"fields"}
+{"name":"f-rs-dot","argv":["BEGIN { RS = \".\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a.b..c\n"},"section":"fields"}
+{"name":"f-rs-star","argv":["BEGIN { RS = \"*\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a*b\n"},"section":"fields"}
+{"name":"f-rs-newline","argv":["BEGIN { RS = \"\\n\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a\nb\n\nc"},"section":"fields"}
+{"name":"f-rs-bar","argv":["BEGIN { RS = \"|\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a|b|c\n"},"section":"fields"}
+{"name":"f-rs-backslash","argv":["BEGIN { RS = \"\\\\\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a\\b\n"},"section":"fields"}
+{"name":"f-rs-caret","argv":["BEGIN { RS = \"^\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a^b^\n"},"section":"fields"}
+{"name":"f-rs-nul","argv":["BEGIN { RS = \"\\0\" } { print NR \":\" $0 \",\" NF \",\" $1 } END { print NR }"],"stdin":{"text":"a b\u0000c\n"},"section":"fields"}
+{"name":"f-rs-later","argv":["{ print; RS = \":\" }"],"stdin":{"text":"a b\nc:d\ne:f\n"},"section":"fields"}
+{"name":"f-rs-back","argv":["BEGIN { RS = \":\" } { print; RS = \"\\n\" }"],"stdin":{"text":"a\nb:c:d\ne:f\n"},"section":"fields"}
+{"name":"f-rs-value","argv":["BEGIN { RS = \";\" } { print } END { print \"[\" RS \"]\" }"],"stdin":{"text":"a;b;c\n"},"section":"fields"}
+{"name":"f-rs-blank-newline","argv":["BEGIN { RS = \":\" } { print NF; print $2; $1 = $1; print }"],"stdin":{"text":"a\nb c:d\te\n"},"section":"fields"}
+{"name":"f-rs-colon-fs","argv":["BEGIN { RS = \":\"; FS = \",\" } { print NF; print $1; print $2 }"],"stdin":{"text":"a\nb,c:d,e\n"},"section":"fields"}
+{"name":"f-para-1","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"a b\nc\n\nd e\nf\n"},"section":"fields"}
+{"name":"f-para-2","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"\n\n\na\nb\n\n\n\nc\n\n\n"},"section":"fields"}
+{"name":"f-para-3","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"a\nb"},"section":"fields"}
+{"name":"f-para-4","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"\n\n"},"section":"fields"}
+{"name":"f-para-5","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":""},"section":"fields"}
+{"name":"f-para-6","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"a\n\nb\n"},"section":"fields"}
+{"name":"f-para-7","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"a \n b\n\n\tc\n"},"section":"fields"}
+{"name":"f-para-8","argv":["BEGIN { RS = \"\" } { print NR \":\" NF; print $1; print $NF; print } END { print NR }"],"stdin":{"text":"a\n \nb\n"},"section":"fields"}
+{"name":"f-para-colon-1","argv":["BEGIN { RS = \"\"; FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 }"],"stdin":{"text":"a:b\nc\n\nd\ne:f\n"},"section":"fields"}
+{"name":"f-para-colon-2","argv":["BEGIN { RS = \"\"; FS = \":\" } { print NF; print $1 \"|\" $2 \"|\" $3 }"],"stdin":{"text":"a b\nc d\n"},"section":"fields"}
+{"name":"f-para-newline","argv":["BEGIN { RS = \"\"; FS = \"\\n\" } { print NF; print $1 \"|\" $2 }"],"stdin":{"text":"a b\nc d\n\ne\n"},"section":"fields"}
+{"name":"f-para-tab","argv":["BEGIN { RS = \"\"; FS = \"\\t\" } { print NF; print $1 \"|\" $2 \"|\" $3 }"],"stdin":{"text":"a\tb c\nd\n"},"section":"fields"}
+{"name":"f-para-rebuild-1","argv":["BEGIN { RS = \"\"; OFS = \"-\" } { $1 = $1; print }"],"stdin":{"text":"a b\nc\n\nd e\nf\n"},"section":"fields"}
+{"name":"f-para-rebuild-2","argv":["BEGIN { RS = \"\"; OFS = \"-\" } { $1 = $1; print }"],"stdin":{"text":"\n\n\na\nb\n\n\n\nc\n\n\n"},"section":"fields"}
+{"name":"f-para-rebuild-3","argv":["BEGIN { RS = \"\"; OFS = \"-\" } { $1 = $1; print }"],"stdin":{"text":"a\nb"},"section":"fields"}
+{"name":"f-para-null","argv":["BEGIN { RS = \"\"; FS = \"\" } { print NF; print $2 \"|\" $3 }"],"stdin":{"text":"ab\nc\n\nd\n"},"section":"fields"}
+{"name":"f-para-later-1","argv":["{ print; RS = \"\" }"],"stdin":{"text":"x\na\nb\n\nc\n"},"section":"fields"}
+{"name":"f-para-later-2","argv":["{ print; RS = \"\" }"],"stdin":{"text":"x\n\n\na\nb\n\nc\n"},"section":"fields"}
+{"name":"f-para-to-line-1","argv":["BEGIN { RS = \"\" } { print NR \":\" $0; RS = \"\\n\" }"],"stdin":{"text":"a\nb\n\nc\nd\n"},"section":"fields"}
+{"name":"f-para-to-line-2","argv":["BEGIN { RS = \"\" } { print NR \":\" $0; RS = \"\\n\" }"],"stdin":{"text":"a\nb\n\n\n\nc\nd\n"},"section":"fields"}
+{"name":"f-para-assign","argv":["BEGIN { RS = \"\" } { $0 = \"p q\\nr\"; print NF, $3 }"],"stdin":{"text":"a\n"},"section":"fields"}
+{"name":"f-para-crlf","argv":["BEGIN { RS = \"\" } { print NF; print $2 }"],"stdin":{"text":"a\r\nb\r\n\r\nc\r\n"},"section":"fields"}
+{"name":"f-nr-1","argv":["{ print NR, FNR, $0 } END { print NR, FNR }"],"stdin":{"text":"a\nb\nc\n"},"section":"fields"}
+{"name":"f-nr-2","argv":["{ print NR, FNR, $0 } END { print NR, FNR }"],"stdin":{"text":""},"section":"fields"}
+{"name":"f-nr-3","argv":["{ print NR, FNR, $0 } END { print NR, FNR }"],"stdin":{"text":"\n\n"},"section":"fields"}
+{"name":"f-nr-set","argv":["{ NR = 10; print NR, FNR } END { print NR }"],"stdin":{"text":"a\nb\n"},"section":"fields"}
+{"name":"f-nr-step","argv":["{ NR++; print NR } END { print NR }"],"stdin":{"text":"a\nb\n"},"section":"fields"}
+{"name":"f-nr-text","argv":["{ NR = \"7x\"; print NR; print NR + 0 }"],"stdin":{"text":"a\nb\n"},"section":"fields"}
+{"name":"f-end-record-1","argv":["END { print $0; print NF; print $1; $1 = \"z\"; print }"],"stdin":{"text":"a b\nc d e\n"},"section":"fields"}
+{"name":"f-end-record-2","argv":["END { print $0; print NF; print $1; $1 = \"z\"; print }"],"stdin":{"text":""},"section":"fields"}
+{"name":"f-end-record-3","argv":["END { print $0; print NF; print $1; $1 = \"z\"; print }"],"stdin":{"text":"x y"},"section":"fields"}
+{"name":"f-end-split","argv":["{ a = NR } END { print $2, a }"],"stdin":{"text":"a b\nc d e\n"},"section":"fields"}
+{"name":"f-end-set","argv":["END { $0 = \"p q\"; print NF, $2 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-end-fs","argv":["{ x = 1 } END { FS = \":\"; print $1 }"],"stdin":{"text":"a:b c\n"},"section":"fields"}
+{"name":"f-rules","argv":["{ $1 = \"1\" } { print } { $2 = \"2\"; print } { NF = 1 } { print NF, $0 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-rules-begin","argv":["BEGIN { a = \"x\" } BEGIN { print a } { print a, $1 } END { print a } END { print a a }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-begin-only","argv":["BEGIN { print \"x\" }"],"stdin":{"text":"a\n"},"section":"fields"}
+{"name":"f-empty-rule","argv":["{ }"],"stdin":{"text":"a\nb\n"},"section":"fields"}
+{"name":"f-empty-program","argv":[""],"stdin":{"text":"a\n"},"section":"fields"}
+{"name":"f-comment-program","argv":["# nothing"],"stdin":{"text":"a\n"},"section":"fields"}
+{"name":"f-var-unset","argv":["{ print u \"|\" u + 1 \"|\"; u = $1; print u }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-var-copy","argv":["{ x = $1; $1 = \"new\"; print x, $1; y = x; x = \"z\"; print y }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-var-record","argv":["{ r = $0; $2 = \"X\"; print r; print }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-var-count","argv":["{ n = n + NF; k = k $1 } END { print n, k }"],"stdin":{"text":"a b\nc\nd e f\n"},"section":"fields"}
+{"name":"f-var-assign-op","argv":["{ s += NF; t -= 1; p = p + 0; p *= 2 } END { print s, t, p }"],"stdin":{"text":"a b\nc\n"},"section":"fields"}
+{"name":"f-var-step","argv":["BEGIN { print i++, i, ++i, i--, i, --i; print i; print x++ + 1; print -y }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-join","argv":["{ print $1 $2, $1 \"\" $2, $1 \" \" $2; print NF NR; print NR + 1 \"\" NR - 1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-group","argv":["{ print ($1) ($2); print ($1 $2) $3; print (1 + 2) * 3, 1 + 2 * 3, 7 - 2 - 1 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-print-list","argv":["{ print $1,$2 , $3; print($1, $2); print ($1)($2) }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-print-empty","argv":["{ print \"\"; print \"\", \"\"; print $9, $9 }"],"stdin":{"text":"a b c\n"},"section":"fields"}
+{"name":"f-bytes","argv":["{ print NF; $1 = $1; print }"],"stdin":{"base64":"Y2Fm6SD//iBiCg=="},"section":"fields"}
+{"name":"f-long-fields","argv":["{ print NF; print $300; $300 = \"x\"; print $299, $300, $301 }"],"stdin":{"text":"0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156 157 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 177 178 179 180 181 182 183 184 185 186 187 188 189 190 191 192 193 194 195 196 197 198 199 200 201 202 203 204 205 206 207 208 209 210 211 212 213 214 215 216 217 218 219 220 221 222 223 224 225 226 227 228 229 230 231 232 233 234 235 236 237 238 239 240 241 242 243 244 245 246 247 248 249 250 251 252 253 254 255 256 257 258 259 260 261 262 263 264 265 266 267 268 269 270 271 272 273 274 275 276 277 278 279 280 281 282 283 284 285 286 287 288 289 290 291 292 293 294 295 296 297 298 299 300 301 302 303 304 305 306 307 308 309 310 311 312 313 314 315 316 317 318 319 320 321 322 323 324 325 326 327 328 329 330 331 332 333 334 335 336 337 338 339 340 341 342 343 344 345 346 347 348 349 350 351 352 353 354 355 356 357 358 359 360 361 362 363 364 365 366 367 368 369 370 371 372 373 374 375 376 377 378 379 380 381 382 383 384 385 386 387 388 389 390 391 392 393 394 395 396 397 398 399\n"},"section":"fields"}
+{"name":"f-opt-F-joined","argv":["-F:","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-apart","argv":["-F",":","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-t","argv":["-Ft","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-t-apart","argv":["-F","t","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-escape","argv":["-F\\t","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-blank","argv":["-F ","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-bar","argv":["-F|","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-dots","argv":["-F",".","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-twice","argv":["-F,","-F:","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-end","argv":["-F:","--","{ print NF; print $1 \"|\" $2; print \"[\" FS \"]\" }"],"stdin":{"text":"a:b c,d\te|f.gth\n"},"section":"fields"}
+{"name":"f-opt-F-begin","argv":["-F:","BEGIN { print FS; FS = \",\" } { print $1 }"],"stdin":{"text":"a:b,c\n"},"section":"fields"}
+{"name":"f-long-many","argv":["{ n = n + NF; k = $3 } END { print NR, n, k; print }"],"stdin":{"text":"alpha beta gamma delta\n","repeat":9000},"section":"fields"}
+{"name":"f-long-line","argv":["{ print NF; print $20000; $2 = \"Z\"; print }"],"stdin":{"text":"abcdefg ","repeat":30000},"section":"fields"}
+{"name":"f-long-edge","argv":["{ print NR \":\" $0 }"],"stdin":{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n","repeat":40},"section":"fields"}
+{"name":"f-long-para","argv":["BEGIN { RS = \"\" } { n = n + NF } END { print NR, n; print $1 }"],"stdin":{"text":"one two\nthree\n\n\n","repeat":9000},"section":"fields"}
+{"name":"f-long-colon","argv":["BEGIN { RS = \":\" } { k = k + NF } END { print NR, k; print $1 }"],"stdin":{"text":"aa bb:cc\n:","repeat":9000},"section":"fields"}
