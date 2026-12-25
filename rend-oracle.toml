@@ -13,9 +13,10 @@
 # arbitrary precision (-M), line editing in the debugger, loadable extensions
 # and persistent memory.
 #
-# binary_sha256 is empty until the first build in the pinned image names it: the
-# build prints it as UNPINNED, and until it is written here the harness compares
-# no case.
+# binary_sha256 is the binary that builds in the pinned image staged: four builds
+# on 2026-12-25, two as root and two as an ordinary user, all with this digest.
+# It imports none of glibc's regex functions (re_search, re_compile_pattern,
+# regcomp, regexec): its regular expression code is its own.
 [oracle]
 version = "5.4.2"
 version_line = "GNU Awk 5.4.2"
@@ -27,7 +28,7 @@ signing_fingerprint = "D1967C63788713177D861ED7DF597815937EC0D2"
 configure_args = ["--disable-nls", "--disable-mpfr", "--without-readline", "--disable-extensions", "--disable-pma"]
 image = "docker.io/library/ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55"
 glibc_line = "ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39"
-binary_sha256 = ""
+binary_sha256 = "eb188168d355ab50a1fda8128f7e61d9b8a48618913bdfbddb1ead0ffbbee98e"
 
 [oracle.env]
 LC_ALL = "C"
