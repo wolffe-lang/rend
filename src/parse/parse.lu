@@ -634,11 +634,11 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
                 later(mut todo, SUMS, 0, 0, 0, 0)
                 later(mut todo, PRODUCTS, 0, 0, 0, 0)
                 later(mut todo, SIGNED, 0, 0, 0, 0)
-            } else if kind == lex.PIPE && !p.printing && peek(p, text) == lex.GETLINE {
+            } else if kind == lex.PIPE && !p.printing {
                 // In a print list, outside parentheses, `|` is the redirection:
                 // `print "x" | getline` pipes to the command that getline names.
                 advance(mut p, text)?
-                advance(mut p, text)?
+                expect(mut p, text, lex.GETLINE)?
                 later(mut todo, COMMON_MORE, 0, 0, 0, 0)
                 later(mut todo, SUMS, 0, 0, 0, 0)
                 later(mut todo, PRODUCTS, 0, 0, 0, 0)

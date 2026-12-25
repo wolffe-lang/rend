@@ -796,7 +796,11 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
         64 => {
             // `@name` is gawk's own; anything else is wrong there too.
             let own = at + 1 < text.len && is_letter(text[at + 1])
-            stop(mut s, text, if own then LATER else SYNTAX, at, at + 1)
+            // gawk takes the `@` and finds what follows it wrong.
+            var after = at + 1
+            while byte_at(text, after) == 32 || byte_at(text, after) == 9 { after += 1 }
+            if own || byte_at(text, after) == 10 { after = at }
+            stop(mut s, text, if own then LATER else SYNTAX, after, after + 1)
             return halt
         },
         _ => {
