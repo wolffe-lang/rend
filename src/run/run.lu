@@ -278,13 +278,15 @@ const UNSTEADY: int = 3
 
 const CALLS: int = 4
 
-// For each node how many before it are so, and at the end how many are.
-fn tally(program: parse.Program, what: int) -> List[int] {
-    var counts = List[int]()
-    var n: int = 0
+// A call, a `getline`, or anything else that may change a variable: one that
+// is read beside it.
+const STIRS: int = 5
+
+// For each node whether it, or anything under it, is so.
+fn tally(program: parse.Program, what: int) -> List[bool] {
+    var flags = List[bool]()
     for at in 0..program.nodes.len {
-        (mut counts).push(n)
-        let so = if what == WRITES {
+        var so = if what == WRITES {
             writes(program, at)
         } else if what == SETS {
             sets_format(program, at)
@@ -292,18 +294,15 @@ fn tally(program: parse.Program, what: int) -> List[int] {
             changes(program, at)
         } else if what == CALLS {
             program.nodes[at].kind == parse.CALL
+        } else if what == STIRS {
+            stirs(program, at)
         } else {
             !steady(program, at)
         }
-        if so { n += 1 }
+        for i in 0..program.nodes[at].count { if flags[child(program, at, i)] { so = true } }
+        (mut flags).push(so)
     }
-    (mut counts).push(n)
-    counts
-}
-
-// Whether a node, or anything under it, was counted.
-fn any(counts: List[int], begins: List[int], at: int) -> bool {
-    counts[at + 1] > counts[begins[at]]
+    flags
 }
 
 // Give the nodes of a function's body, from `first` to `last`, that name one of its
@@ -348,6 +347,21 @@ fn leaves(program: parse.Program, first: int, last: int, name: int) -> bool {
         }
     }
     true
+}
+
+// Whether a node by itself may change a variable, whichever it is.
+fn stirs(program: parse.Program, at: int) -> bool {
+    let kind = program.nodes[at].kind
+    if kind == parse.BUILTIN {
+        let function = function_of(lex.builtin(program.nodes[at].value))
+        return function == NO_FUNCTION || function == SUB || function == GSUB
+    }
+    kind == parse.CALL ||
+        kind == parse.GETLINE ||
+        kind == parse.PIPE_GETLINE ||
+        kind == parse.ASSIGN ||
+        kind == parse.BEFORE ||
+        kind == parse.AFTER
 }
 
 // Whether a node may write, or start a command that does.
@@ -506,10 +520,11 @@ fn alike(program: parse.Program, begins: List[int], a: int, b: int) -> bool {
 fn adds_to_itself(
     program: parse.Program,
     begins: List[int],
-    changing: List[int],
-    unsteady: List[int],
-    setting: List[int],
-    calling: List[int],
+    changing: List[bool],
+    unsteady: List[bool],
+    setting: List[bool],
+    calling: List[bool],
+    stirring: List[bool],
     at: int,
 ) -> bool {
     if program.nodes[at].kind != parse.ASSIGN || program.nodes[at].value != 0 { return false }
@@ -518,17 +533,21 @@ fn adds_to_itself(
     if program.nodes[joined].kind != parse.CONCAT { return false }
     if program.nodes[place].kind == parse.INDEX {
         while program.nodes[joined].kind == parse.CONCAT {
-            if any(changing, begins, child(program, joined, 1)) { return false }
+            if changing[child(program, joined, 1)] { return false }
             joined = child(program, joined, 0)
         }
-        return !any(unsteady, begins, place) && alike(program, begins, place, joined)
+        return !unsteady[place] && alike(program, begins, place, joined)
     }
     if program.nodes[place].kind != parse.NAME { return false }
-    if any(setting, begins, joined) || any(calling, begins, joined) { return false }
+    if setting[joined] || calling[joined] { return false }
     let name = program.nodes[place].value
     while program.nodes[joined].kind == parse.CONCAT {
         let part = child(program, joined, 1)
-        if !leaves(program, begins[part], part, name) { return false }
+        if stirring[part] {
+            // Only what stands as it was read lies in one piece.
+            if program.origins[part] != part { return false }
+            if !leaves(program, begins[part], part, name) { return false }
+        }
         joined = child(program, joined, 0)
     }
     program.nodes[joined].kind == parse.NAME && program.nodes[joined].value == name
@@ -636,20 +655,22 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     let changing = tally(program, CHANGES)
     let unsteady = tally(program, UNSTEADY)
     let calling = tally(program, CALLS)
+    let stirring = tally(program, STIRS)
     var calls = false
     for item in program.items {
-        if program.nodes[item].kind == parse.FUNCTION && any(setting, begins, item) { calls = true }
+        if program.nodes[item].kind == parse.FUNCTION && setting[item] { calls = true }
     }
     for at in 0..program.nodes.len {
         let kind = program.nodes[at].kind
-        (mut m.
-            grows).push(adds_to_itself(program, begins, changing, unsteady, setting, calling, at))
+        (mut m.grows).push(
+            adds_to_itself(program, begins, changing, unsteady, setting, calling, stirring, at),
+        )
         let prints = kind == parse.PRINT || kind == parse.PRINTF
-        (mut m.loud).push(prints && any(writing, begins, at))
+        (mut m.loud).push(prints && writing[at])
         let joins = kind == parse.CONCAT ||
             (kind == parse.INDEX || kind == parse.GROUP_IN || kind == parse.DELETE) &&
                 program.nodes[at].count > 1
-        let sets = any(setting, begins, at) || calls && any(calling, begins, at)
+        let sets = setting[at] || calls && calling[at]
         (mut m.late).push(joins && sets)
         (mut m.above).push(-1)
         if chains(kind) {

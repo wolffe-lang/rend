@@ -156,6 +156,9 @@ struct Maker {
     stirs: List[bool],
     touched: List[bool],
     all_touched: bool,
+    /// For each name, whether a call is given it: one that nothing has used yet may come
+    /// back an array.
+    given: List[bool],
     /// The function that is being lowered, or -1.
     inside: int,
     /// How many parameters the function has, how many hidden variables are in use, and
@@ -449,7 +452,17 @@ fn stirs_itself(k: Maker, at: int) -> bool {
 
 // Mark what the functions change. The nodes of an item are those since the one before it.
 fn touch(mut k: Maker) {
-    for _ in k.out.pools.names { (mut k.touched).push(false) }
+    for _ in k.out.pools.names {
+        (mut k.touched).push(false)
+        (mut k.given).push(false)
+    }
+    for at in 0..k.out.nodes.len {
+        if kind_of(k, at) != parse.CALL { continue }
+        for i in 0..k.out.nodes[at].count {
+            let kid = child(k, at, i)
+            if kind_of(k, kid) == parse.NAME { k.given[k.out.nodes[kid].value] = true }
+        }
+    }
     var from = 0
     for i in 0..k.out.items.len {
         let item = k.out.items[i]
@@ -477,6 +490,7 @@ fn is_steady(k: Maker, parts: List[int], i: int, last: int) -> bool {
     if kind_of(k, parts[i]) != parse.NAME { return false }
     for j in i + 1..last + 1 { if k.stirs[parts[j]] { return false } }
     let name = k.out.nodes[parts[i]].value
+    if k.given[name] { return false }
     if k.inside >= 0 {
         for j in 0..k.out.nodes[k.inside].count - 1 {
             if k.out.nodes[child(k, k.inside, j)].value == name { return true }
@@ -869,6 +883,7 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         stirs: List[bool](),
         touched: List[bool](),
         all_touched: false,
+        given: List[bool](),
         inside: -1,
         takes: 0,
         height: 0,
