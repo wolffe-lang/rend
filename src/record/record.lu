@@ -8,6 +8,8 @@
 //! read and OFS as it was when a field was changed, so whoever changes either
 //! first calls `split_all` or `whole` (gawk 5.4.2, measured).
 
+use num
+
 /// Fields are runs of anything but blanks, tabs and newlines.
 pub const BLANKS: int = 0
 
@@ -262,6 +264,15 @@ pub fn put_field(r: Record, i: int, mut out: List[byte]) {
     }
 }
 
+/// What field `i` is worth as a number; 0 when there is no such field.
+pub fn number(mut r: Record, i: int) -> f64 {
+    if !has(mut r, i) { return 0.0 }
+    let start = r.starts[i - 1]
+    let end = r.ends[i - 1]
+    if start < 0 { return num.parse(r.pool, -start - 1, end) }
+    if r.apart then num.parse(r.text, start, end) else num.parse(r.chunk, start, end)
+}
+
 /// Give the record `n` fields, dropping the last ones or adding empty ones.
 pub fn resize(mut r: Record, n: int) {
     split_all(mut r)
@@ -291,17 +302,22 @@ pub fn set_field(mut r: Record, i: int, bytes: List[byte]) {
     r.stale = true
 }
 
-// Another chunk of standard input; false at its end.
+// Another chunk of standard input, in the place of the last one; false at the
+// end. The buffer the read makes is freed here, so the input's length never
+// shows in the memory held.
 fn refill(mut r: Record) -> bool ! {io} {
     if r.ended { return false }
-    let chunk = fs_read_chunk(0, 65536) else |e| match e {
-        eof => {
-            r.ended = true
-            return false
-        },
-        io => return io,
+    region reading {
+        let got = fs_read_chunk(0, 65536) else |e| match e {
+            eof => {
+                r.ended = true
+                return false
+            },
+            io => return io,
+        }
+        (mut r.chunk).reset()
+        copy_range(mut r.chunk, got, 0, got.len)
     }
-    r.chunk = chunk
     r.at = 0
     true
 }

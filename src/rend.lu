@@ -50,14 +50,15 @@ fn main() -> int {
         return 2
     }
     var machine = run.new(program)
+    var out = List[byte]()
     var status = 0
     if o.separated {
         run.separate(program, mut machine, lex.unescape(o.separator)) else |_| { status = 2 }
     }
-    if status == 0 { run.run(program, mut machine) else |_| { status = 2 } }
+    if status == 0 { run.run(program, mut machine, mut out) else |_| { status = 2 } }
     // What was printed before a run stopped is still written, and before the
     // message, as gawk does.
-    run.flush(mut machine) else |_| { status = 2 }
-    if status != 0 { eprint("{name}: {machine.problem}") }
+    run.flush(mut machine, mut out) else |_| { status = 2 }
+    if status != 0 { eprint("{name}: {str_from_utf8(machine.problem) else "?"}") }
     status
 }

@@ -63,9 +63,8 @@ pub struct Machine {
     record: record.Record,
     ofs: List[byte],
     ors: List[byte],
-    out: List[byte],
-    /// Why the run stopped, or "".
-    problem: str,
+    /// Why the run stopped, or nothing.
+    problem: List[byte],
 }
 
 fn child(program: parse.Program, at: int, i: int) -> int {
@@ -197,8 +196,7 @@ pub fn new(program: parse.Program) -> Machine {
         record: record.new(),
         ofs: " ".bytes(),
         ors: "\n".bytes(),
-        out: List[byte](),
-        problem: "",
+        problem: List[byte](),
     }
     for raw in program.pools.raws { (mut m.constants).push(num.parse(raw, 0, raw.len)) }
     for i in 0..program.pools.names.len {
@@ -221,17 +219,18 @@ pub fn new(program: parse.Program) -> Machine {
 }
 
 fn stop(mut m: Machine, problem: str) -> () ! {halt} {
-    m.problem = problem
+    (mut m.problem).reset()
+    for b in problem.bytes() { (mut m.problem).push(b) }
     halt
 }
 
 const FULL: int = 65536
 
 /// Write what is buffered.
-pub fn flush(mut m: Machine) -> () ! {halt} {
-    if m.out.len == 0 { return }
-    fs_write_chunk(1, m.out) else |_| { return stop(mut m, "standard output cannot be written")? }
-    (mut m.out).reset()
+pub fn flush(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    if out.len == 0 { return }
+    fs_write_chunk(1, out) else |_| { return stop(mut m, "standard output cannot be written")? }
+    (mut out).reset()
 }
 
 fn append_bytes(mut out: List[byte], bytes: List[byte]) {
@@ -318,6 +317,7 @@ fn variable_number(mut m: Machine, slot: int) -> f64 {
 }
 
 fn field_value(mut m: Machine, i: int) -> f64 {
+    if i > 0 { return record.number(mut m.record, i) }
     var text = List[byte]()
     append_field(mut m, i, mut text)
     num.parse(text, 0, text.len)
@@ -471,36 +471,45 @@ fn assign_special(mut m: Machine, role: int, v: Value) -> () ! {halt} {
     }
 }
 
-fn print_statement(program: parse.Program, mut m: Machine, at: int) -> () ! {halt} {
-    var line = List[byte]()
+// The items go straight into the output's buffer. When one of them stops the
+// run, what the earlier ones left there is taken back: a print writes all of its
+// line or none.
+fn print_statement(program: parse.Program, mut m: Machine, at: int, mut out: List[byte]) -> () ! {
+    halt,
+} {
+    let mark = out.len
     let count = program.nodes[at].count
-    if count == 0 { append_field(mut m, 0, mut line) }
+    if count == 0 { append_field(mut m, 0, mut out) }
     for i in 0..count {
-        if i > 0 { append_bytes(mut line, m.ofs) }
-        append(program, mut m, child(program, at, i), mut line)?
+        if i > 0 { append_bytes(mut out, m.ofs) }
+        append(program, mut m, child(program, at, i), mut out) else |_| {
+            while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
+            return halt
+        }
     }
-    append_bytes(mut line, m.ors)
-    append_bytes(mut m.out, line)
-    if m.out.len >= FULL { flush(mut m)? }
+    append_bytes(mut out, m.ors)
+    if out.len >= FULL { flush(mut m, mut out)? }
 }
 
-fn statement(program: parse.Program, mut m: Machine, at: int) -> () ! {halt} {
+fn statement(program: parse.Program, mut m: Machine, at: int, mut out: List[byte]) -> () ! {halt} {
     let kind = program.nodes[at].kind
     if kind == parse.PRINT {
-        print_statement(program, mut m, at)?
+        print_statement(program, mut m, at, mut out)?
     } else if kind == parse.BLOCK {
-        for i in 0..program.nodes[at].count { statement(program, mut m, child(program, at, i))? }
+        for i in 0..program.nodes[at].count {
+            statement(program, mut m, child(program, at, i), mut out)?
+        }
     } else if kind == parse.EXPRESSION {
         let _dropped = value(program, mut m, child(program, at, 0))?
     }
 }
 
-fn items(program: parse.Program, mut m: Machine, kind: int) -> () ! {halt} {
+fn items(program: parse.Program, mut m: Machine, kind: int, mut out: List[byte]) -> () ! {halt} {
     for item in program.items {
         if program.nodes[item].kind != kind { continue }
         let action = child(program, item, 0)
         if program.nodes[action].kind == parse.EMPTY { continue }
-        statement(program, mut m, action)?
+        statement(program, mut m, action, mut out)?
     }
 }
 
@@ -511,24 +520,42 @@ fn has_item(program: parse.Program, kind: int) -> bool {
     false
 }
 
-fn records(program: parse.Program, mut m: Machine) -> () ! {halt} {
-    while true {
-        let more = record.next(mut m.record) else |_| {
-            stop(mut m, "standard input cannot be read")?
-            false
+// How many records one turn takes at most.
+const TURN: int = 1024
+
+// Read records and run the rules on each. A turn's region holds what its records
+// make and need no longer, and frees it at the turn's end; what lasts, the
+// record, the variables and the output, is kept in buffers of the machine's own
+// that are emptied and filled again.
+fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    var more = true
+    while more {
+        region turn {
+            var left = TURN
+            while more && left > 0 {
+                left -= 1
+                more = record.next(mut m.record) else |_| {
+                    return stop(mut m, "standard input cannot be read")?
+                }
+                if more {
+                    count_record(mut m)
+                    items(program, mut m, parse.RULE, mut out)?
+                }
+            }
         }
-        if !more { return }
-        m.nr += 1.0
-        m.fnr += 1.0
-        if m.nr_at >= 0 {
-            m.kinds[m.nr_at] = NUMBER
-            m.numbers[m.nr_at] = m.nr
-        }
-        if m.fnr_at >= 0 {
-            m.kinds[m.fnr_at] = NUMBER
-            m.numbers[m.fnr_at] = m.fnr
-        }
-        items(program, mut m, parse.RULE)?
+    }
+}
+
+fn count_record(mut m: Machine) {
+    m.nr += 1.0
+    m.fnr += 1.0
+    if m.nr_at >= 0 {
+        m.kinds[m.nr_at] = NUMBER
+        m.numbers[m.nr_at] = m.nr
+    }
+    if m.fnr_at >= 0 {
+        m.kinds[m.fnr_at] = NUMBER
+        m.numbers[m.fnr_at] = m.fnr
     }
 }
 
@@ -543,9 +570,9 @@ pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () 
 
 /// Run the program: BEGIN, the records when a rule or END wants them, END. When
 /// it halts, `problem` says why; what was printed is still to be flushed.
-pub fn run(program: parse.Program, mut m: Machine) -> () ! {halt} {
-    items(program, mut m, parse.BEGIN)?
+pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    items(program, mut m, parse.BEGIN, mut out)?
     if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
-    records(program, mut m)?
-    items(program, mut m, parse.END)?
+    records(program, mut m, mut out)?
+    items(program, mut m, parse.END, mut out)?
 }
