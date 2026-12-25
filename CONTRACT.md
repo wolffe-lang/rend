@@ -134,7 +134,7 @@ give gawk's digits exactly: from wolf-std's decimal formatting if it answers a
 20,000-value table, else written here.
 Cases: 300 tables, 3,352 generated (28 values in 784 ordered pairs, each once
 through arithmetic, comparison and concatenation, 2,352; 1,000 seeded
-expressions).
+expressions), and 20,000 seeded numbers through eight formats, 500 a case, 40.
 Controls: a field compared as a string; an integral value past 2^53 put through
 `CONVFMT`; an uninitialised value unequal to 0.
 
@@ -220,7 +220,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,383 table cases and 30,211 generated ones.
+In all, M1 to M9 hold 3,383 table cases and 30,251 generated ones.
 
 ## The regular expression engine
 

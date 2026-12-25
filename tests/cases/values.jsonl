@@ -1,0 +1,300 @@
+{"name":"v-const-1","argv":["BEGIN { print 1e5x }"],"section":"values"}
+{"name":"v-const-2","argv":["BEGIN { print 1e5 \"x\" }"],"section":"values"}
+{"name":"v-const-3","argv":["BEGIN { print 1.e2, .5e1, 5., .5 }"],"section":"values"}
+{"name":"v-const-4","argv":["BEGIN { print 1e, 2 }"],"section":"values"}
+{"name":"v-const-5","argv":["BEGIN { print 1e+, 2 }"],"section":"values"}
+{"name":"v-const-6","argv":["BEGIN { print 0x1A, 0X1f, 0xff }"],"section":"values"}
+{"name":"v-const-7","argv":["BEGIN { print 011, 017, 00 }"],"section":"values"}
+{"name":"v-const-8","argv":["BEGIN { print 08, 019, 09.5 }"],"section":"values"}
+{"name":"v-const-9","argv":["BEGIN { print 010.5, 01e2 }"],"section":"values"}
+{"name":"v-const-10","argv":["BEGIN { print 0x }"],"section":"values"}
+{"name":"v-const-11","argv":["BEGIN { print 0x1.8 }"],"section":"values"}
+{"name":"v-const-12","argv":["BEGIN { print 0x1p4 }"],"section":"values"}
+{"name":"v-const-13","argv":["BEGIN { print 1..2 }"],"section":"values"}
+{"name":"v-const-14","argv":["BEGIN { print 1.2.3 }"],"section":"values"}
+{"name":"v-const-15","argv":["BEGIN { print 100000000000000000000000 }"],"section":"values"}
+{"name":"v-const-16","argv":["BEGIN { print 1e400, -1e400 }"],"section":"values"}
+{"name":"v-const-17","argv":["BEGIN { print 1e-400 }"],"section":"values"}
+{"name":"v-const-18","argv":["BEGIN { print 4.9e-324 }"],"section":"values"}
+{"name":"v-const-19","argv":["BEGIN { print 1E3, 1e+3, 1e-3 }"],"section":"values"}
+{"name":"v-whole-1","argv":["BEGIN { print 2 ^ 53, 2 ^ 53 + 1 }"],"section":"values"}
+{"name":"v-whole-2","argv":["BEGIN { print 2 ^ 63, 2 ^ 64, 2 ^ 70 }"],"section":"values"}
+{"name":"v-whole-3","argv":["BEGIN { print -(2 ^ 63), -(2 ^ 53) }"],"section":"values"}
+{"name":"v-whole-4","argv":["BEGIN { print 1e18, 1e19, 1e30 }"],"section":"values"}
+{"name":"v-whole-5","argv":["BEGIN { print 1e300 }"],"section":"values"}
+{"name":"v-whole-6","argv":["BEGIN { print 123456789012345678 }"],"section":"values"}
+{"name":"v-whole-7","argv":["BEGIN { print 1000000, 1e6, 999999 + 1 }"],"section":"values"}
+{"name":"v-whole-8","argv":["BEGIN { print 0.1 * 10, 1e15 + 1 }"],"section":"values"}
+{"name":"v-whole-9","argv":["BEGIN { x = 2 ^ 70 \"\"; print x, length_ x }"],"section":"values"}
+{"name":"v-whole-10","argv":["BEGIN { print 9223372036854775807, -9223372036854775808 }"],"section":"values"}
+{"name":"v-whole-11","argv":["BEGIN { print 18446744073709551615, 18446744073709551616 }"],"section":"values"}
+{"name":"v-whole-12","argv":["BEGIN { print 3.0, 3.10, \"3.0\", \"3.10\" + 0 }"],"section":"values"}
+{"name":"v-whole-13","argv":["BEGIN { print 1.7976931348623157e308 }"],"section":"values"}
+{"name":"v-six-1","argv":["BEGIN { print 0.1 + 0.2 }"],"section":"values"}
+{"name":"v-six-2","argv":["BEGIN { print 1 / 3, 2 / 3, 10 / 3 }"],"section":"values"}
+{"name":"v-six-3","argv":["BEGIN { print 123456.789, 1234567.5 }"],"section":"values"}
+{"name":"v-six-4","argv":["BEGIN { print 100000.5, 999999.5 }"],"section":"values"}
+{"name":"v-six-5","argv":["BEGIN { print 0.0001, 0.00001, 0.00012345678 }"],"section":"values"}
+{"name":"v-six-6","argv":["BEGIN { print 1e-5, 1.5e-10 }"],"section":"values"}
+{"name":"v-six-7","argv":["BEGIN { print 1e15 + 0.5, 1e16 / 3 }"],"section":"values"}
+{"name":"v-six-8","argv":["BEGIN { print -1 / 3, -0.5 }"],"section":"values"}
+{"name":"v-six-9","argv":["BEGIN { print 0.5, 2.5, 1.0000001 }"],"section":"values"}
+{"name":"v-six-10","argv":["BEGIN { print 3.14159265, 31415.9265, 3141592.65 }"],"section":"values"}
+{"name":"v-ofmt-1","argv":["BEGIN { OFMT = \"%.2f\"; print 3.14159, 17, 2 ^ 70 }"],"section":"values"}
+{"name":"v-ofmt-2","argv":["BEGIN { OFMT = \"%.2f\"; x = 3.14159 \"\"; print x }"],"section":"values"}
+{"name":"v-ofmt-3","argv":["BEGIN { OFMT = \"%.2f\"; print 3.14159 \"\" }"],"section":"values"}
+{"name":"v-ofmt-4","argv":["BEGIN { OFMT = \"%.2f\"; print (3.14159) }"],"section":"values"}
+{"name":"v-ofmt-5","argv":["BEGIN { OFMT = \"%.10g\"; print 1 / 3, 1e10 / 3 }"],"section":"values"}
+{"name":"v-ofmt-6","argv":["BEGIN { OFMT = \"%.0f\"; print 0.5, 1.5, 2.5 }"],"section":"values"}
+{"name":"v-ofmt-7","argv":["BEGIN { OFMT = \"%e\"; print 0.1, 100 }"],"section":"values"}
+{"name":"v-ofmt-8","argv":["BEGIN { OFMT = \"%.3E\"; print 12345.678 }"],"section":"values"}
+{"name":"v-ofmt-9","argv":["BEGIN { OFMT = \"%G\"; print 1e-10 }"],"section":"values"}
+{"name":"v-ofmt-10","argv":["BEGIN { OFMT = \"%8.3f\"; print 2.5, 2 }"],"section":"values"}
+{"name":"v-ofmt-11","argv":["BEGIN { OFMT = \"%-8.3f\"; print 2.5, 2 }"],"section":"values"}
+{"name":"v-ofmt-12","argv":["BEGIN { OFMT = \"%+.2f\"; print 2.5, 2 }"],"section":"values"}
+{"name":"v-ofmt-13","argv":["BEGIN { OFMT = \"%08.3f\"; print 2.5, -2.5 }"],"section":"values"}
+{"name":"v-ofmt-14","argv":["BEGIN { OFMT = \"%#.3g\"; print 2.5, 0.1 }"],"section":"values"}
+{"name":"v-ofmt-15","argv":["BEGIN { OFMT = \"<%.2f>\"; print 2.5 }"],"section":"values"}
+{"name":"v-ofmt-16","argv":["BEGIN { OFMT = \"%.2f%%\"; print 2.5 }"],"section":"values"}
+{"name":"v-ofmt-17","argv":["BEGIN { OFMT = \"%.30g\"; print 0.1 }"],"section":"values"}
+{"name":"v-ofmt-18","argv":["BEGIN { OFMT = \"%.17g\"; print 0.1, 0.1 + 0.2 }"],"section":"values"}
+{"name":"v-ofmt-19","argv":["BEGIN { print OFMT, CONVFMT }"],"section":"values"}
+{"name":"v-ofmt-20","argv":["BEGIN { OFMT = \"%.2f\"; x = 2.345; print x; OFMT = \"%.1f\"; print x }"],"section":"values"}
+{"name":"v-ofmt-21","argv":["BEGIN { OFMT = \"%.2f\"; OFS = \"-\"; print 1.234, 5.678 }"],"section":"values"}
+{"name":"v-convfmt-1","argv":["BEGIN { CONVFMT = \"%.2f\"; x = 3.14159 \"\"; print x, 3.14159 }"],"section":"values"}
+{"name":"v-convfmt-2","argv":["BEGIN { CONVFMT = \"%.2f\"; print 17 \"\", 1e20 \"\" }"],"section":"values"}
+{"name":"v-convfmt-3","argv":["BEGIN { x = 0.1; y = x \"\"; CONVFMT = \"%.20g\"; print (x \"\"), y }"],"section":"values"}
+{"name":"v-convfmt-4","argv":["BEGIN { CONVFMT = \"%.1f\"; print (0.25 \"\") (0.35 \"\") }"],"section":"values"}
+{"name":"v-convfmt-5","argv":["BEGIN { CONVFMT = \"%.3g\"; x = 1234.5; print (x \"\") + 0 }"],"section":"values"}
+{"name":"v-convfmt-6","argv":["BEGIN { CONVFMT = \"%.2f\"; print (3.14159 == \"3.14\") }"],"section":"values"}
+{"name":"v-convfmt-7","argv":["BEGIN { CONVFMT = \"%.2f\"; x = 3.14159; print (x \"\" == 3.14) }"],"section":"values"}
+{"name":"v-convfmt-8","argv":["BEGIN { CONVFMT = \"%.0f\"; x = 2.5; y = x \"a\"; print y, x }"],"section":"values"}
+{"name":"v-convfmt-9","argv":["BEGIN { CONVFMT = \"%e\"; print 0.5 \"|\" 5 \"|\" }"],"section":"values"}
+{"name":"v-convfmt-10","argv":["BEGIN { x = 0.123456789; CONVFMT = \"%.3f\"; a = x \"\"; CONVFMT = \"%.5f\"; b = x \"\"; print a, b, x }"],"section":"values"}
+{"name":"v-convfmt-11","argv":["BEGIN { CONVFMT = \"%.2f\"; a = 1.239; b = a; print a \"\" b }"],"section":"values"}
+{"name":"v-ofmt-field-1","argv":["{ OFMT = \"%.1f\"; print $1, $1 + 0, $1 * 1 }"],"section":"values","stdin":{"text":"2.25\n"}}
+{"name":"v-ofmt-field-2","argv":["{ OFMT = \"%.1f\"; print $1, $1 + 0, $1 * 1 }"],"section":"values","stdin":{"text":"7\n"}}
+{"name":"v-ofmt-field-3","argv":["{ OFMT = \"%.1f\"; print $1, $1 + 0, $1 * 1 }"],"section":"values","stdin":{"text":"x\n"}}
+{"name":"v-convfmt-field-1","argv":["{ CONVFMT = \"%.1f\"; $2 = $1 + 0; print; $3 = $1 / 2; print }"],"section":"values","stdin":{"text":"2.25\n"}}
+{"name":"v-convfmt-field-2","argv":["{ CONVFMT = \"%.1f\"; $2 = $1 + 0; print; $3 = $1 / 2; print }"],"section":"values","stdin":{"text":"7\n"}}
+{"name":"v-convfmt-record","argv":["{ CONVFMT = \"%.1f\"; OFMT = \"%.3f\"; $0 = $1 / 4 \"\"; print; print $1 }"],"section":"values","stdin":{"text":"9\n"}}
+{"name":"v-text-1","argv":["BEGIN { print \"3x\" + 1, \" 12 \" + 1, \"x3\" + 1 }"],"section":"values"}
+{"name":"v-text-2","argv":["BEGIN { print \"1e3\" + 0, \"1e\" + 0, \"1e+\" + 0, \"1ex\" + 0 }"],"section":"values"}
+{"name":"v-text-3","argv":["BEGIN { print \"0x1A\" + 0, \"011\" + 0 }"],"section":"values"}
+{"name":"v-text-4","argv":["BEGIN { print \"+5\" + 0, \"-5\" + 0, \"--5\" + 0, \"+-5\" + 0 }"],"section":"values"}
+{"name":"v-text-5","argv":["BEGIN { print \".\" + 0, \".5.\" + 0, \"5.\" + 0, \"-.5\" + 0 }"],"section":"values"}
+{"name":"v-text-6","argv":["BEGIN { print \"\" + 0, \" \" + 0, \"\\t\\n 7\" + 0 }"],"section":"values"}
+{"name":"v-text-7","argv":["BEGIN { print \"1,000\" + 0, \"1 2\" + 0 }"],"section":"values"}
+{"name":"v-text-8","argv":["BEGIN { print \"inf\" + 0, \"nan\" + 0, \"infinity\" + 0 }"],"section":"values"}
+{"name":"v-text-9","argv":["BEGIN { print \"+inf\" + 0, \"-inf\" + 0 }"],"section":"values"}
+{"name":"v-text-10","argv":["BEGIN { print \"+nan\" + 0, \"-nan\" + 0 }"],"section":"values"}
+{"name":"v-text-11","argv":["BEGIN { print \"+infinity\" + 0, \"+infx\" + 0 }"],"section":"values"}
+{"name":"v-text-12","argv":["BEGIN { print \"1e400\" + 0, \"-1e400\" + 0, \"1e-400\" + 0 }"],"section":"values"}
+{"name":"v-text-13","argv":["BEGIN { print \"12345678901234567890\" + 0 }"],"section":"values"}
+{"name":"v-text-14","argv":["BEGIN { print \"0.1\" + \"0.2\", \"1\" \"2\" + 1 }"],"section":"values"}
+{"name":"v-text-15","argv":["BEGIN { print +\"3x\", -\"3x\", - -\"3x\" }"],"section":"values"}
+{"name":"v-text-16","argv":["BEGIN { print -\"\", +\"\", -\"x\" }"],"section":"values"}
+{"name":"v-text-field-1","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"0x1A\n"}}
+{"name":"v-text-field-2","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"011\n"}}
+{"name":"v-text-field-3","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"+inf\n"}}
+{"name":"v-text-field-4","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"-nan\n"}}
+{"name":"v-text-field-5","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"nan\n"}}
+{"name":"v-text-field-6","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"1e3\n"}}
+{"name":"v-text-field-7","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":".5.\n"}}
+{"name":"v-text-field-8","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"1e5x\n"}}
+{"name":"v-text-field-9","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"-0\n"}}
+{"name":"v-text-field-10","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"1e400\n"}}
+{"name":"v-text-field-11","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"+\n"}}
+{"name":"v-text-field-12","argv":["{ print $1 + 0, -$1, +$1 }"],"section":"values","stdin":{"text":"1_000\n"}}
+{"name":"v-compare-1","argv":["BEGIN { print (1 == 1.0), (\"1\" == 1), (\"1.0\" == 1) }"],"section":"values"}
+{"name":"v-compare-2","argv":["BEGIN { print (\"10\" < \"9\"), (10 < 9), (\"10\" < 9), (2 < \"10\") }"],"section":"values"}
+{"name":"v-compare-3","argv":["BEGIN { print (\"a\" < \"b\"), (\"a\" < \"B\"), (\"ab\" < \"a\"), (\"\" < \"a\") }"],"section":"values"}
+{"name":"v-compare-4","argv":["BEGIN { print (\"abc\" < 1), (1 < \"abc\") }"],"section":"values"}
+{"name":"v-compare-5","argv":["BEGIN { x = \"10\"; y = 9; print (x < y), (x + 0 < y) }"],"section":"values"}
+{"name":"v-compare-6","argv":["BEGIN { x = 10; y = \"9\"; print (x < y), (x < y + 0) }"],"section":"values"}
+{"name":"v-compare-7","argv":["BEGIN { print (0.1 + 0.2 == 0.3), (0.5 + 0.25 == 0.75) }"],"section":"values"}
+{"name":"v-compare-8","argv":["BEGIN { print (u == 0), (u == \"\"), (u < 1), (u < \"a\") }"],"section":"values"}
+{"name":"v-compare-9","argv":["BEGIN { x = u; print (x == 0), (x == \"\") }"],"section":"values"}
+{"name":"v-compare-10","argv":["BEGIN { print (\"a\" == \"a \"), (\"\\0\" == \"\") }"],"section":"values"}
+{"name":"v-compare-11","argv":["BEGIN { print (2 < 10) (2 <= 2) (2 != 2) (3 >= 4) (3 > 2) }"],"section":"values"}
+{"name":"v-compare-12","argv":["BEGIN { print (1e400 == 1e400), (1e400 > 1e300) }"],"section":"values"}
+{"name":"v-compare-13","argv":["BEGIN { x = -1e400 + 1e400; print (x == x), (x < 1), (x > 1) }"],"section":"values"}
+{"name":"v-compare-14","argv":["BEGIN { print (\"\\377\" > \"a\"), (\"\\303\\251\" > \"z\") }"],"section":"values"}
+{"name":"v-compare-15","argv":["BEGIN { print (-0 == 0), (\"-0\" == 0) }"],"section":"values"}
+{"name":"v-compare-16","argv":["BEGIN { x = 3.0; print (x == \"3\"), (x == \"3.0\") }"],"section":"values"}
+{"name":"v-compare-fields-1","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"10 9\n"}}
+{"name":"v-compare-fields-2","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"1e2 100\n"}}
+{"name":"v-compare-fields-3","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"abc abd\n"}}
+{"name":"v-compare-fields-4","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"10 9x\n"}}
+{"name":"v-compare-fields-5","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"+5 5\n"}}
+{"name":"v-compare-fields-6","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"0x10 16\n"}}
+{"name":"v-compare-fields-7","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"-0 0\n"}}
+{"name":"v-compare-fields-8","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":".5 0.5\n"}}
+{"name":"v-compare-fields-9","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"010 10\n"}}
+{"name":"v-compare-fields-10","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"+inf 5\n"}}
+{"name":"v-compare-fields-11","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"nan 5\n"}}
+{"name":"v-compare-fields-12","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"5\n"}}
+{"name":"v-compare-fields-13","argv":["{ print ($1 < $2), ($1 == $2), ($1 > $2) }"],"section":"values","stdin":{"text":"\n"}}
+{"name":"v-compare-constant-1","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":"10\n"}}
+{"name":"v-compare-constant-2","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":"10.0\n"}}
+{"name":"v-compare-constant-3","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":" 10 \n"}}
+{"name":"v-compare-constant-4","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":"1e1\n"}}
+{"name":"v-compare-constant-5","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":"10x\n"}}
+{"name":"v-compare-constant-6","argv":["{ print ($1 == 10), ($1 == \"10\"), ($1 < 9), ($1 < \"9\") }"],"section":"values","stdin":{"text":"\n"}}
+{"name":"v-compare-spaces-1","argv":["BEGIN { FS = \":\" } { print ($1 == $2), ($1 == 5), ($1 == \"5\"), $1 }"],"section":"values","stdin":{"text":" 5 :5\n"}}
+{"name":"v-compare-spaces-2","argv":["BEGIN { FS = \":\" } { print ($1 == $2), ($1 == 5), ($1 == \"5\"), $1 }"],"section":"values","stdin":{"text":"5\t:5.0\n"}}
+{"name":"v-compare-spaces-3","argv":["BEGIN { FS = \":\" } { print ($1 == $2), ($1 == 5), ($1 == \"5\"), $1 }"],"section":"values","stdin":{"text":" :\n"}}
+{"name":"v-compare-spaces-4","argv":["BEGIN { FS = \":\" } { print ($1 == $2), ($1 == 5), ($1 == \"5\"), $1 }"],"section":"values","stdin":{"text":"5 6:5\n"}}
+{"name":"v-compare-copied-1","argv":["{ x = $1; y = $2; print (x < y), (x \"\" < y \"\"), (x + 0 < y + 0); $1 = $1; print ($1 < $2) }"],"section":"values","stdin":{"text":"10 9\n"}}
+{"name":"v-compare-copied-2","argv":["{ x = $1; y = $2; print (x < y), (x \"\" < y \"\"), (x + 0 < y + 0); $1 = $1; print ($1 < $2) }"],"section":"values","stdin":{"text":"10 9x\n"}}
+{"name":"v-compare-record-1","argv":["{ print ($0 == 5), ($0 == \"5\"), ($0 < 10) }"],"section":"values","stdin":{"text":"5\n"}}
+{"name":"v-compare-record-2","argv":["{ print ($0 == 5), ($0 == \"5\"), ($0 < 10) }"],"section":"values","stdin":{"text":"5.0\n"}}
+{"name":"v-compare-record-3","argv":["{ print ($0 == 5), ($0 == \"5\"), ($0 < 10) }"],"section":"values","stdin":{"text":" 5 \n"}}
+{"name":"v-compare-record-4","argv":["{ print ($0 == 5), ($0 == \"5\"), ($0 < 10) }"],"section":"values","stdin":{"text":"5 5\n"}}
+{"name":"v-compare-assigned","argv":["{ $1 = \"10\"; $2 = 9; print ($1 < $2); $3 = \"9\"; print ($1 < $3); $4 = 10; print ($4 < $2) }"],"section":"values","stdin":{"text":"a b c d\n"}}
+{"name":"v-compare-joined","argv":["{ x = $1 $2; print (x == 12), (x == \"12\"), (x < 9) }"],"section":"values","stdin":{"text":"1 2\n"}}
+{"name":"v-truth-1","argv":["BEGIN { print !u, !\"\", !\"0\", !0, !\"a\", !1 }"],"section":"values"}
+{"name":"v-truth-2","argv":["BEGIN { print !!u, !!\"0\", !!3 }"],"section":"values"}
+{"name":"v-truth-3","argv":["BEGIN { print (1 && 0) (1 || 0) (0 || 0) (u && 1) }"],"section":"values"}
+{"name":"v-truth-4","argv":["BEGIN { x = 5; (0 && (x = 9)); print x; (1 || (x = 9)); print x }"],"section":"values"}
+{"name":"v-truth-5","argv":["BEGIN { print (\"\" ? \"t\" : \"f\") (\"0\" ? \"t\" : \"f\") (0 ? \"t\" : \"f\") (0.0 ? \"t\" : \"f\") }"],"section":"values"}
+{"name":"v-truth-6","argv":["BEGIN { print (2 && \"a\"), (2 || \"a\") }"],"section":"values"}
+{"name":"v-truth-7","argv":["BEGIN { print 1 ? 2 ? \"a\" : \"b\" : \"c\" }"],"section":"values"}
+{"name":"v-truth-8","argv":["BEGIN { x = 0; y = x ? (x = 1) : (x = 2); print x, y }"],"section":"values"}
+{"name":"v-truth-9","argv":["BEGIN { print !1 + 1, !(1 + 1), -!0 }"],"section":"values"}
+{"name":"v-truth-10","argv":["BEGIN { print 1 || 1 && 0, (1 || 1) && 0 }"],"section":"values"}
+{"name":"v-truth-11","argv":["BEGIN { print (1e-400 ? \"t\" : \"f\"), (\"0.0\" ? \"t\" : \"f\"), (\"0\" + 0 ? \"t\" : \"f\") }"],"section":"values"}
+{"name":"v-truth-field-1","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"0\n"}}
+{"name":"v-truth-field-2","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"0.0\n"}}
+{"name":"v-truth-field-3","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"-0\n"}}
+{"name":"v-truth-field-4","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":" 0 \n"}}
+{"name":"v-truth-field-5","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"0x\n"}}
+{"name":"v-truth-field-6","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"a\n"}}
+{"name":"v-truth-field-7","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"\n"}}
+{"name":"v-truth-field-8","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"+nan\n"}}
+{"name":"v-truth-field-9","argv":["{ print !$1, ($1 ? \"t\" : \"f\"), ($1 && 1) }"],"section":"values","stdin":{"text":"1\n"}}
+{"name":"v-truth-copied-1","argv":["{ x = $1; print !x, !(x \"\"), !(x + 0) }"],"section":"values","stdin":{"text":"0\n"}}
+{"name":"v-truth-copied-2","argv":["{ x = $1; print !x, !(x \"\"), !(x + 0) }"],"section":"values","stdin":{"text":"0.0\n"}}
+{"name":"v-truth-missing","argv":["{ print !$5, ($5 == 0), ($5 == \"\"), ($5 ? \"t\" : \"f\"); print NF }"],"section":"values","stdin":{"text":"a\n"}}
+{"name":"v-sum-1","argv":["BEGIN { print 1 + 2 * 3, (1 + 2) * 3, 7 - 2 - 1 }"],"section":"values"}
+{"name":"v-sum-2","argv":["BEGIN { print 0.1 + 0.7, 0.1 * 3, 1 - 0.9 }"],"section":"values"}
+{"name":"v-sum-3","argv":["BEGIN { print 1e300 * 1e10, -1e300 * 1e10 }"],"section":"values"}
+{"name":"v-sum-4","argv":["BEGIN { print 2 ^ 1024 - 1, 1e308 + 1e308 }"],"section":"values"}
+{"name":"v-sum-5","argv":["BEGIN { print 0 * -1, -0, 0 / -5 }"],"section":"values"}
+{"name":"v-sum-6","argv":["BEGIN { print 7 / 2, -7 / 2, 6 / 2, 1 / 4 }"],"section":"values"}
+{"name":"v-sum-7","argv":["BEGIN { print u + 1, 1 - u, u * 5, u / 5 }"],"section":"values"}
+{"name":"v-sum-8","argv":["BEGIN { print 1 - 1, 1 -1, 1 \" \" -1 }"],"section":"values"}
+{"name":"v-sum-9","argv":["BEGIN { print 10 % 3 * 2, 2 * 10 % 3, 10 / 5 / 2 }"],"section":"values"}
+{"name":"v-remainder-1","argv":["BEGIN { print 7 % 3, -7 % 3, 7 % -3, -7 % -3 }"],"section":"values"}
+{"name":"v-remainder-2","argv":["BEGIN { print 5.5 % 2, -5.5 % 2, 5 % 2.5 }"],"section":"values"}
+{"name":"v-remainder-3","argv":["BEGIN { print 1e300 % 7, 5 % 2 ^ 70, 2 ^ 53 % 10 }"],"section":"values"}
+{"name":"v-remainder-4","argv":["BEGIN { print 0 % 5, 3 % 1e400 }"],"section":"values"}
+{"name":"v-remainder-5","argv":["BEGIN { print 1 % 0.1, 0.3 % 0.1 }"],"section":"values"}
+{"name":"v-power-1","argv":["BEGIN { print 2 ^ 10, 2 ** 10, 2 ^ 3 ^ 2 }"],"section":"values"}
+{"name":"v-power-2","argv":["BEGIN { print (-2) ^ 3, (-2) ^ 2, -2 ^ 2 }"],"section":"values"}
+{"name":"v-power-3","argv":["BEGIN { print 2 ^ -1, 2 ^ -2, 10 ^ -5 }"],"section":"values"}
+{"name":"v-power-4","argv":["BEGIN { print 0 ^ 0, 0 ^ 5, 5 ^ 0 }"],"section":"values"}
+{"name":"v-power-5","argv":["BEGIN { print 0 ^ -1 }"],"section":"values"}
+{"name":"v-power-6","argv":["BEGIN { print 2 ^ 0.5, 9 ^ 0.5, 2 ^ 1.5 }"],"section":"values"}
+{"name":"v-power-7","argv":["BEGIN { print 10 ^ 15, 10 ^ 22, 3 ^ 40 }"],"section":"values"}
+{"name":"v-power-8","argv":["BEGIN { print 1.1 ^ 10, 1.5 ^ 3 }"],"section":"values"}
+{"name":"v-power-9","argv":["BEGIN { print 2 ^ 1023, 2 ^ 1024 }"],"section":"values"}
+{"name":"v-power-10","argv":["BEGIN { print 2 ^ -1074, 2 ^ -1080 }"],"section":"values"}
+{"name":"v-power-11","argv":["BEGIN { print (-1) ^ 1e10, (-1) ^ 3 }"],"section":"values"}
+{"name":"v-assign-1","argv":["BEGIN { x = 5; x += 2; print x; x -= 3; print x; x *= 4; print x; x /= 8; print x }"],"section":"values"}
+{"name":"v-assign-2","argv":["BEGIN { x = 17; x %= 5; print x; x ^= 3; print x; x **= 2; print x }"],"section":"values"}
+{"name":"v-assign-3","argv":["BEGIN { x = y = 4; print x, y; print x += y -= 1, y }"],"section":"values"}
+{"name":"v-assign-4","argv":["BEGIN { x += 3; print x; z -= 2; print z; w *= 5; print w }"],"section":"values"}
+{"name":"v-assign-5","argv":["BEGIN { x = \"3x\"; x += 1; print x }"],"section":"values"}
+{"name":"v-assign-6","argv":["BEGIN { x = \"a\"; x++; print x }"],"section":"values"}
+{"name":"v-assign-7","argv":["BEGIN { print x++ + ++x, x }"],"section":"values"}
+{"name":"v-assign-8","argv":["BEGIN { x = 1.5; print x++, x, x--, x, ++x, --x }"],"section":"values"}
+{"name":"v-assign-9","argv":["BEGIN { print (x = 5) + 1, x }"],"section":"values"}
+{"name":"v-assign-10","argv":["BEGIN { x = 0.1; x += 0.2; print x, (x == 0.3) }"],"section":"values"}
+{"name":"v-assign-11","argv":["BEGIN { print -x++, x }"],"section":"values"}
+{"name":"v-assign-12","argv":["BEGIN { x = \"5\"; y = x++; print y, (y < 10), x }"],"section":"values"}
+{"name":"v-assign-field-1","argv":["{ $1 += 0.5; print; $2 /= 4; print; $3 %= 4; print; $4 ^= 2; print }"],"section":"values","stdin":{"text":"1 2 7 3\n"}}
+{"name":"v-assign-field-2","argv":["{ $1 += 0.5; print; $2 /= 4; print; $3 %= 4; print; $4 ^= 2; print }"],"section":"values","stdin":{"text":"x\n"}}
+{"name":"v-assign-field-many","argv":["{ $1 *= 1e6; $2 = $2 / 3; print; print $2 + 0 == $2 }"],"section":"values","stdin":{"text":"3 1\n"}}
+{"name":"v-step-field-1","argv":["{ print $1++, $1; print --$2, $2; print }"],"section":"values","stdin":{"text":"1.5 2.5\n"}}
+{"name":"v-step-field-2","argv":["{ print $1++, $1; print --$2, $2; print }"],"section":"values","stdin":{"text":"010 0x10\n"}}
+{"name":"v-assign-nf","argv":["{ NF /= 2; print NF; print }"],"section":"values","stdin":{"text":"a b c d\n"}}
+{"name":"v-assign-variables","argv":["{ NR = 10.5; print NR; NR += 1; print NR }"],"section":"values","stdin":{"text":"a\nb\n"}}
+{"name":"v-zero-1","argv":["BEGIN { print 1 / 0 }"],"section":"values"}
+{"name":"v-zero-2","argv":["BEGIN { print 1 % 0 }"],"section":"values"}
+{"name":"v-zero-3","argv":["BEGIN { x = 1; x /= 0 }"],"section":"values"}
+{"name":"v-zero-4","argv":["BEGIN { x = 1; x %= 0 }"],"section":"values"}
+{"name":"v-zero-5","argv":["BEGIN { print \"a\"; print 1 / u; print \"b\" }"],"section":"values"}
+{"name":"v-zero-6","argv":["BEGIN { print \"a\", 1 / 0 }"],"section":"values"}
+{"name":"v-zero-7","argv":["BEGIN { print 1 / \"x\" }"],"section":"values"}
+{"name":"v-zero-8","argv":["BEGIN { print 0 / 0 }"],"section":"values"}
+{"name":"v-zero-9","argv":["BEGIN { print 1 / -0 }"],"section":"values"}
+{"name":"v-zero-10","argv":["BEGIN { x = 1 / 1e-400 }"],"section":"values"}
+{"name":"v-zero-11","argv":["BEGIN { print (0 && 1 / 0), (1 || 1 / 0) }"],"section":"values"}
+{"name":"v-zero-record-1","argv":["{ print $1; print 1 / $2 }"],"section":"values","stdin":{"text":"1 2\n3 0\n5 1\n"}}
+{"name":"v-zero-record-2","argv":["{ print $1; print 1 / $2 }"],"section":"values","stdin":{"text":"1 x\n"}}
+{"name":"v-zero-lines","argv":["BEGIN {\n    x = 1\n    print x % (x - 1)\n}"],"section":"values"}
+{"name":"v-zero-end-1","argv":["END { print NR; print 1 / 0 }"],"section":"values","stdin":{"text":"a\nb\n"}}
+{"name":"v-zero-end-2","argv":["END { print NR; print 1 / 0 }"],"section":"values","stdin":{"text":""}}
+{"name":"v-join-1","argv":["BEGIN { print 1 2, 1 \" \" 2, \"a\" \"b\" }"],"section":"values"}
+{"name":"v-join-2","argv":["BEGIN { print 1 + 1 \"x\", \"x\" 1 + 1 }"],"section":"values"}
+{"name":"v-join-3","argv":["BEGIN { print 1 -1, \"1\" -1, 1 \" \" -1 }"],"section":"values"}
+{"name":"v-join-4","argv":["BEGIN { x = 1 2; print x + 1, x == 12, x == \"12\" }"],"section":"values"}
+{"name":"v-join-5","argv":["BEGIN { print 0.1 0.2, 1e6 1e7, 1e300 / 1e299 \"\" }"],"section":"values"}
+{"name":"v-join-6","argv":["BEGIN { print -1 \" \" -1 }"],"section":"values"}
+{"name":"v-join-7","argv":["BEGIN { print 2 * 3 4, 2 ^ 2 3 }"],"section":"values"}
+{"name":"v-join-8","argv":["BEGIN { x = \"a\"; x = x x; x = x x; print x }"],"section":"values"}
+{"name":"v-join-9","argv":["BEGIN { print u \"\" u, (u u == \"\") }"],"section":"values"}
+{"name":"v-join-10","argv":["BEGIN { print 1 / 3 \"|\" 1e20 \"|\" 0.00001 \"|\" }"],"section":"values"}
+{"name":"v-join-11","argv":["BEGIN { print (1 < 2) \"x\", !0 \"x\", !\"x\" 1 }"],"section":"values"}
+{"name":"v-join-12","argv":["BEGIN { print 1e400 \"\", -1e400 \"\" }"],"section":"values"}
+{"name":"v-join-field-1","argv":["{ print $1 $2, $1 + 0 \"\", $1 \"\" }"],"section":"values","stdin":{"text":"1.50 2\n"}}
+{"name":"v-join-field-2","argv":["{ print $1 $2, $1 + 0 \"\", $1 \"\" }"],"section":"values","stdin":{"text":"0x1 +3\n"}}
+{"name":"v-join-field-3","argv":["{ print $1 $2, $1 + 0 \"\", $1 \"\" }"],"section":"values","stdin":{"text":"1e3 .5\n"}}
+{"name":"v-join-separators","argv":["BEGIN { OFS = 1.5; ORS = 0.25 \"\\n\" } { $1 = $1; print; print $1, $2 }"],"section":"values","stdin":{"text":"a b\n"}}
+{"name":"v-join-separators-later","argv":["BEGIN { OFS = 1.23456789; CONVFMT = \"%.2f\"; print 1, 2; OFS = 1.23456789; print 1, 2 }"],"section":"values"}
+{"name":"v-unset-1","argv":["BEGIN { print u, u + 0, u \"\", -u, +u }"],"section":"values"}
+{"name":"v-unset-2","argv":["BEGIN { x = u; x++; print x, u }"],"section":"values"}
+{"name":"v-unset-3","argv":["BEGIN { print (u == u), (u == v), (u < v) }"],"section":"values"}
+{"name":"v-unset-4","argv":["BEGIN { print length_, u + v, u v \"|\" }"],"section":"values"}
+{"name":"v-unset-5","argv":["BEGIN { x[1]; print \"x\"; u = 3; print u }"],"section":"values"}
+{"name":"v-unset-field","argv":["{ x = $9; print x, x + 0, (x == 0), (x == \"\"); print NF }"],"section":"values","stdin":{"text":"a b\n"}}
+{"name":"v-kept-1","argv":["BEGIN { x = \"010\"; y = x + 0; print x, y }"],"section":"values"}
+{"name":"v-kept-2","argv":["BEGIN { x = 1e3; print x; x = \"1e3\"; print x, x + 0 }"],"section":"values"}
+{"name":"v-kept-3","argv":["BEGIN { x = 0.1234567; y = x; print x, y, (x == y), (x \"\" == y \"\") }"],"section":"values"}
+{"name":"v-kept-4","argv":["BEGIN { x = 3; y = x \"\"; print (x == y), (y < 10), (x < 10) }"],"section":"values"}
+{"name":"v-kept-field-1","argv":["{ x = $1; $1 = \"z\"; print x, $1, x + 1 }"],"section":"values","stdin":{"text":"007\n"}}
+{"name":"v-kept-field-2","argv":["{ x = $1; $1 = \"z\"; print x, $1, x + 1 }"],"section":"values","stdin":{"text":"1e2\n"}}
+{"name":"v-kept-across","argv":["{ print p, p + 1, (p < $1); p = $1 }"],"section":"values","stdin":{"text":"10\n9\n0x5\nabc\n"}}
+{"name":"v-sum-column-1","argv":["{ s += $2 } END { print s, s / NR }"],"section":"values","stdin":{"text":"a 1\nb 2.5\nc x\nd 1e2\n"}}
+{"name":"v-sum-column-2","argv":["{ s += $2 } END { print s, s / NR }"],"section":"values","stdin":{"text":"a 0.1\nb 0.2\nc 0.3\n"}}
+{"name":"v-sum-column-3","argv":["{ s += $2 } END { print s, s / NR }"],"section":"values","stdin":{"text":""}}
+{"name":"v-sum-long","argv":["{ s += $1; t = t + $1 * $1; n++ } END { print s, t, n, s / n }"],"section":"values","stdin":{"text":"0.0\n37.1\n74.2\n10.3\n47.4\n84.5\n20.6\n57.7\n94.8\n30.9\n67.0\n3.1\n40.2\n77.3\n13.4\n50.5\n87.6\n23.7\n60.8\n97.9\n33.0\n70.1\n6.2\n43.3\n80.4\n16.5\n53.6\n90.7\n26.8\n63.9\n100.0\n36.1\n73.2\n9.3\n46.4\n83.5\n19.6\n56.7\n93.8\n29.9\n66.0\n2.1\n39.2\n76.3\n12.4\n49.5\n86.6\n22.7\n59.8\n96.9\n32.0\n69.1\n5.2\n42.3\n79.4\n15.5\n52.6\n89.7\n25.8\n62.9\n99.0\n35.1\n72.2\n8.3\n45.4\n82.5\n18.6\n55.7\n92.8\n28.9\n65.0\n1.1\n38.2\n75.3\n11.4\n48.5\n85.6\n21.7\n58.8\n95.9\n31.0\n68.1\n4.2\n41.3\n78.4\n14.5\n51.6\n88.7\n24.8\n61.9\n98.0\n34.1\n71.2\n7.3\n44.4\n81.5\n17.6\n54.7\n91.8\n27.9\n64.0\n0.1\n37.2\n74.3\n10.4\n47.5\n84.6\n20.7\n57.8\n94.9\n30.0\n67.1\n3.2\n40.3\n77.4\n13.5\n50.6\n87.7\n23.8\n60.9\n97.0\n33.1\n70.2\n6.3\n43.4\n80.5\n16.6\n53.7\n90.8\n26.9\n63.0\n100.1\n36.2\n73.3\n9.4\n46.5\n83.6\n19.7\n56.8\n93.9\n29.0\n66.1\n2.2\n39.3\n76.4\n12.5\n49.6\n86.7\n22.8\n59.9\n96.0\n32.1\n69.2\n5.3\n42.4\n79.5\n15.6\n52.7\n89.8\n25.9\n62.0\n99.1\n35.2\n72.3\n8.4\n45.5\n82.6\n18.7\n55.8\n92.9\n28.0\n65.1\n1.2\n38.3\n75.4\n11.5\n48.6\n85.7\n21.8\n58.9\n95.0\n31.1\n68.2\n4.3\n41.4\n78.5\n14.6\n51.7\n88.8\n24.9\n61.0\n98.1\n34.2\n71.3\n7.4\n44.5\n81.6\n17.7\n54.8\n91.9\n"}}
+{"name":"v-product-1","argv":["BEGIN { OFMT = \"%.17g\"; print 1.1 ^ 10, 1.1 ^ 100, 0.7 ^ 33 }"],"section":"values"}
+{"name":"v-product-2","argv":["BEGIN { OFMT = \"%.17g\"; print 1.1 ^ -10, 3 ^ -7, 10 ^ -10 }"],"section":"values"}
+{"name":"v-product-3","argv":["BEGIN { OFMT = \"%.17g\"; print 1.1 ^ 10.5, 2 ^ 0.1 }"],"section":"values"}
+{"name":"v-product-4","argv":["BEGIN { OFMT = \"%.17g\"; print 3 ^ 41, 7 ^ 25, 10 ^ 23 }"],"section":"values"}
+{"name":"v-product-5","argv":["BEGIN { OFMT = \"%.17g\"; x = 1.1; x ^= 10; print x, x == 1.1 ^ 10 }"],"section":"values"}
+{"name":"v-product-6","argv":["BEGIN { print 0.5 ^ 1080, 0.5 ^ 1074, 10 ^ -320 }"],"section":"values"}
+{"name":"v-product-7","argv":["BEGIN { print 1 ^ 1e300, 2 ^ 1e10, 0.5 ^ 1e10 }"],"section":"values"}
+{"name":"v-product-8","argv":["BEGIN { print (-2) ^ -3, (-0.5) ^ 5 }"],"section":"values"}
+{"name":"v-exactly-1","argv":["BEGIN { OFMT = \"%.17g\"; print 0.1 + 0.7, 0.1 * 3, 1 / 3 }"],"section":"values"}
+{"name":"v-exactly-2","argv":["BEGIN { OFMT = \"%.17g\"; print 100 / 3, 1e23 + 0.5, 4.35 * 100 }"],"section":"values"}
+{"name":"v-exactly-3","argv":["BEGIN { OFMT = \"%.17g\"; print 5.5 % 0.7, 1e15 % 0.3 }"],"section":"values"}
+{"name":"v-exactly-4","argv":["BEGIN { OFMT = \"%.17g\"; print \"0.1\" + 0, \"2.675\" + 0, \"1.005\" + 0 }"],"section":"values"}
+{"name":"v-exactly-5","argv":["BEGIN { OFMT = \"%.17g\"; print 0.1 + 0.2 - 0.3 }"],"section":"values"}
+{"name":"v-exactly-6","argv":["BEGIN { OFMT = \"%.17g\"; print 9007199254740993 / 2, 4503599627370497.5 }"],"section":"values"}
+{"name":"v-format-again-1","argv":["BEGIN { OFMT = \"x%.2f\"; print 1.5; print 2.5; OFMT = \"x%.2f\"; print 3.5 }"],"section":"values"}
+{"name":"v-format-again-2","argv":["BEGIN { CONVFMT = \"%.2f \"; print 1.255 \"|\" }"],"section":"values"}
+{"name":"v-format-again-3","argv":["BEGIN { OFMT = \"%.2f\"; OFMT = 5; print 7; OFMT = \"%.2f\"; print 1.255 }"],"section":"values"}
+{"name":"v-format-again-4","argv":["BEGIN { OFMT = \"%.3f\"; x = OFMT; print x; print 1.23456 }"],"section":"values"}
+{"name":"v-column-width","argv":["BEGIN { OFMT = \"%6.2f\"; OFS = \"|\" } { print $1 / 3, $1, $2 + 0 }"],"section":"values","stdin":{"text":"10 1.005\n"}}
+{"name":"v-column-format","argv":["BEGIN { OFMT = \"%.3f\" } { s += $1; print s, s / NR, $1 }"],"section":"values","stdin":{"text":"1.5\n2.25\n1e-3\n"}}
+{"name":"v-column-most-1","argv":["{ m = $1 > m ? $1 : m } END { print m }"],"section":"values","stdin":{"text":"3\n10\n9\n"}}
+{"name":"v-column-most-2","argv":["{ m = $1 > m ? $1 : m } END { print m }"],"section":"values","stdin":{"text":"b\na\nc\n"}}
+{"name":"v-column-most-3","argv":["{ m = $1 > m ? $1 : m } END { print m }"],"section":"values","stdin":{"text":"-3\n-10\n"}}
+{"name":"v-column-count","argv":["{ n += ($1 > 5); t += !$1; k = k ($1 == 7 ? \"y\" : \"n\") } END { print n, t, k }"],"section":"values","stdin":{"text":"7\n3\n0\n12\n7.0\n"}}
+{"name":"v-column-mean-1","argv":["{ s += $1; q += $1 ^ 2 } END { print s / NR, q / NR - (s / NR) ^ 2, (q / NR - (s / NR) ^ 2) ^ 0.5 }"],"section":"values","stdin":{"text":"2\n4\n4\n5\n9\n"}}
+{"name":"v-column-mean-2","argv":["{ s += $1; q += $1 ^ 2 } END { print s / NR, q / NR - (s / NR) ^ 2, (q / NR - (s / NR) ^ 2) ^ 0.5 }"],"section":"values","stdin":{"text":"1.5\n1.5\n"}}
+{"name":"v-swap-fields-1","argv":["{ t = $1; $1 = $2; $2 = t; print ($1 < $2), $0 }"],"section":"values","stdin":{"text":"10 9\n"}}
+{"name":"v-swap-fields-2","argv":["{ t = $1; $1 = $2; $2 = t; print ($1 < $2), $0 }"],"section":"values","stdin":{"text":"b a\n"}}
