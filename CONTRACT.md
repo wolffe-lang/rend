@@ -29,8 +29,8 @@ awk of macOS (20200816) beside it:
 | `FS = ""` on `abc`, `NF` | `3` | `1` | `3` |
 | `RS = "x+"` on `axxbxc` | 3 records | 4 records | 3 records |
 
-Where POSIX requires something that gawk's default mode does otherwise, the
-README will list the difference by name, and rend follows gawk.
+Where POSIX requires something that gawk's default mode does otherwise, rend
+follows gawk, and `docs/DIFFERENCES.md` will say so.
 
 Why not the one-true-awk. It is the BSD answer. rend's users would then get
 diagnostics and corner cases that the awk already on their Linux machine does
@@ -43,12 +43,12 @@ about odd patterns than the one in older gawks.
 
 **Differences.** A difference is either fixed or published by name in
 `tests/divergences.json` with both programs' exact bytes; a review whose case or
-outcome moves is stale and fails the gate. No text is normalised. Expected
-named differences:
+outcome moves is stale and fails the gate. No text is normalised. These
+differences are decided, and `docs/DIFFERENCES.md` explains each:
 
 | Name | What | Why |
 | --- | --- | --- |
-| `array-order` | the order of `for (k in a)`, except for dense integer keys | see M6 |
+| `array-order` | the order of `for (k in a)` over sparse integer keys and string keys | see M6 |
 | `random-sequence` | the numbers `rand()` gives | see M5 |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | `+?`, `*?` and `??` after an atom | new in gawk 5.4; POSIX leaves it undefined |
@@ -56,7 +56,7 @@ named differences:
 
 ## The compatibility target
 
-All of POSIX.1-2024 awk, plus the extensions below. Everything else gawk has is
+Decided: all of POSIX.1-2024 awk, plus the extensions below. Everything else gawk has is
 refused by name, never ignored.
 
 - **With the milestone they belong to**: `**` and `**=`, `func`, `\x` escapes,
