@@ -28,6 +28,9 @@ m7-streams.jsonl: seeded programs that write files and commands, read them back,
 call system; the files they leave are compared too. No outcome hangs on a race: a command writes
 to a file of its own that is read only once it is closed, a command that is read is read to its
 end before its status is asked for, and nothing is printed that two processes could write first.
+m8-calls.jsonl: seeded programs of three functions. Each calls only those before it, but for one that
+calls itself at most 4 deep and at most twice at each depth; loops go round at most 3 times and a text
+kept is at most 12 bytes. Arrays are printed whole at the end and compared as sorted lines.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -464,6 +467,72 @@ def streams():
                    stdin={'text': rng.of(['1 b\na 2\n3\n', 'x y\n2 1.5\n0 7\nq\n', '2 9\n1 10\n'])}, files={'in': {'text': 'one 1\ntwo 2\n\nthree 3\n'}}, section='m7-streams', tree=True)
 
 
+CALLS_FLOOR = 600
+
+
+def calls():
+    rng = Seeded(0x63616C6C)
+
+    def expression(level, names):
+        kind = rng.below(12)
+        if kind < 4:
+            return rng.of(names)
+        if kind == 4:
+            return rng.of(['1', '2.5', '"s"', '""', 'NR', '$1', '$2', 'u'])
+        if kind == 5:
+            return '%s + %s' % (rng.of(names), rng.of(['1', 'n', rng.of(names)]))
+        if kind == 6:
+            return 'substr(%s %s, 1, 12)' % (rng.of(names), rng.of(['"-"', rng.of(names), 'n']))
+        if kind == 7:
+            return 'a[%s]' % rng.of(names + ['1'])
+        if kind == 8 and level:
+            return 'length(%s)' % rng.of(names)
+        return call(level) if level else 'n'
+
+    def call(level):
+        # f1(x, y) and f2(x, y, z) take scalars, f3(t, k, z) an array first
+        k = 1 + rng.below(level)
+        few = ['x', 'n', 'v', '1', '"q"', '$1', 'u', '$2']
+        if k == 3:
+            return 'f3(%s, %s)' % (rng.of(['a', 'b', 'a', 'w']), rng.of(few))
+        return 'f%d(%s)' % (k, ', '.join(rng.of(few) for _ in range(rng.below(k + 2))))
+
+    def statement(level, names, table):
+        kind = rng.below(12)
+        if kind < 3:
+            return '%s = %s' % (rng.of(names), expression(level, names))
+        if kind == 3:
+            return 'n += %s' % rng.of(names + ['1'])
+        if kind == 4:
+            return '%s[%s] = %s' % (rng.of(['a', table]), rng.of(names + ['1', 'NR']), expression(level, names))
+        if kind == 5:
+            return 'if (%s) { %s = %s }' % (rng.of(['%s > 1' % rng.of(names), '%s in a' % rng.of(names), '!%s' % rng.of(names), 'n % 2']), rng.of(names), expression(level, names))
+        if kind == 6:
+            return 'for (i%d = 0; i%d < %d; i%d++) { %s = %s }' % (level, level, 1 + rng.below(3), level, rng.of(names), expression(level, names))
+        if kind == 7:
+            return 'print "p%d", %s, %s' % (level, expression(level, names), rng.of(names))
+        if kind == 8:
+            return 'delete %s[%s]' % (table, rng.of(names + ['1']))
+        if kind == 9:
+            return 'if (%s == 3) return %s' % (rng.of(names), rng.of(names)) if level < 4 else 'n++'
+        if kind == 10:
+            return 'split(%s, %s, "")' % (rng.of(names), table)
+        return rng.of(['$2 = %s' % rng.of(names), 'n++', 'v = %s' % rng.of(names)])
+
+    def body(level, names, table):
+        return '; '.join(statement(level, names, table) for _ in range(1 + rng.below(3)))
+    for k in range(1, CALLS_FLOOR + 1):
+        yield dict(name='m8-c-%04d' % k, argv=[
+            'function f1(x, y) { %s; return %s }\nfunction f2(x, y, z, l, i1) { %s; return %s }\n'
+            'function f3(t, k, z, l, i2) { t[k] = z; %s; return length(t) %s }\n'
+            'function r(d, x, l) { if (d <= 0) return x; l[d] = x; x = substr(x d, 1, 12); return r(d - 1, x%s) length(l) %s }\n'
+            '{ %s; print "r", r(NR, $1) } END { for (k in a) print "a", k, a[k]; for (k in b) print "b", k, b[k]; print n, v, x, length(w) }' % (
+                body(0, ['x', 'y'], 'c'), expression(0, ['x', 'y']), body(1, ['x', 'y', 'z'], 'l'), expression(1, ['x', 'y', 'z']),
+                body(2, ['k', 'z'], rng.of(['t', 'l'])), rng.of(['', 'z', '+ n']), rng.of(['', ', l']), rng.of(['', 'x', 'r(d - 2, x)', 'n']),
+                '; '.join('%s = %s' % (rng.of(['x', 'v']), call(3)) if rng.below(3) else statement(4, ['x', 'v'], 'b') for _ in range(2 + rng.below(3))))],
+                   stdin={'text': rng.of(['1 b\na 2\n3\n', 'x y\n2 1.5\n0 7\nq\n', '2 9\n1 10\n'])}, section='m8-calls', order='free')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -480,6 +549,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm5-gsub.jsonl', replacements, GSUB_FLOOR),
           (CASES / 'm6-arrays.jsonl', arrays, ARRAYS_FLOOR),
           (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
+          (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 

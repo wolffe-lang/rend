@@ -1,0 +1,217 @@
+{"name":"u-fact-001","argv":["function f(x) { return x + 1 } BEGIN { print f(1), f(\"2\"), f(), f(f(f(0))) }"],"section":"calls"}
+{"name":"u-fact-002","argv":["function f() { return \"s\" } BEGIN { print f() f(), length(f()) }"],"section":"calls"}
+{"name":"u-fact-003","argv":["function f(x) { x = 5 } BEGIN { y = 1; r = f(y); print y, r \"|\", r == 0, r == \"\" }"],"section":"calls"}
+{"name":"u-fact-004","argv":["function f(x) { return } BEGIN { print f() \"|\", f() == 0, f() == \"\" }"],"section":"calls"}
+{"name":"u-fact-005","argv":["function f(x) { } BEGIN { print f() \"|\" }"],"section":"calls"}
+{"name":"u-fact-006","argv":["function f(x) { x[1] = 5 } BEGIN { f(a); print a[1], length(a) }"],"section":"calls"}
+{"name":"u-fact-007","argv":["function f(x) { x[1]++ } BEGIN { a[1] = 1; f(a); f(a); print a[1] }"],"section":"calls"}
+{"name":"u-fact-008","argv":["function f(x) { return x[1] } BEGIN { a[1] = 7; print f(a) }"],"section":"calls"}
+{"name":"u-fact-009","argv":["function f(x) { x = 1 } BEGIN { a[1]; f(a) }"],"section":"calls"}
+{"name":"u-fact-010","argv":["function f(x) { print x } BEGIN { a[1]; f(a) }"],"section":"calls"}
+{"name":"u-fact-011","argv":["function f(x) { x[1] = 1 } BEGIN { a = 1; f(a) }"],"section":"calls"}
+{"name":"u-fact-012","argv":["function f(x) { x[1] = 1 } BEGIN { f(1) }"],"section":"calls"}
+{"name":"u-fact-013","argv":["function f(x) { x[1] = 1 } BEGIN { f(\"s\") }"],"section":"calls"}
+{"name":"u-fact-015","argv":["function f(x) { x[1] = 1 } BEGIN { f($1) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-016","argv":["function f(x) { x[1] = 1; x = 2 } BEGIN { f(a) }"],"section":"calls"}
+{"name":"u-fact-017","argv":["function f(x) { x = 1; x[1] = 2 } BEGIN { f(a) }"],"section":"calls"}
+{"name":"u-fact-018","argv":["function f(x) { x[1] = 1 } BEGIN { f(); print \"ok\" }"],"section":"calls"}
+{"name":"u-fact-019","argv":["function f(x) { return x \"\" } BEGIN { f(a); a[1] = 1; print length(a) }"],"section":"calls"}
+{"name":"u-fact-020","argv":["function f(x) { return 1 } BEGIN { f(a); a[1] = 1; print length(a) }"],"section":"calls"}
+{"name":"u-fact-021","argv":["function f(x) { return length(x) } BEGIN { print f(a); a[1] = 1; print f(a) }"],"section":"calls"}
+{"name":"u-fact-022","argv":["function f(x) { return length(x) } BEGIN { a[1]; a[2]; print f(a), f(\"abc\"), f(1234), f() }"],"section":"calls"}
+{"name":"u-fact-023","argv":["function g(y) { y[1] = 3 } function f(x) { g(x); return x[1] } BEGIN { print f(a), a[1]; print f() }"],"section":"calls"}
+{"name":"u-fact-024","argv":["function g(y) { y[1] = 3 } function f(x) { g(x) } BEGIN { f(a); print length(a); a = 1 }"],"section":"calls"}
+{"name":"u-fact-025","argv":["function f(x, y) { x[1] = 1; print length(y); y[2] = 1; print length(x) } BEGIN { f(a, a); print length(a) }"],"section":"calls"}
+{"name":"u-fact-026","argv":["function f(x) { a[1] = 1; print length(x); x[2]; print length(a) } BEGIN { f(a) }"],"section":"calls"}
+{"name":"u-fact-027","argv":["function f(x) { a = 5; print x \"|\"; x = 6; print a } BEGIN { f(a); print a }"],"section":"calls"}
+{"name":"u-fact-028","argv":["function f(x) { a = 5; x[1] = 1 } BEGIN { f(a); print a }"],"section":"calls"}
+{"name":"u-fact-029","argv":["function f(x) { x[1] = 1; a = 5 } BEGIN { f(a); print a }"],"section":"calls"}
+{"name":"u-fact-030","argv":["function f(x, i) { i = x; x = x + 1; return i x } BEGIN { i = \"g\"; print f(3), i }"],"section":"calls"}
+{"name":"u-fact-031","argv":["function f(n) { return n <= 1 ? 1 : n * f(n - 1) } BEGIN { print f(10), f(20), f(170) }"],"section":"calls"}
+{"name":"u-fact-032","argv":["function f(n) { if (n < 2) return n; return f(n - 1) + f(n - 2) } BEGIN { print f(20) }"],"section":"calls"}
+{"name":"u-fact-033","argv":["function h(n, f, t, v) { if (n == 0) return 0; return h(n - 1, f, v, t) + 1 + h(n - 1, v, t, f) } BEGIN { print h(10, \"a\", \"b\", \"c\") }"],"section":"calls"}
+{"name":"u-fact-034","argv":["function f(n, l) { if (n == 0) return; l[n] = n; f(n - 1); s = s length(l) l[n] } BEGIN { f(4); print s }"],"section":"calls"}
+{"name":"u-fact-035","argv":["function f(n, l) { l[n] = 1; if (n > 0) f(n - 1, l); return length(l) } BEGIN { print f(4) }"],"section":"calls"}
+{"name":"u-fact-036","argv":["function f(l) { l[++n]; return length(l) } BEGIN { print f(), f(), f(), n }"],"section":"calls"}
+{"name":"u-fact-037","argv":["function f(x) { print \"in\", x; return x * 2 } BEGIN { print \"a\", f(1), f(2) }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}}}
+{"name":"u-fact-038","argv":["function f(x) { printf \"p%d \", x; return x } BEGIN { x = f(1) f(2) f(3); print x; print f(1) + f(2) * f(3) }"],"section":"calls"}
+{"name":"u-fact-039","argv":["function f() { print \"in\" } BEGIN { print \"a\" f() \"b\"; printf \"%s %s\\n\", f(), \"z\" }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}}}
+{"name":"u-fact-040","argv":["function f() { x = 2; return 5 } BEGIN { x = 1; print x f(), x; x = 1; print x + f(), x; x = 1; y = x f() x; print y }"],"section":"calls"}
+{"name":"u-fact-041","argv":["function f() { x = 2; return 5 } BEGIN { x = 1; print (x < f()), x; x = 1; print x, f(), x; x = \"a\"; x = x f(); print x }"],"section":"calls"}
+{"name":"u-fact-042","argv":["function f() { x = x \"b\"; return \"c\" } BEGIN { x = \"a\"; x = x f(); print x; x = \"a\"; x = x f() x; print x }"],"section":"calls"}
+{"name":"u-fact-043","argv":["function f() { a[\"k\"] = \"new\"; return \"c\" } BEGIN { a[\"k\"] = \"old\"; a[\"k\"] = a[\"k\"] f(); print a[\"k\"]; delete a[\"k\"]; print a[\"k\"] f() a[\"k\"] }"],"section":"calls"}
+{"name":"u-fact-044","argv":["function f() { i++; return i } BEGIN { a[f()] = f(); for (k in a) print k, a[k]; $(f()) = f(); print; print NF }"],"section":"calls"}
+{"name":"u-fact-045","argv":["function f() { $0 = \"p q r\"; return 2 } BEGIN { $0 = \"a b\"; print $1, $f(), $1; $0 = \"a b\"; print $1 $f() $3 }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-046","argv":["function f() { $2 = \"z\"; return NF } { print $0, f(), $0, NF }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-047","argv":["function f() { exit 3 } BEGIN { print \"a\"; f(); print \"b\" } END { print \"end\" }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-048","argv":["function f() { exit } BEGIN { print \"a\", f(), \"b\"; print \"c\" } END { print \"end\" }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-049","argv":["function f() { next } { print $1; if (NR == 2) f(); print \"after\" } END { print NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-050","argv":["function f() { nextfile } { print $1; f(); print \"after\" } END { print NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-051","argv":["function f() { next } BEGIN { f() }"],"section":"calls"}
+{"name":"u-fact-052","argv":["function f() { next } { x = 1 + f(); print x } END { f() }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-053","argv":["function f() { getline; return $0 } { print $0, f(), $0, NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-054","argv":["function f(x) { getline x; return x } { print $0, f(), NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-055","argv":["function f(x) { while ((getline x < \"in\") > 0) n++; close(\"in\"); return n } BEGIN { print f(), f(5) }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-056","argv":["function f(x) { sub(/a/, \"b\", x); return x } BEGIN { y = \"aa\"; print f(y), y; print f(\"cab\") }"],"section":"calls"}
+{"name":"u-fact-057","argv":["function f(x) { x[1] = \"aa\"; gsub(/a/, \"b\", x[1]) } BEGIN { f(z); print z[1] }"],"section":"calls"}
+{"name":"u-fact-058","argv":["function f(x) { split(\"p q\", x); return x[2] } BEGIN { print f(z), z[1], f() }"],"section":"calls"}
+{"name":"u-fact-059","argv":["function f(x) { delete x; return length(x) } BEGIN { a[1]; a[2]; print f(a), length(a) }"],"section":"calls"}
+{"name":"u-fact-060","argv":["function f(x, k) { for (k in x) n += x[k]; return n } BEGIN { a[1] = 1; a[2] = 2; print f(a), k \"|\" }"],"section":"calls"}
+{"name":"u-fact-061","argv":["function f(x, k) { for (k in x) { if (k == 2) return k \"!\" } return \"none\" } BEGIN { a[1]; a[2]; a[3]; print f(a); delete a[2]; print f(a) }"],"section":"calls"}
+{"name":"u-fact-062","argv":["function f(x) { return (1 in x) (2 in x) } BEGIN { a[2]; print f(a), f(b), length(b) }"],"section":"calls"}
+{"name":"u-fact-063","argv":["function f(x) { while (1) { if (++x > 5) return x } } BEGIN { print f(0), f(10) }"],"section":"calls"}
+{"name":"u-fact-064","argv":["function f(x) { do { for (;;) { return \"deep\" } } while (0) } BEGIN { print f() }"],"section":"calls"}
+{"name":"u-fact-065","argv":["function f(x) { x++; x += 2; x = x x; return x } BEGIN { print f(1), f(\"3\") }"],"section":"calls"}
+{"name":"u-fact-066","argv":["function f(x) { return x } BEGIN { print f(10) < f(9), f(\"10\") < f(\"9\"), f(10) < f(\"9\") }"],"section":"calls"}
+{"name":"u-fact-067","argv":["function f(x) { return x } { print f($1) < 10, f($1) == \"1\", f($1) + 1 }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-068","argv":["function f(x) { return x < 9 } { print f($1), f($1 \"\") } BEGIN { split(\"10 9\", a); print f(a[1]) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-069","argv":["function f(x) { return x } BEGIN { print f(1.0), f(1e6), f(0.1 + 0.2), f(1e30); CONVFMT = \"%.2f\"; print f(1.239) \"\", f(1.239) }"],"section":"calls"}
+{"name":"u-fact-070","argv":["function f(x) { CONVFMT = \"%.1f\"; return x } BEGIN { print f(1.239) \"\", 1.239 \"\" }"],"section":"calls"}
+{"name":"u-fact-071","argv":["function f(a, b, c) { return a \"-\" b \"-\" c } BEGIN { print f(1), f(1, 2), f(1, 2, 3) }"],"section":"calls"}
+{"name":"u-fact-072","argv":["function f(a) { return a } BEGIN { print f(1, 2) }"],"section":"calls"}
+{"name":"u-fact-073","argv":["function f(a) { return a } BEGIN { print \"x\"; print f(1, y = 2), y }"],"section":"calls"}
+{"name":"u-fact-074","argv":["BEGIN { print \"x\"; print g(1) }"],"section":"calls"}
+{"name":"u-fact-075","argv":["BEGIN { if (0) g(1); print \"x\" }"],"section":"calls"}
+{"name":"u-fact-076","argv":["function f() { return g() } BEGIN { print \"x\" }"],"section":"calls"}
+{"name":"u-fact-078","argv":["function f(x) { return x } BEGIN { x = 5; print f(x)(2); print -f(1), !f(0), f(2)^2, f(3) f(4) }"],"section":"calls"}
+{"name":"u-fact-079","argv":["function f(x) { return x > 1 } BEGIN { print f(2), f(1) }"],"section":"calls"}
+{"name":"u-fact-080","argv":["function f(x) { return (x > 1) ? \"y\" : \"n\" } BEGIN { print f(2), f(1) }"],"section":"calls"}
+{"name":"u-fact-081","argv":["function f(x,  # one\n  y) { return x + y }  BEGIN { print f(1, 2), f(1,\n2) }"],"section":"calls"}
+{"name":"u-fact-082","argv":["func f(x) { return x } BEGIN { print f(3) }"],"section":"calls"}
+{"name":"u-fact-083","argv":["function f(x) { return x }; function g(x) { return f(x) f(x) } BEGIN { print g(3) }"],"section":"calls"}
+{"name":"u-fact-084","argv":["BEGIN { print f(3) } function f(x) { return x }"],"section":"calls"}
+{"name":"u-fact-085","argv":["function f(x) { x = x + 1 } BEGIN { x = 1; f(x); f(x); print x }"],"section":"calls"}
+{"name":"u-fact-086","argv":["function f() { x = x + 1 } BEGIN { x = 1; f(); f(); print x }"],"section":"calls"}
+{"name":"u-fact-087","argv":["function f(NRx) { return NR } { print f(1) } END { print f() }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-088","argv":["function f(f1) { return f1 } BEGIN { f1 = 2; print f(1), f1 }"],"section":"calls"}
+{"name":"u-fact-089","argv":["function f(x) { return x[1] } BEGIN { print f(a) \"|\"; print length(a) }"],"section":"calls"}
+{"name":"u-fact-090","argv":["function f(x) { x[1] = x[1] \"a\"; x[1] = x[1] \"b\"; return x[1] } BEGIN { f(a); print f(a) }"],"section":"calls"}
+{"name":"u-fact-091","argv":["function f(x) { x = x \"a\"; x = x \"b\"; return x } BEGIN { print f(\"p\"), f(1), f() }"],"section":"calls"}
+{"name":"u-fact-092","argv":["function f(x, y) { y = x; x = \"changed\"; return y x } BEGIN { v = \"orig\"; print f(v), v }"],"section":"calls"}
+{"name":"u-fact-093","argv":["function f(x) { return x } BEGIN { print length(f(\"abcd\")), substr(f(\"abcd\"), 2, 2), index(f(\"abcd\"), f(\"c\")) }"],"section":"calls"}
+{"name":"u-fact-094","argv":["function f(x) { return x } BEGIN { if (f(\"0\")) print \"t\"; if (f(0)) print \"no\"; if (!f(\"\")) print \"e\"; $0 = \"0\"; if (f($1)) print \"no\" }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-095","argv":["function f(x) { printf \"%s\", x > \"/dev/stdout\"; return x } BEGIN { f(\"a\"); f(\"b\"); print \"\"; print f(\"c\") > \"/dev/stderr\" }"],"section":"calls"}
+{"name":"u-fact-096","argv":["function f(x) { system(\"echo \" x); return x } BEGIN { print \"p\"; print f(\"q\"), \"r\" }"],"section":"calls"}
+{"name":"u-fact-098","argv":["function f(x) { return $x } { print f(1), f(2), f(0) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-099","argv":["function f(n) { return n == 0 ? 0 : 1 + f(n - 1) } BEGIN { print f(1000), f(5000) }"],"section":"calls"}
+{"name":"u-fact-100","argv":["function f(n, a) { a[n] = n; return n == 0 ? 0 : a[n] - n + 1 + f(n - 1) } BEGIN { print f(500) }"],"section":"calls"}
+{"name":"u-fact-101","argv":["function a() { return \"A\" } function b() { return a() \"B\" } function c() { return b() a() \"C\" } BEGIN { print c() }"],"section":"calls"}
+{"name":"u-fact-102","argv":["function e(n) { return n == 0 ? 1 : o(n - 1) } function o(n) { return n == 0 ? 0 : e(n - 1) } BEGIN { print e(10), e(7) }"],"section":"calls"}
+{"name":"u-fact-103","argv":["function f(x) { return x } f($1) == 2 { print \"two\" } f(NR == 3), f(NR == 4) { print \"r\", NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-fact-104","argv":["function f(x) { a[\"n\"] = 5; return x[\"n\"] } BEGIN { a[\"n\"] = 1; print f(a) }"],"section":"calls"}
+{"name":"u-fact-105","argv":["function f(x, y) { x[\"k\"] = 1; return y[\"k\"] } BEGIN { a[\"k\"] = 2; print f(a, a) }"],"section":"calls"}
+{"name":"u-fact-106","argv":["function f(x) { delete a; return length(x) } BEGIN { a[1]; print f(a) }"],"section":"calls"}
+{"name":"u-fact-107","argv":["function f(x) { x[1] = 1; return g(x) + length(x) } function g(y) { y[2]; return length(y) } BEGIN { print f(), f(a), length(a) }"],"section":"calls"}
+{"name":"u-fact-108","argv":["function f(x) { return x } BEGIN { x = f(y); y[1] = 1; print length(y) }"],"section":"calls"}
+{"name":"u-fact-109","argv":["function f(x) { x == 0; return 1 } BEGIN { x = f(y); y[1] = 1; print length(y) }"],"section":"calls"}
+{"name":"u-fact-110","argv":["function f(x) { x = 3 } BEGIN { f(y); y[1] = 1; print length(y) }"],"section":"calls"}
+{"name":"u-fact-111","argv":["function f(x) { x = 3 } BEGIN { f(y); y = 1; print y }"],"section":"calls"}
+{"name":"u-fact-112","argv":["function f(x) { return x } BEGIN { a[1]; f(a) }"],"section":"calls"}
+{"name":"u-fact-113","argv":["function f(x) { return 1 } BEGIN { a[1]; print f(a), f(a) }"],"section":"calls"}
+{"name":"u-fact-114","argv":["function f(x) { return x + 0 } BEGIN { a[1]; print f(a) }"],"section":"calls"}
+{"name":"u-fact-115","argv":["function f(p) { p = 1; print p[1] } BEGIN { f() }"],"section":"calls"}
+{"name":"u-fact-116","argv":["function f(p) { p[1]; for (p in p) ; } BEGIN { f() }"],"section":"calls"}
+{"name":"u-fact-117","argv":["function f(p) { p[1]; print p } BEGIN { f() }"],"section":"calls"}
+{"name":"u-fact-118","argv":["function f(p) { split(\"a\", p); p = 1 } BEGIN { f() }"],"section":"calls"}
+{"name":"u-fact-119","argv":["function f(p) { split(\"a\", p) } BEGIN { f(5) }"],"section":"calls"}
+{"name":"u-fact-120","argv":["function f(p) { split(\"a\", p) } BEGIN { q = 1; f(q) }"],"section":"calls"}
+{"name":"u-fact-121","argv":["function f(p) { print length(p); p[1]; print length(p) } BEGIN { f(q) }"],"section":"calls"}
+{"name":"u-fact-122","argv":["function f(p) { p[1] = 1 } BEGIN { f(q); print q }"],"section":"calls"}
+{"name":"u-fact-123","argv":["function g(r) { r[1] = 1 } function f(p) { g(p); print p } BEGIN { f(q) }"],"section":"calls"}
+{"name":"u-fact-124","argv":["function g(r) { print r } function f(p) { p[1]; g(p) } BEGIN { f(q) }"],"section":"calls"}
+{"name":"u-fact-125","argv":["function g(r) { r = 1 } function f(p) { g(p); p[1] = 1; return length(p) } BEGIN { print f(q) }"],"section":"calls"}
+{"name":"u-fact-126","argv":["function g(r) { return r \"\" } function f(p) { g(p); p[1] = 1; return length(p) } BEGIN { print f(q) }"],"section":"calls"}
+{"name":"u-fact-127","argv":["function f(x) { return x } BEGIN { print f(a = 5), a, f(b++), b, f($3 = \"z\"), $0 }"],"section":"calls"}
+{"name":"u-fact-128","argv":["function f(x, y) { return x \",\" y } BEGIN { i = 1; print f(i++, i++), i; print f(i, i = 9), f(z, z = 3) }"],"section":"calls"}
+{"name":"u-fact-129","argv":["function f(x) { return x; print \"never\" } BEGIN { print f(1); f(2); f(3) f(4) }"],"section":"calls"}
+{"name":"u-fact-130","argv":["function f(x) { if (x) return \"t\"\nelse return \"e\" } BEGIN { print f(1) f(0) }"],"section":"calls"}
+{"name":"u-fact-131","argv":["function f(x) { switch_ = x; return switch_ } BEGIN { print f(4) }"],"section":"calls"}
+{"name":"u-fact-132","argv":["function f(s, n, r) { while (n-- > 0) r = r s; return r } BEGIN { print f(\"ab\", 3), length(f(\"x\", 10000)) }"],"section":"calls"}
+{"name":"u-fact-133","argv":["function m(a, n, i, j, t) { for (i = 2; i <= n; i++) { t = a[i]; for (j = i - 1; j >= 1 && a[j] > t; j--) a[j + 1] = a[j]; a[j + 1] = t } } BEGIN { n = split(\"5 3 9 1 7\", v); m(v, n); for (i = 1; i <= n; i++) printf \"%s \", v[i]; print \"\" }"],"section":"calls"}
+{"name":"u-fact-134","argv":["function q(a, l, r, i, t, p) { if (l >= r) return; p = a[l]; i = l; for (t = l + 1; t <= r; t++) if (a[t] < p) { a[i] = a[t]; i++; a[t] = a[i] } a[i] = p; q(a, l, i - 1); q(a, i + 1, r) } { v[NR] = $1 } END { q(v, 1, NR); for (i = 1; i <= NR; i++) printf \"%s \", v[i]; print \"\" }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-001","argv":["function f(a) { return a } BEGIN { for (i = 0; i < 3; i++) f(1, 2); f(1, 2); print \"x\" }"],"section":"calls"}
+{"name":"u-more-002","argv":["function f(a) { return a } BEGIN { if (0) f(1, 2); print \"x\" }"],"section":"calls"}
+{"name":"u-more-003","argv":["function f(a) { return a } function g(a) { return a } BEGIN { print f(1, 2); print g(1, 2), f(1, 2, 3) }"],"section":"calls"}
+{"name":"u-more-004","argv":["BEGIN { print \"a\"; g(i = 5, print1()) } function print1() { print \"arg\" }"],"section":"calls"}
+{"name":"u-more-005","argv":["BEGIN { if (0) g(1); if (0) h(2); print \"x\"; h(1) }"],"section":"calls"}
+{"name":"u-more-006","argv":["function f() { nextfile } BEGIN { f() }"],"section":"calls"}
+{"name":"u-more-007","argv":["function f() { next } { f() } END { print NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-008","argv":["function f() { nextfile } END { f() }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-009","argv":["function f(x) { delete x } BEGIN { f(y); print length(y); y = 1 }"],"section":"calls"}
+{"name":"u-more-010","argv":["function f(x) { x[1] = 1 } BEGIN { f(NR) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-011","argv":["function f(x) { x[1] = 1 } BEGIN { NR; f(NF) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-012","argv":["function f(x) { return x } BEGIN { print f(NR), f(FS) \"|\", f(SUBSEP) == SUBSEP }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-013","argv":["function f(x) { NR = 10; return x } { print f(NR), NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-014","argv":["function f(x) { FS = \":\"; return x } BEGIN { $0 = \"a:b c\"; print f($1), $1; $0 = \"a:b c\"; print $1 }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-015","argv":["function f(x) { x++; return x } BEGIN { print f(y), y \"|\", f(y), length(y) }"],"section":"calls"}
+{"name":"u-more-016","argv":["function f(x) { for (k in x) delete x[k]; return length(x) } BEGIN { a[1]; a[2]; print f(a), length(a) }"],"section":"calls"}
+{"name":"u-more-017","argv":["function f(x, y) { y[1] = 5; return g(y) } function g(z) { z[2] = 6; return length(z) } BEGIN { print f(), f() }"],"section":"calls"}
+{"name":"u-more-018","argv":["function f(n, a, b) { a[1]++; b = b a[1]; if (n) b = b f(n - 1); return b } BEGIN { print f(3) }"],"section":"calls"}
+{"name":"u-more-019","argv":["function f(n, a) { if (n == 3) { for (k in a) c++; return c + 0 } a[n]; return f(n + 1, a) } BEGIN { print f(0); print f(0, z), length(z) }"],"section":"calls"}
+{"name":"u-more-020","argv":["function f(x) { if (x > 2) exit x; f(x + 1); print \"no\" } BEGIN { f(0) } END { print \"end\"; exit }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-021","argv":["function f(x) { exit 4 } END { f(); print \"no\" }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-022","argv":["function f(x) { for (k in x) { if (k == 2) next; print k } } { a[1]; a[2]; a[3]; f(a); print \"no\" } END { print \"e\", NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-023","argv":["function f(x) { while ((getline y < \"in\") > 0) if (y ~ x) return y; return \"none\" } BEGIN { print f(\"w\"), f(\"t\"), f(\"t\") }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-024","argv":["function f(x) { return x[1] x[2] } BEGIN { split(\"a b\", p); print f(p), f(p) f(p) }"],"section":"calls"}
+{"name":"u-more-025","argv":["function f(x) { x[1] = \"c\" } BEGIN { split(\"a b\", p); print p[1] f(p) p[1] }"],"section":"calls"}
+{"name":"u-more-026","argv":["function f(a) { a[\"x\"]; return length(a) } BEGIN { b[\"y\"]; print length(b) f(b) length(b) }"],"section":"calls"}
+{"name":"u-more-027","argv":["function f(x) { return x } BEGIN { a[\"k\"] = 3; print f(a[\"k\"]) + a[\"k\"], f(a[\"none\"]) \"|\", length(a) }"],"section":"calls"}
+{"name":"u-more-028","argv":["function f(x) { a[x] = x; return x } BEGIN { a[f(1)] = f(2); print length(a), a[1], a[2] }"],"section":"calls"}
+{"name":"u-more-031","argv":["function f(x) { return x } BEGIN { print f(1) f(2), f(1) + f(2) \"a\", f(1)f(2) }"],"section":"calls"}
+{"name":"u-more-032","argv":["function f(x) { return x } BEGIN { print 1 f(2) 3, -f(2), 2 ^ f(3), f(2) ^ 3, f(3) % 2, !f(1) }"],"section":"calls"}
+{"name":"u-more-033","argv":["function f(x) { return x } BEGIN { print f(1) in a, (f(1), 2) in a; a[1]; print f(1) in a }"],"section":"calls"}
+{"name":"u-more-034","argv":["function f(x) { return x } BEGIN { x = 1; x += f(2); print x; a[1] = 1; a[1] += f(5); print a[1]; $1 = 2; $1 *= f(3); print }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-035","argv":["function f(x) { x = 10; return 1 } BEGIN { x = 5; x += f(x); print x }"],"section":"calls"}
+{"name":"u-more-036","argv":["function f() { x = 10; return 1 } BEGIN { x = 5; x += f(); print x; x = 5; y = x++ + f() + x; print y; x = 5; print x + f() + x }"],"section":"calls"}
+{"name":"u-more-037","argv":["function f() { a[1] = 10; return 1 } BEGIN { a[1] = 5; a[1] += f(); print a[1]; a[1] = 5; print a[1] + f() + a[1] }"],"section":"calls"}
+{"name":"u-more-038","argv":["function f() { delete a; return 1 } BEGIN { a[1] = 5; a[2] = 6; a[1] += f(); print a[1], length(a) }"],"section":"calls"}
+{"name":"u-more-039","argv":["function f() { delete a; return 9 } BEGIN { a[1] = 5; a[f()] = f(); print length(a), a[9]; a[1] = \"x\"; a[1] = a[1] f(); print a[1], length(a) }"],"section":"calls"}
+{"name":"u-more-040","argv":["function f() { NF = 1; return \"z\" } BEGIN { $0 = \"a b c\"; $3 = f(); print; print NF; $0 = \"a b c\"; print $1 f() $3 }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-041","argv":["function f() { CONVFMT = \"%.1f\"; return \"\" } BEGIN { x = 1.239; print x f() x, x \"\" }"],"section":"calls"}
+{"name":"u-more-042","argv":["function f(x) { gsub(/a/, \"b\"); return $0 } { $2 = \"aa\"; print f(), $0 }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-043","argv":["function f(x) { return match(x, /b+/) } BEGIN { print f(\"aabb\"), RSTART, RLENGTH, f(\"c\"), RSTART }"],"section":"calls"}
+{"name":"u-more-044","argv":["function f(x) { return x ~ /b/ ? \"y\" : \"n\" } { print f($2) f($0) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-045","argv":["function f(x) { return /b/ } { print f() }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-046","argv":["function f(x) { srand(1); return rand() == rand() } BEGIN { print f() }"],"section":"calls"}
+{"name":"u-more-047","argv":["function f(a, i) { for (i = 0; i < 20; i++) a[i] = i; return length(a) } BEGIN { print f(b); for (i = 0; i < 40; i++) n += f(c); print n, i }"],"section":"calls"}
+{"name":"u-more-048","argv":["function f(x) { return x == \"\" && x == 0 } BEGIN { print f(), f(\"\"), f(0), f(u), f($1) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-049","argv":["function f(x) { return substr(x, 2) } function r(s) { return length(s) < 2 ? s : r(f(s)) substr(s, 1, 1) } BEGIN { print r(\"hello, world\") }"],"section":"calls"}
+{"name":"u-more-050","argv":["function g(a, b, t) { while (b) { t = b; b = a % b; a = t } return a } BEGIN { print g(48, 18), g(17, 5), g(0, 7) }"],"section":"calls"}
+{"name":"u-more-051","argv":["function p(n, i) { if (n < 2) return 0; for (i = 2; i * i <= n; i++) if (n % i == 0) return 0; return 1 } BEGIN { for (n = 0; n < 60; n++) if (p(n)) s = s n \" \"; print s }"],"section":"calls"}
+{"name":"u-more-052","argv":["function j(a, n, sep, i, s) { for (i = 1; i <= n; i++) s = s (i > 1 ? sep : \"\") a[i]; return s } BEGIN { n = split(\"a b c\", x); print j(x, n, \",\"), j(x, 2, \"\"), j(x, 0) \"|\" }"],"section":"calls"}
+{"name":"u-more-053","argv":["function f(x) { print \"f\" x; return x } BEGIN { f(1) && f(0) && f(2); f(0) || f(3); f(1) ? f(4) : f(5) }"],"section":"calls"}
+{"name":"u-more-054","argv":["function f(x) { print \"f\" x; return x } BEGIN { while (f(i++) < 2) print \"b\"; for (f(7); f(j) < 1; f(j++)) print \"l\" }"],"section":"calls"}
+{"name":"u-more-055","argv":["function f(x) { return x } BEGIN { printf \"%s %d %5.2f|%c\\n\", f(\"a\"), f(3.9), f(2.345), f(65); print sprintf(\"%s\", f(1) f(2)) }"],"section":"calls"}
+{"name":"u-more-056","argv":["function f(x) { print x > \"o\"; close(\"o\"); getline x < \"o\"; close(\"o\"); return x \"!\" } BEGIN { print f(\"a\"), f(\"b\") }"],"section":"calls","tree":true,"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-057","argv":["function f(x) { return x } BEGIN { \"echo \" f(3) | getline z; print z; print f(\"w\") | \"cat\"; close(\"cat\"); print getline q < f(\"in\"), q }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-058","argv":["function f(x, a) { split(x, a, \"\"); return a[1] a[length(a)] } BEGIN { print f(\"abc\"), f(\"z\"), f(\"\") \"|\" }"],"section":"calls"}
+{"name":"u-more-059","argv":["function f(x) { x = x; return length(x) } BEGIN { print f(), f(\"ab\") }"],"section":"calls"}
+{"name":"u-more-060","argv":["function f(x, x2) { x2 = x; x = 1; return x2 } BEGIN { print f(\"v\"); print x2 \"|\" x }"],"section":"calls"}
+{"name":"u-more-061","argv":["function f(x) { getline; print \"in\", $0, x } NR == 1 { f($0); print $0 } { print \"r\", NR }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-more-062","argv":["function f(n) { return n ? f(n - 1) + 1 : 0 } BEGIN { print f(20000) }"],"section":"calls"}
+{"name":"u-lines-1","argv":["function f(x) {\n  x[1] = 1\n}\nBEGIN {\n  a = 1\n  f(a)\n}"],"section":"calls"}
+{"name":"u-lines-2","argv":["function f(x) {\n  return x\n}\nBEGIN { a[1]\n\n  print f(a) }"],"section":"calls"}
+{"name":"u-lines-3","argv":["BEGIN {\n\n  g(1) }"],"section":"calls"}
+{"name":"u-lines-4","argv":["function f(x) { return x }\nBEGIN {\n  print f(1,\n 2)\n}"],"section":"calls"}
+{"name":"u-lines-5","argv":["function f() {\n next }\nBEGIN {\n f() }"],"section":"calls"}
+{"name":"u-lines-6","argv":["function f(x)\n{\n  return x\n}\n\nBEGIN { print f(1) }"],"section":"calls"}
+{"name":"u-late-1","argv":["function f() { CONVFMT = \"%.1f\"; return \"-\" } BEGIN { x = 1.239; y = x f() x; print y; print x \"\" }"],"section":"calls"}
+{"name":"u-late-2","argv":["function f() { SUBSEP = \":\"; return 2 } BEGIN { a[1, f(), 3]; for (k in a) print k }"],"section":"calls"}
+{"name":"u-late-3","argv":["function f() { CONVFMT = \"%.1f\"; return 1 } BEGIN { a[1.239, f()]; a[1.239]; for (k in a) n++; print n, (1.2 in a) }"],"section":"calls"}
+{"name":"u-late-4","argv":["function f() { return g() } function g() { CONVFMT = \"%.1f\"; return \"\" } BEGIN { print 1.239 f() 1.26 }"],"section":"calls"}
+{"name":"u-frame-1","argv":["function f(a, b) { a = a b; b = a b; if (length(a) < 9) return f(b, a) a b; return a } BEGIN { print f(\"x\", \"y\") }"],"section":"calls"}
+{"name":"u-frame-2","argv":["function f(n, l, m) { l = n; if (n) m = f(n - 1); return m l } BEGIN { print f(6) }"],"section":"calls"}
+{"name":"u-frame-3","argv":["function f(a) { a[\"n\"]++; if (a[\"n\"] < 5) f(a); return a[\"n\"] } BEGIN { print f(z), z[\"n\"], f() }"],"section":"calls"}
+{"name":"u-frame-4","argv":["function f(n, t) { t[n]; if (n) { f(n - 1, t); return length(t) } } BEGIN { for (i = 0; i < 200; i++) s += f(3); print s }"],"section":"calls"}
+{"name":"u-frame-5","argv":["function f(x, y, z) { z = x y; x = \"1\"; y = \"2\"; return z x y } BEGIN { a = \"p\"; b = \"q\"; for (i = 0; i < 40; i++) s = f(a, b); print s, a, b }"],"section":"calls"}
+{"name":"u-frame-6","argv":["function f(x) { return x x } BEGIN { s = \"ab\"; for (i = 0; i < 12; i++) s = f(s); print length(s) }"],"section":"calls"}
+{"name":"u-frame-7","argv":["function swap(a, i, j, t) { t = a[i]; a[i] = a[j]; a[j] = t } BEGIN { split(\"1 2 3\", v); swap(v, 1, 3); print v[1] v[2] v[3], t \"|\" }"],"section":"calls"}
+{"name":"u-frame-8","argv":["function f(x) { return x } BEGIN { for (i = 0; i < 30000; i++) n += f(i) % 3; print n }"],"section":"calls"}
+{"name":"u-frame-9","argv":["function f(x, i) { for (i = 0; i < 100; i++) x = x i; return length(x) } BEGIN { for (j = 0; j < 300; j++) n += f(\"\"); print n }"],"section":"calls"}
+{"name":"u-whole-1","argv":["function max(a, m, k) { for (k in a) if (m == \"\" || a[k] > m) m = a[k]; return m } { v[NR] = $1 } END { print max(v) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-whole-2","argv":["function rev(s, r, i) { for (i = length(s); i; i--) r = r substr(s, i, 1); return r } { print rev($0) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"u-whole-3","argv":["function hanoi(n, a, b, c) { if (n) { hanoi(n - 1, a, c, b); print a b; hanoi(n - 1, c, b, a) } } BEGIN { hanoi(3, \"L\", \"R\", \"M\") }"],"section":"calls"}
+{"name":"u-whole-4","argv":["function ack(m, n) { return m == 0 ? n + 1 : n == 0 ? ack(m - 1, 1) : ack(m - 1, ack(m, n - 1)) } BEGIN { print ack(2, 3) }"],"section":"calls"}
+{"name":"u-whole-5","argv":["function push(s, v) { s[++s[0]] = v } function pop(s) { return s[s[0]--] } BEGIN { push(q, \"a\"); push(q, \"b\"); print pop(q) pop(q), q[0] }"],"section":"calls"}
+{"name":"u-whole-6","argv":["function hex(n) { return n < 16 ? substr(\"0123456789abcdef\", n + 1, 1) : hex(int(n / 16)) hex(n % 16) } BEGIN { print hex(255), hex(48879), hex(0) }"],"section":"calls"}
+{"name":"u-whole-7","argv":["function trim(s) { sub(/^[ \t]+/, \"\", s); sub(/[ \t]+$/, \"\", s); return s } BEGIN { print \"[\" trim(\"  a b \") \"]\" }"],"section":"calls"}
