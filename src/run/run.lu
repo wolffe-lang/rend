@@ -64,6 +64,8 @@ pub struct Machine {
     /// The patterns written in the program, and which of them each constant is.
     patterns: List[pattern.Pattern],
     pattern_of: List[int],
+    /// Whether each node is an assignment that adds to the end of its own variable.
+    grows: List[bool],
     /// Whether each item's range is open.
     open: List[bool],
     /// The letters of escapes in patterns already warned of.
@@ -211,6 +213,42 @@ pub fn beyond(program: parse.Program) -> int {
     0
 }
 
+// Whether running an expression changes no variable, field or file: then it can
+// run before what stands to its left is read.
+fn harmless(program: parse.Program, at: int) -> bool {
+    let kind = program.nodes[at].kind
+    let calm = kind == parse.NUMBER ||
+        kind == parse.STRING ||
+        kind == parse.NAME ||
+        kind == parse.FIELD ||
+        kind == parse.CONCAT ||
+        kind == parse.PAREN ||
+        kind == parse.BINARY ||
+        kind == parse.UNARY ||
+        kind == parse.COMPARE
+    if !calm { return false }
+    for i in 0..program.nodes[at].count {
+        if !harmless(program, child(program, at, i)) { return false }
+    }
+    true
+}
+
+// Whether a node is `v = v x`, with any number of things joined to the end of v.
+fn adds_to_itself(program: parse.Program, at: int) -> bool {
+    if program.nodes[at].kind != parse.ASSIGN || program.nodes[at].value != 0 { return false }
+    let place = child(program, at, 0)
+    var joined = child(program, at, 1)
+    if program.nodes[place].kind != parse.NAME || program.nodes[joined].kind != parse.CONCAT {
+        return false
+    }
+    while program.nodes[joined].kind == parse.CONCAT {
+        if !harmless(program, child(program, joined, 1)) { return false }
+        joined = child(program, joined, 0)
+    }
+    program.nodes[joined].kind == parse.NAME &&
+        program.nodes[joined].value == program.nodes[place].value
+}
+
 /// A machine at the start of a run.
 pub fn new(program: parse.Program, name: str) -> Machine {
     var m = Machine {
@@ -225,6 +263,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         rlength_at: -1,
         patterns: List[pattern.Pattern](),
         pattern_of: List[int](),
+        grows: List[bool](),
         open: List[bool](),
         letters: List[byte](),
         nr: 0.0,
@@ -243,6 +282,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     }
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
     for _ in program.items { (mut m.open).push(false) }
+    for at in 0..program.nodes.len { (mut m.grows).push(adds_to_itself(program, at)) }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i])
         if role == NR { m.nr_at = i }
@@ -1030,6 +1070,35 @@ fn print_statement(
     if out.len >= FULL { flush(mut m, mut out)? }
 }
 
+// Add what is joined to a variable's text to its end, where the text lies, so that
+// a string built a piece at a time costs its length and not its square. False when
+// the variable is not plain text: the ordinary way then does it.
+fn grow(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {halt} {
+    let slot = program.nodes[child(program, at, 0)].value
+    if m.roles[slot] != PLAIN || m.kinds[slot] != record.TEXT { return false }
+    // The pieces first, all of them: one may read the variable.
+    var added = List[byte]()
+    join_added(program, mut m, mut s, child(program, at, 1), mut added)?
+    s.bytes += added.len
+    append_bytes(mut m.texts[slot], added)
+    true
+}
+
+// The text of everything in a chain of joins but its first operand.
+fn join_added(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let left = child(program, at, 0)
+    if program.nodes[left].kind == parse.CONCAT {
+        join_added(program, mut m, mut s, left, mut out)?
+    }
+    append(program, mut m, mut s, child(program, at, 1), mut out, false)?
+}
+
 fn statement(
     program: parse.Program,
     mut m: Machine,
@@ -1045,7 +1114,9 @@ fn statement(
             statement(program, mut m, mut s, child(program, at, i), mut out)?
         }
     } else if kind == parse.EXPRESSION {
-        let _dropped = value(program, mut m, mut s, child(program, at, 0))?
+        let expression = child(program, at, 0)
+        if m.grows[expression] && grow(program, mut m, mut s, expression)? { return }
+        let _dropped = value(program, mut m, mut s, expression)?
     }
 }
 
