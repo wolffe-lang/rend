@@ -412,11 +412,17 @@ pub fn stop(mut s: Scan, text: List[byte], fault: int, lo: int, hi: int) {
     s.fault_at = lo
 }
 
+/// The line a place in the text is on.
+pub fn line_of(s: Scan, text: List[byte], at: int) -> int {
+    var line = s.line / SOURCE * SOURCE + 1
+    for i in 0..at { if text[i] as int == 10 { line += 1 } }
+    line
+}
+
 /// Stop at a place, with what gawk says of it.
 pub fn complain(mut s: Scan, text: List[byte], at: int, note: str) {
     if s.fault != FINE { return }
-    var line = s.line / SOURCE * SOURCE + 1
-    for i in 0..at { if text[i] as int == 10 { line += 1 } }
+    let line = line_of(s, text, at)
     stop(mut s, text, SYNTAX, at, if at < text.len then at + 1 else at)
     s.fault_line = line
     s.note = note
@@ -621,7 +627,13 @@ pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
         }
         i += 1
     }
-    complain(mut s, text, first, "unterminated regexp")
+    let nothing = i == first && i < text.len
+    complain(
+        mut s,
+        text,
+        first,
+        if nothing then "unexpected newline or end of string" else "unterminated regexp",
+    )
     halt
 }
 
@@ -804,7 +816,11 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
             return halt
         },
         _ => {
-            complain(mut s, text, at, "invalid char")
+            if c == 46 {
+                stop(mut s, text, SYNTAX, at, at + 1)
+            } else {
+                complain(mut s, text, at, "invalid char")
+            }
             return halt
         },
     }

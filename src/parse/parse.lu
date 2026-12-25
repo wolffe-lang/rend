@@ -243,6 +243,14 @@ fn fail(mut p: Parser, text: List[byte], fault: int) {
     let lo = p.scan.start
     let hi = p.scan.at
     let first = p.scan.fault == lex.FINE
+    let line = p.scan.token_line
+    if first && fault == lex.SYNTAX && p.loops == 0 {
+        if p.scan.kind == lex.BREAK {
+            error(mut p, line, "`break' is not allowed outside a loop or switch")
+        } else if p.scan.kind == lex.CONTINUE {
+            error(mut p, line, "`continue' is not allowed outside a loop")
+        }
+    }
     lex.stop(mut p.scan, text, fault, lo, hi)
     if first { p.scan.fault_kind = p.scan.kind }
 }
@@ -265,6 +273,10 @@ fn alone(mut p: Parser, text: List[byte], note: str) -> () ! {halt} {
 
 // Say what else is wrong at a line, and go on reading.
 fn error(mut p: Parser, line: int, what: str) {
+    remark(mut p, line, "error: {what}")
+}
+
+fn remark(mut p: Parser, line: int, what: str) {
     (mut p.out.error_lines).push(line)
     (mut p.out.errors).push(what)
 }
@@ -505,6 +517,13 @@ fn variable(mut p: Parser, text: List[byte]) -> int ! {halt} {
     read(mut p, text, PLACE)?
 }
 
+// What gawk says of `$1++` where a place belongs.
+const STEPPED: str = "cannot assign a value to the result of a field post-increment expression"
+
+fn is_stepped(p: Parser, node: int) -> bool {
+    kind_of(p, node) == AFTER && kind_of(p, p.out.children[p.out.nodes[node].first]) == FIELD
+}
+
 fn begins_place(p: Parser) -> bool {
     p.scan.kind == lex.NAME || p.scan.kind == lex.DOLLAR
 }
@@ -619,11 +638,13 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
             }
             node = add(mut p, made, b, from, [c, node])
         } else if what == ASSIGNED {
-            if kind != lex.ASSIGN || !is_place(p, node) { continue }
+            if kind != lex.ASSIGN || !is_place(p, node) && !is_stepped(p, node) { continue }
             advance(mut p, text)?
             later(mut todo, ASSIGNED_VALUE, value, node, 0, line)
             later(mut todo, WHOLE, 0, 0, 0, 0)
         } else if what == ASSIGNED_VALUE {
+            let at = p.scan.start
+            if is_stepped(p, b) { complain(mut p, text, at, STEPPED)? }
             node = add(mut p, ASSIGN, a, from, [b, node])
         } else if what == COMMON_MORE {
             // The command of `cmd | getline` is everything of this tier before it.
@@ -682,12 +703,15 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
         } else if what == STEP_AFTER {
             if kind != lex.STEP { continue }
             // `$1++ ++y` steps the field twice, which is no place the second time.
-            if a == 1 { wrong(mut p, text)? }
+            let at = p.scan.start
+            if a == 1 { complain(mut p, text, at, STEPPED)? }
             if !is_place(p, node) { continue }
             advance(mut p, text)?
             node = add(mut p, AFTER, value, line, [node])
         } else if what == STEPPED_PLACE {
             // `++$1++`: the field is stepped already, and what is left is no place.
+            let at = p.scan.last
+            if is_stepped(p, node) { complain(mut p, text, at, STEPPED)? }
             if !is_place(p, node) { wrong(mut p, text)? }
             node = add(mut p, BEFORE, a, from, [node])
         } else if what == FIELD_OPERAND {
@@ -773,10 +797,6 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
     let most = range % 100
     // The `)` is the last token that was read.
     let end = p.scan.last
-    if name == "sprintf" && kids.len == 0 {
-        p.scan.start = end
-        alone(mut p, text, "fatal: sprintf: no arguments")?
-    }
     if kids.len < range / 100 || kids.len > gawk_most {
         complain(mut p, text, end, "{kids.len} is invalid as number of arguments for {name}")?
     }
@@ -796,10 +816,6 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
     if name == "index" && kind_of(p, kids[1]) == REGEX {
         p.scan.start = end
         alone(mut p, text, "fatal: index: regexp constant as second argument is not allowed")?
-    }
-    if name == "split" && kind_of(p, kids[1]) != NAME && kind_of(p, kids[1]) != INDEX {
-        p.scan.start = end
-        alone(mut p, text, "fatal: split: second argument is not an array")?
     }
     add(mut p, BUILTIN, which, line, kids)
 }
@@ -954,9 +970,6 @@ fn print_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         }
     }
     p.printing = false
-    if kind == PRINTF && kids.len == 0 {
-        alone(mut p, text, "fatal: printf: no arguments")?
-    }
     var way = 0
     let redirected = p.scan.kind == lex.APPEND ||
         p.scan.kind == lex.PIPE ||
@@ -1237,6 +1250,10 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let shown = name_of(p, name)
     if holds(p.defined, name) || holds(p.used, name) || special(p, name) {
         error(mut p, line, "function name `{shown}' previously defined")
+        // That is all that is said.
+        lex.complain(mut p.scan, text, 0, "")
+        p.scan.fault_at = -1
+        return halt
     }
     (mut p.defined).push(name)
     advance(mut p, text)?
@@ -1282,7 +1299,14 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
             p.scan.kind == lex.SEMICOLON ||
             p.scan.kind == lex.END_OF_TEXT {
             newlines(mut p, text)?
-            alone(mut p, text, "{word} blocks must have an action part")?
+            let at = p.scan.start
+            // The end of a text is on its last line.
+            let end = p.scan.kind == lex.END_OF_TEXT && at > 0
+            let place = lex.line_of(p.scan, text, if end then at - 1 else at)
+            remark(mut p, place, "{word} blocks must have an action part")
+            p.section = 0
+            let nothing = empty(mut p)
+            return add(mut p, section, 0, line, [nothing])
         }
         let action = block(mut p, text)?
         for i in 0..p.out_of_place.len {
@@ -1295,7 +1319,10 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
         return add(mut p, section, 0, line, [action])
     }
     if kind == lex.SEMICOLON {
-        alone(mut p, text, "each rule must have a pattern or an action part")?
+        // The `;` is taken as what ends a rule.
+        remark(mut p, line, "each rule must have a pattern or an action part")
+        let nothing = empty(mut p)
+        return add(mut p, RULE, 0, line, [nothing])
     }
     var kids = List[int]()
     if kind != lex.OPEN {

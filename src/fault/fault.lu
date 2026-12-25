@@ -108,7 +108,7 @@ pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
     for i in 0..p.errors.len {
         let line = p.error_lines[i]
         let from = sources[line / lex.SOURCE].name
-        put(mut out, "{head}{from}:{line % lex.SOURCE}: error: {p.errors[i]}\n")
+        put(mut out, "{head}{from}:{line % lex.SOURCE}: {p.errors[i]}\n")
     }
     if p.fault_at < 0 { return out }
     let which = p.fault_line / lex.SOURCE
