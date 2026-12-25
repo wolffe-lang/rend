@@ -55,6 +55,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
+| `call-depth` | how deep functions may call each other | temporary: calls take the system's stack until M8b, and a program that would pass its end stops with a message |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
@@ -264,6 +265,41 @@ parameters that share a global's name.
 Cases: 120 tables, 600 generated, all seeded.
 Controls: an array passed by copy; a local that keeps its value between calls.
 
+Until M8b a call takes some of the system's stack, so the depth of recursion is
+limited. The limit in force is read from the system, never assumed, and a release build
+that would pass it stops with a message after writing what the program has printed. This
+is the difference `call-depth`, and it is temporary.
+
+### M8b, call depth
+
+Recursion is bounded by memory, as gawk's is. The program's calls no longer take the
+system's stack: each has a frame in a list the machine keeps, beside its parameters,
+which are there already.
+
+- What holds no call of the program's own functions is run as it is now. Anything else,
+  a function's body or a statement with a call in it, is a flat list of steps: work out
+  a piece that holds no call into a place, go on elsewhere, go on elsewhere when a
+  condition holds, call, return. One loop runs the steps.
+- A place keeps a value and its kind, never its text. gawk reads `x` in `x f() x` before
+  the call and makes text of it after, and in `x += f()` it reads `x` after the call.
+  The rows of M8 hold both.
+- The loop has one turn at a time ("Memory while a program runs") and begins the next
+  between steps, so nothing a frame keeps lies in a turn's region.
+- The guard of M8 is deleted, with what reads the system's limit, and `call-depth` goes
+  from `docs/DIFFERENCES.md`.
+- What nests in the program's own text is measured too: parentheses, blocks and long
+  chains of joins, thousands deep, which the parser and the preparation still walk by
+  calling themselves. Where one fails before gawk does, it is mended here.
+
+Cases: 12 tables. Six are recursions, three shapes at 100,000 and at 1,000,000 calls
+deep, and pass in the development build and the release build alike; six nest in the
+program's text. gawk is measured at these depths first, under a cap on memory.
+Speed: the rule for the frozen workloads holds. Three more are frozen before the change:
+a call in a loop, a call that passes text, and the recursion 1,000,000 deep, which also
+records the memory a frame takes.
+Control: a call run as one of the evaluator's own again, which fails the six recursions
+and nothing else.
+
 ### M9, the command line and errors
 
 `-F` (with `t` and escapes), `-v`, `-f` more than once and `-f -`, `--`,
@@ -279,7 +315,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,272 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,284 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 
