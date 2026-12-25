@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""The generated case slices; no stored answers (tools/oracle asks gawk).
+
+m0-generated.jsonl: print lists x layouts x program shapes, all within what the first row's
+path runs: BEGIN actions that print string constants.
+
+    python3 -I tools/gen-cases            check each file and its floor
+    python3 -I tools/gen-cases --write    write them
+
+Deterministic: the same tool writes the same bytes on every Python. A seeded slice uses this
+file's own generator (splitmix64), never the random module. Each floor is the exact case
+count, so a slice never shrinks without this file saying so. A generated program's loops,
+repeats and string growth are bounded by construction, and the bound is stated beside the
+generator. Own code (the shape of wolffe-lang/molt's tools/m1-cases).
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CASES = ROOT / 'tests' / 'cases'
+
+# (tag, the statement)
+PRINTS = [('bare', 'print'), ('one', 'print "hello"'), ('empty', 'print ""'), ('two', 'print "a", "b"'),
+          ('three', 'print "a","b" , "c"'), ('escapes', 'print "tab\\tnl\\nquote\\"back\\\\end"'),
+          ('octal', 'print "\\101\\60x"'), ('hash', 'print "# not a comment"')]
+# (tag, how two statements are laid out in one action)
+LAYOUTS = [('semicolon', '{ %s; %s }'), ('newline', '{ %s\n%s }'), ('open', '{\n\n%s ;\n\n%s\n}'),
+           ('comment', '{ # first\n%s # second\n%s; }'), ('tight', '{%s;%s}')]
+# (tag, the program round the action)
+SHAPES = [('one', 'BEGIN %s'), ('trailing', 'BEGIN %s\n# done'), ('twice', 'BEGIN %s\nBEGIN { print "second" }'),
+          ('leading', '\n\n# before\nBEGIN %s\n\n')]
+M0_FLOOR = 8 * 5 * 4
+
+
+def m0():
+    for print_tag, statement in PRINTS:
+        for layout_tag, layout in LAYOUTS:
+            for shape_tag, shape in SHAPES:
+                yield dict(name='m0-%s-%s-%s' % (print_tag, layout_tag, shape_tag),
+                           argv=[shape % (layout % (statement, 'print "x"'))], section='m0-generated')
+
+
+SLICES = [('m0-generated.jsonl', m0, M0_FLOOR)]
+
+
+def render(rows):
+    return ''.join(json.dumps(c, separators=(',', ':')) + '\n' for c in rows)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--write', action='store_true')
+    a = ap.parse_args()
+    seen = set()
+    for name, make, floor in SLICES:
+        rows = list(make())
+        for row in rows:
+            if row['name'].lower() in seen:
+                raise SystemExit('gen-cases: STOP two cases share the name %s, ignoring case' % row['name'])
+            seen.add(row['name'].lower())
+        if len(rows) != floor:
+            raise SystemExit('gen-cases: STOP %s has %d cases, the floor %d' % (name, len(rows), floor))
+        path, text = CASES / name, render(rows)
+        if a.write:
+            path.write_text(text)
+        elif not path.is_file() or path.read_text() != text:
+            raise SystemExit('gen-cases: STOP %s is stale: run tools/gen-cases --write' % name)
+        print('gen-cases: %s: %d cases, at its floor' % (name, len(rows)), flush=True)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

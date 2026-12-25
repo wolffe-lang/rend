@@ -1,0 +1,160 @@
+{"name":"m0-bare-semicolon-one","argv":["BEGIN { print; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-bare-semicolon-trailing","argv":["BEGIN { print; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-bare-semicolon-twice","argv":["BEGIN { print; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-bare-semicolon-leading","argv":["\n\n# before\nBEGIN { print; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-bare-newline-one","argv":["BEGIN { print\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-bare-newline-trailing","argv":["BEGIN { print\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-bare-newline-twice","argv":["BEGIN { print\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-bare-newline-leading","argv":["\n\n# before\nBEGIN { print\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-bare-open-one","argv":["BEGIN {\n\nprint ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-bare-open-trailing","argv":["BEGIN {\n\nprint ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-bare-open-twice","argv":["BEGIN {\n\nprint ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-bare-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-bare-comment-one","argv":["BEGIN { # first\nprint # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-bare-comment-trailing","argv":["BEGIN { # first\nprint # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-bare-comment-twice","argv":["BEGIN { # first\nprint # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-bare-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-bare-tight-one","argv":["BEGIN {print;print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-bare-tight-trailing","argv":["BEGIN {print;print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-bare-tight-twice","argv":["BEGIN {print;print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-bare-tight-leading","argv":["\n\n# before\nBEGIN {print;print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-one-semicolon-one","argv":["BEGIN { print \"hello\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-one-semicolon-trailing","argv":["BEGIN { print \"hello\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-one-semicolon-twice","argv":["BEGIN { print \"hello\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-one-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"hello\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-one-newline-one","argv":["BEGIN { print \"hello\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-one-newline-trailing","argv":["BEGIN { print \"hello\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-one-newline-twice","argv":["BEGIN { print \"hello\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-one-newline-leading","argv":["\n\n# before\nBEGIN { print \"hello\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-one-open-one","argv":["BEGIN {\n\nprint \"hello\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-one-open-trailing","argv":["BEGIN {\n\nprint \"hello\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-one-open-twice","argv":["BEGIN {\n\nprint \"hello\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-one-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"hello\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-one-comment-one","argv":["BEGIN { # first\nprint \"hello\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-one-comment-trailing","argv":["BEGIN { # first\nprint \"hello\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-one-comment-twice","argv":["BEGIN { # first\nprint \"hello\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-one-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"hello\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-one-tight-one","argv":["BEGIN {print \"hello\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-one-tight-trailing","argv":["BEGIN {print \"hello\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-one-tight-twice","argv":["BEGIN {print \"hello\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-one-tight-leading","argv":["\n\n# before\nBEGIN {print \"hello\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-empty-semicolon-one","argv":["BEGIN { print \"\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-empty-semicolon-trailing","argv":["BEGIN { print \"\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-empty-semicolon-twice","argv":["BEGIN { print \"\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-empty-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-empty-newline-one","argv":["BEGIN { print \"\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-empty-newline-trailing","argv":["BEGIN { print \"\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-empty-newline-twice","argv":["BEGIN { print \"\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-empty-newline-leading","argv":["\n\n# before\nBEGIN { print \"\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-empty-open-one","argv":["BEGIN {\n\nprint \"\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-empty-open-trailing","argv":["BEGIN {\n\nprint \"\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-empty-open-twice","argv":["BEGIN {\n\nprint \"\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-empty-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-empty-comment-one","argv":["BEGIN { # first\nprint \"\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-empty-comment-trailing","argv":["BEGIN { # first\nprint \"\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-empty-comment-twice","argv":["BEGIN { # first\nprint \"\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-empty-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-empty-tight-one","argv":["BEGIN {print \"\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-empty-tight-trailing","argv":["BEGIN {print \"\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-empty-tight-twice","argv":["BEGIN {print \"\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-empty-tight-leading","argv":["\n\n# before\nBEGIN {print \"\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-two-semicolon-one","argv":["BEGIN { print \"a\", \"b\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-two-semicolon-trailing","argv":["BEGIN { print \"a\", \"b\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-two-semicolon-twice","argv":["BEGIN { print \"a\", \"b\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-two-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"a\", \"b\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-two-newline-one","argv":["BEGIN { print \"a\", \"b\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-two-newline-trailing","argv":["BEGIN { print \"a\", \"b\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-two-newline-twice","argv":["BEGIN { print \"a\", \"b\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-two-newline-leading","argv":["\n\n# before\nBEGIN { print \"a\", \"b\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-two-open-one","argv":["BEGIN {\n\nprint \"a\", \"b\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-two-open-trailing","argv":["BEGIN {\n\nprint \"a\", \"b\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-two-open-twice","argv":["BEGIN {\n\nprint \"a\", \"b\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-two-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"a\", \"b\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-two-comment-one","argv":["BEGIN { # first\nprint \"a\", \"b\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-two-comment-trailing","argv":["BEGIN { # first\nprint \"a\", \"b\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-two-comment-twice","argv":["BEGIN { # first\nprint \"a\", \"b\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-two-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"a\", \"b\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-two-tight-one","argv":["BEGIN {print \"a\", \"b\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-two-tight-trailing","argv":["BEGIN {print \"a\", \"b\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-two-tight-twice","argv":["BEGIN {print \"a\", \"b\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-two-tight-leading","argv":["\n\n# before\nBEGIN {print \"a\", \"b\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-three-semicolon-one","argv":["BEGIN { print \"a\",\"b\" , \"c\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-three-semicolon-trailing","argv":["BEGIN { print \"a\",\"b\" , \"c\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-three-semicolon-twice","argv":["BEGIN { print \"a\",\"b\" , \"c\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-three-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"a\",\"b\" , \"c\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-three-newline-one","argv":["BEGIN { print \"a\",\"b\" , \"c\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-three-newline-trailing","argv":["BEGIN { print \"a\",\"b\" , \"c\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-three-newline-twice","argv":["BEGIN { print \"a\",\"b\" , \"c\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-three-newline-leading","argv":["\n\n# before\nBEGIN { print \"a\",\"b\" , \"c\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-three-open-one","argv":["BEGIN {\n\nprint \"a\",\"b\" , \"c\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-three-open-trailing","argv":["BEGIN {\n\nprint \"a\",\"b\" , \"c\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-three-open-twice","argv":["BEGIN {\n\nprint \"a\",\"b\" , \"c\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-three-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"a\",\"b\" , \"c\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-three-comment-one","argv":["BEGIN { # first\nprint \"a\",\"b\" , \"c\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-three-comment-trailing","argv":["BEGIN { # first\nprint \"a\",\"b\" , \"c\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-three-comment-twice","argv":["BEGIN { # first\nprint \"a\",\"b\" , \"c\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-three-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"a\",\"b\" , \"c\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-three-tight-one","argv":["BEGIN {print \"a\",\"b\" , \"c\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-three-tight-trailing","argv":["BEGIN {print \"a\",\"b\" , \"c\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-three-tight-twice","argv":["BEGIN {print \"a\",\"b\" , \"c\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-three-tight-leading","argv":["\n\n# before\nBEGIN {print \"a\",\"b\" , \"c\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-escapes-semicolon-one","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-semicolon-trailing","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-escapes-semicolon-twice","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-escapes-newline-one","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-newline-trailing","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-escapes-newline-twice","argv":["BEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-newline-leading","argv":["\n\n# before\nBEGIN { print \"tab\\tnl\\nquote\\\"back\\\\end\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-escapes-open-one","argv":["BEGIN {\n\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-escapes-open-trailing","argv":["BEGIN {\n\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-escapes-open-twice","argv":["BEGIN {\n\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-escapes-comment-one","argv":["BEGIN { # first\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-escapes-comment-trailing","argv":["BEGIN { # first\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-escapes-comment-twice","argv":["BEGIN { # first\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"tab\\tnl\\nquote\\\"back\\\\end\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-escapes-tight-one","argv":["BEGIN {print \"tab\\tnl\\nquote\\\"back\\\\end\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-escapes-tight-trailing","argv":["BEGIN {print \"tab\\tnl\\nquote\\\"back\\\\end\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-escapes-tight-twice","argv":["BEGIN {print \"tab\\tnl\\nquote\\\"back\\\\end\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-escapes-tight-leading","argv":["\n\n# before\nBEGIN {print \"tab\\tnl\\nquote\\\"back\\\\end\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-octal-semicolon-one","argv":["BEGIN { print \"\\101\\60x\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-octal-semicolon-trailing","argv":["BEGIN { print \"\\101\\60x\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-octal-semicolon-twice","argv":["BEGIN { print \"\\101\\60x\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-octal-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"\\101\\60x\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-octal-newline-one","argv":["BEGIN { print \"\\101\\60x\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-octal-newline-trailing","argv":["BEGIN { print \"\\101\\60x\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-octal-newline-twice","argv":["BEGIN { print \"\\101\\60x\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-octal-newline-leading","argv":["\n\n# before\nBEGIN { print \"\\101\\60x\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-octal-open-one","argv":["BEGIN {\n\nprint \"\\101\\60x\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-octal-open-trailing","argv":["BEGIN {\n\nprint \"\\101\\60x\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-octal-open-twice","argv":["BEGIN {\n\nprint \"\\101\\60x\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-octal-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"\\101\\60x\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-octal-comment-one","argv":["BEGIN { # first\nprint \"\\101\\60x\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-octal-comment-trailing","argv":["BEGIN { # first\nprint \"\\101\\60x\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-octal-comment-twice","argv":["BEGIN { # first\nprint \"\\101\\60x\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-octal-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"\\101\\60x\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-octal-tight-one","argv":["BEGIN {print \"\\101\\60x\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-octal-tight-trailing","argv":["BEGIN {print \"\\101\\60x\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-octal-tight-twice","argv":["BEGIN {print \"\\101\\60x\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-octal-tight-leading","argv":["\n\n# before\nBEGIN {print \"\\101\\60x\";print \"x\"}\n\n"],"section":"m0-generated"}
+{"name":"m0-hash-semicolon-one","argv":["BEGIN { print \"# not a comment\"; print \"x\" }"],"section":"m0-generated"}
+{"name":"m0-hash-semicolon-trailing","argv":["BEGIN { print \"# not a comment\"; print \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-hash-semicolon-twice","argv":["BEGIN { print \"# not a comment\"; print \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-hash-semicolon-leading","argv":["\n\n# before\nBEGIN { print \"# not a comment\"; print \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-hash-newline-one","argv":["BEGIN { print \"# not a comment\"\nprint \"x\" }"],"section":"m0-generated"}
+{"name":"m0-hash-newline-trailing","argv":["BEGIN { print \"# not a comment\"\nprint \"x\" }\n# done"],"section":"m0-generated"}
+{"name":"m0-hash-newline-twice","argv":["BEGIN { print \"# not a comment\"\nprint \"x\" }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-hash-newline-leading","argv":["\n\n# before\nBEGIN { print \"# not a comment\"\nprint \"x\" }\n\n"],"section":"m0-generated"}
+{"name":"m0-hash-open-one","argv":["BEGIN {\n\nprint \"# not a comment\" ;\n\nprint \"x\"\n}"],"section":"m0-generated"}
+{"name":"m0-hash-open-trailing","argv":["BEGIN {\n\nprint \"# not a comment\" ;\n\nprint \"x\"\n}\n# done"],"section":"m0-generated"}
+{"name":"m0-hash-open-twice","argv":["BEGIN {\n\nprint \"# not a comment\" ;\n\nprint \"x\"\n}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-hash-open-leading","argv":["\n\n# before\nBEGIN {\n\nprint \"# not a comment\" ;\n\nprint \"x\"\n}\n\n"],"section":"m0-generated"}
+{"name":"m0-hash-comment-one","argv":["BEGIN { # first\nprint \"# not a comment\" # second\nprint \"x\"; }"],"section":"m0-generated"}
+{"name":"m0-hash-comment-trailing","argv":["BEGIN { # first\nprint \"# not a comment\" # second\nprint \"x\"; }\n# done"],"section":"m0-generated"}
+{"name":"m0-hash-comment-twice","argv":["BEGIN { # first\nprint \"# not a comment\" # second\nprint \"x\"; }\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-hash-comment-leading","argv":["\n\n# before\nBEGIN { # first\nprint \"# not a comment\" # second\nprint \"x\"; }\n\n"],"section":"m0-generated"}
+{"name":"m0-hash-tight-one","argv":["BEGIN {print \"# not a comment\";print \"x\"}"],"section":"m0-generated"}
+{"name":"m0-hash-tight-trailing","argv":["BEGIN {print \"# not a comment\";print \"x\"}\n# done"],"section":"m0-generated"}
+{"name":"m0-hash-tight-twice","argv":["BEGIN {print \"# not a comment\";print \"x\"}\nBEGIN { print \"second\" }"],"section":"m0-generated"}
+{"name":"m0-hash-tight-leading","argv":["\n\n# before\nBEGIN {print \"# not a comment\";print \"x\"}\n\n"],"section":"m0-generated"}
