@@ -1090,21 +1090,14 @@ fn replace(
     var count = 0
     var copied = 0
     var from = 0
-    var ended = -1
     while from <= hi && (all || count == 0) {
         let span = pattern.find_from(p, mut w, mut o, who, any, text, 0, hi, from) else {
             break
-        }
-        if span.lo == span.hi && span.lo == ended {
-            from = span.lo + 1
-            ended = -1
-            continue
         }
         for k in copied..span.lo { (mut out).push(text[k]) }
         append_replacement(mut out, with, text, span.lo, span.hi)
         count += 1
         copied = span.hi
-        ended = span.hi
         from = if span.lo == span.hi then span.hi + 1 else span.hi
     }
     for k in copied..hi { (mut out).push(text[k]) }
