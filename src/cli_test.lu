@@ -18,6 +18,10 @@ fn main() {
     let ended = cli.parse(args(["--", "-x"]))
     assert(ended.action == "run" && ended.program.len == 2)
     assert(cli.parse(args(["--"])).action == "usage")
+    // rend's own option takes the program whole, whatever it starts with.
+    let shown = cli.parse(args(["--rend-parse", "-x"]))
+    assert(shown.action == "parse" && shown.program.len == 2)
+    assert(cli.parse(args(["--rend-parse"])).action == "usage")
     // What this build cannot do yet is refused, never ignored.
     assert(cli.parse(args(["-F:", "x"])).action == "refused")
     assert(cli.parse(args(["x", "file"])).action == "refused")

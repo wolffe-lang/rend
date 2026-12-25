@@ -1,8 +1,9 @@
-//! The lexer: program text to tokens. It reads `BEGIN`, `print`, string
-//! constants, braces, commas, semicolons, newlines and comments; anything else
-//! is refused by its first word or byte, never skipped (CONTRACT.md, M1 lists
-//! the rest). A token is one small Token in a flat list; string constants live
-//! in a separate pool, so no token owns memory.
+//! The lexer: program text to tokens, one at a time, because what a `/` starts
+//! depends on what the parser expects. The parser asks for the next token with
+//! `next`, and turns a `/` or `/=` it meets where an operand belongs into a
+//! regular expression with `regex`. A token is a few integers; the texts of
+//! constants and names live in pools, so no token owns memory. A text gawk's
+//! grammar has and this build does not is refused by name, never skipped.
 
 /// The end of the program.
 pub const END_OF_TEXT: int = 0
@@ -22,32 +23,301 @@ pub const CLOSE: int = 4
 /// `,`.
 pub const COMMA: int = 5
 
-/// A string constant; `value` is its index in Tokens.strings.
-pub const STRING: int = 6
+/// `(`.
+pub const LEFT: int = 6
 
-/// `BEGIN`.
-pub const BEGIN: int = 7
+/// `)`.
+pub const RIGHT: int = 7
 
-/// `print`.
-pub const PRINT: int = 8
+/// `[`.
+pub const LEFT_BRACKET: int = 8
 
-/// One token: its kind, its value and the program line it starts on.
-pub struct Token {
+/// `]`.
+pub const RIGHT_BRACKET: int = 9
+
+/// `$`.
+pub const DOLLAR: int = 10
+
+/// `!`.
+pub const NOT: int = 11
+
+/// `+`, `-`, `*`, `/`, `%` or `^`; `value` is the byte (`^` for `**` too).
+pub const ARITHMETIC: int = 12
+
+/// `++` or `--`; `value` is the byte `+` or `-`.
+pub const STEP: int = 13
+
+/// `=`, or an operator with `=`; `value` is the operator's byte, 0 for `=`.
+pub const ASSIGN: int = 14
+
+/// A comparison; `value` is one of the LESS.. constants.
+pub const COMPARE: int = 15
+
+/// `~` (`value` 0) or `!~` (`value` 1).
+pub const MATCH: int = 16
+
+/// `&&`.
+pub const AND: int = 17
+
+/// `||`.
+pub const OR: int = 18
+
+/// `?`.
+pub const QUESTION: int = 19
+
+/// `:`.
+pub const COLON: int = 20
+
+/// `|`.
+pub const PIPE: int = 21
+
+/// `>>`.
+pub const APPEND: int = 22
+
+/// A numeric constant; `value` is its index in Pools.raws.
+pub const NUMBER: int = 23
+
+/// A string constant; `value` is its index in Pools.raws and Pools.strings.
+pub const STRING: int = 24
+
+/// A regular expression between slashes; `value` is its index in Pools.raws.
+pub const REGEX: int = 25
+
+/// A name; `value` is its index in Pools.names.
+pub const NAME: int = 26
+
+/// A name joined to the `(` after it, which is the next token.
+pub const CALLED: int = 27
+
+/// A built-in function; `value` is its place in `builtins`.
+pub const BUILTIN: int = 28
+
+/// The reserved words, each its own kind, from here on.
+pub const WORDS: int = 40
+
+/// The reserved word `BEGIN`.
+pub const BEGIN: int = 40
+
+/// The reserved word `END`.
+pub const END: int = 41
+
+/// The reserved word `function`.
+pub const FUNCTION: int = 42
+
+/// The reserved word `if`.
+pub const IF: int = 43
+
+/// The reserved word `else`.
+pub const ELSE: int = 44
+
+/// The reserved word `while`.
+pub const WHILE: int = 45
+
+/// The reserved word `for`.
+pub const FOR: int = 46
+
+/// The reserved word `do`.
+pub const DO: int = 47
+
+/// The reserved word `break`.
+pub const BREAK: int = 48
+
+/// The reserved word `continue`.
+pub const CONTINUE: int = 49
+
+/// The reserved word `next`.
+pub const NEXT: int = 50
+
+/// The reserved word `nextfile`.
+pub const NEXTFILE: int = 51
+
+/// The reserved word `exit`.
+pub const EXIT: int = 52
+
+/// The reserved word `return`.
+pub const RETURN: int = 53
+
+/// The reserved word `delete`.
+pub const DELETE: int = 54
+
+/// The reserved word `in`.
+pub const IN: int = 55
+
+/// The reserved word `getline`.
+pub const GETLINE: int = 56
+
+/// The reserved word `print`.
+pub const PRINT: int = 57
+
+/// The reserved word `printf`.
+pub const PRINTF: int = 58
+
+/// The comparisons, as a COMPARE token's `value`.
+pub const LESS: int = 0
+
+/// `<=`.
+pub const LESS_EQUAL: int = 1
+
+/// `==`.
+pub const EQUAL: int = 2
+
+/// `!=`.
+pub const NOT_EQUAL: int = 3
+
+/// `>`.
+pub const GREATER: int = 4
+
+/// `>=`.
+pub const GREATER_EQUAL: int = 5
+
+/// Nothing is wrong.
+pub const FINE: int = 0
+
+/// The text is no program: gawk refuses it too.
+pub const SYNTAX: int = 1
+
+/// gawk has this and this build does not: `fault_text` names it.
+pub const LATER: int = 2
+
+/// The texts tokens name by index.
+pub struct Pools {
+    /// Each constant as the program spells it, without quotes or slashes.
+    raws: List[List[byte]],
+    /// Beside each raw of a string constant, the string it stands for; empty
+    /// for the other constants.
+    strings: List[List[byte]],
+    /// Beside each raw, whether it holds an escape whose reading or warning is
+    /// still to come (`\x`, `\u` or an unknown letter).
+    unread: List[bool],
+    names: List[List[byte]],
+}
+
+/// The place in the text and the token there.
+pub struct Scan {
+    /// Where the next token's search starts.
+    at: int,
+    line: int,
     kind: int,
     value: int,
-    line: int,
+    /// Where the token starts, and its line.
+    start: int,
+    token_line: int,
+    fault: int,
+    fault_line: int,
+    fault_text: List[byte],
 }
 
-/// The tokens of a program, its string constants, and what stopped the lexer.
-pub struct Tokens {
-    items: List[Token],
-    strings: List[List[byte]],
-    /// The line of the text that was refused, and that text.
-    refused_line: int,
-    refused: List[byte],
+/// No constants and no names.
+pub fn pools_new() -> Pools {
+    Pools {
+        raws: List[List[byte]](),
+        strings: List[List[byte]](),
+        unread: List[bool](),
+        names: List[List[byte]](),
+    }
 }
 
-fn is_letter(b: byte) -> bool {
+/// The start of a text, before its first token.
+pub fn scan_new() -> Scan {
+    Scan {
+        at: 0,
+        line: 1,
+        kind: NEWLINE,
+        value: 0,
+        start: 0,
+        token_line: 1,
+        fault: FINE,
+        fault_line: 0,
+        fault_text: List[byte](),
+    }
+}
+
+/// The names of the reserved words, in the order of their kinds from WORDS.
+fn words() -> List[str] {
+    [
+        "BEGIN",
+        "END",
+        "function",
+        "if",
+        "else",
+        "while",
+        "for",
+        "do",
+        "break",
+        "continue",
+        "next",
+        "nextfile",
+        "exit",
+        "return",
+        "delete",
+        "in",
+        "getline",
+        "print",
+        "printf",
+    ]
+}
+
+/// The built-in functions; a BUILTIN token's `value` is a place in this list.
+pub fn builtins() -> List[str] {
+    [
+        "atan2",
+        "close",
+        "cos",
+        "exp",
+        "fflush",
+        "gsub",
+        "index",
+        "int",
+        "length",
+        "log",
+        "match",
+        "mktime",
+        "rand",
+        "sin",
+        "split",
+        "sprintf",
+        "sqrt",
+        "srand",
+        "strftime",
+        "sub",
+        "substr",
+        "system",
+        "systime",
+        "tolower",
+        "toupper",
+    ]
+}
+
+// Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
+fn later() -> List[str] {
+    [
+        "BEGINFILE",
+        "ENDFILE",
+        "and",
+        "asort",
+        "asorti",
+        "bindtextdomain",
+        "case",
+        "compl",
+        "dcgettext",
+        "dcngettext",
+        "default",
+        "gensub",
+        "isarray",
+        "lshift",
+        "mkbool",
+        "or",
+        "patsplit",
+        "rshift",
+        "strtonum",
+        "switch",
+        "typeof",
+        "xor",
+    ]
+}
+
+/// Whether a byte may start a name.
+pub fn is_letter(b: byte) -> bool {
     let c = b as int
     c >= 97 && c <= 122 || c >= 65 && c <= 90 || c == 95
 }
@@ -57,7 +327,13 @@ fn is_digit(b: byte) -> bool {
     c >= 48 && c <= 57
 }
 
-fn word_is(text: List[byte], lo: int, hi: int, word: str) -> bool {
+fn hex(b: byte) -> bool {
+    let c = b as int
+    c >= 48 && c <= 57 || c >= 65 && c <= 70 || c >= 97 && c <= 102
+}
+
+/// Whether bytes lo..hi of a text spell `word`.
+pub fn spells(text: List[byte], lo: int, hi: int, word: str) -> bool {
     if hi - lo != word.len { return false }
     var i = lo
     for b in word.bytes() {
@@ -67,9 +343,39 @@ fn word_is(text: List[byte], lo: int, hi: int, word: str) -> bool {
     true
 }
 
+fn place(list: List[str], text: List[byte], lo: int, hi: int) -> int {
+    for i in 0..list.len {
+        if spells(text, lo, hi, list[i]) { return i }
+    }
+    -1
+}
+
+/// Bytes lo..hi of a text, as a list of their own.
+pub fn slice(text: List[byte], lo: int, hi: int) -> List[byte] {
+    var out = List[byte]()
+    var i = lo
+    while i < hi {
+        (mut out).push(text[i])
+        i += 1
+    }
+    out
+}
+
+/// Stop: `fault` says why, and bytes lo..hi of the text are what it is about.
+pub fn stop(mut s: Scan, text: List[byte], fault: int, lo: int, hi: int) {
+    if s.fault != FINE { return }
+    s.fault = fault
+    s.fault_line = s.line
+    s.fault_text = slice(text, lo, hi)
+}
+
+fn byte_at(text: List[byte], i: int) -> int {
+    if i < text.len then text[i] as int else -1
+}
+
 // What a letter after a backslash stands for, or -1.
-fn escape(b: byte) -> int {
-    match b as int {
+fn escape(c: int) -> int {
+    match c {
         34 => 34,
         47 => 47,
         92 => 92,
@@ -84,124 +390,338 @@ fn escape(b: byte) -> int {
     }
 }
 
-// Copy bytes lo..hi of the text as the reason the program is refused.
-fn refuse(mut t: Tokens, text: List[byte], lo: int, hi: int, line: int) {
-    t.refused_line = line
-    var i = lo
-    while i < hi {
-        (mut t.refused).push(text[i])
-        i += 1
-    }
+fn constant(mut p: Pools, raw: List[byte], decoded: List[byte], unread: bool) -> int {
+    (mut p.raws).push(raw)
+    (mut p.strings).push(decoded)
+    (mut p.unread).push(unread)
+    p.raws.len - 1
 }
 
-// A string constant whose opening quote is at `start`: the place after its
-// closing quote.
-fn string(mut t: Tokens, text: List[byte], start: int, line: int) -> int ! {refused} {
+/// The index of a name, added when it is new.
+pub fn name_index(mut p: Pools, text: List[byte], lo: int, hi: int) -> int {
+    for i in 0..p.names.len {
+        if p.names[i].len == hi - lo {
+            var same = true
+            for k in 0..hi - lo {
+                if p.names[i][k] != text[lo + k] {
+                    same = false
+                    break
+                }
+            }
+            if same { return i }
+        }
+    }
+    (mut p.names).push(slice(text, lo, hi))
+    p.names.len - 1
+}
+
+fn set(mut s: Scan, kind: int, value: int, end: int) {
+    s.kind = kind
+    s.value = value
+    s.at = end
+}
+
+// A string constant whose opening quote is at s.start.
+fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
+    let first = s.start + 1
     var out = List[byte]()
-    var i = start + 1
+    var unread = false
+    var i = first
     while i < text.len {
-        let b = text[i] as int
-        if b == 34 {
-            let index = t.strings.len
-            (mut t.strings).push(out)
-            (mut t.items).push(Token { kind: STRING, value: index, line: line })
-            return i + 1
+        let c = text[i] as int
+        if c == 34 {
+            let index = constant(mut p, slice(text, first, i), out, unread)
+            set(mut s, STRING, index, i + 1)
+            return
         }
-        if b == 10 {
-            refuse(mut t, text, start, i, line)
-            return refused
-        }
-        if b != 92 {
+        if c == 10 { break }
+        if c != 92 {
             (mut out).push(text[i])
             i += 1
             continue
         }
-        if i + 1 >= text.len { break }
-        let plain = escape(text[i + 1])
+        let after = byte_at(text, i + 1)
+        if after < 0 { break }
+        if after == 10 {
+            // A backslash and a newline inside a string stand for nothing.
+            s.line += 1
+            i += 2
+            continue
+        }
+        let plain = escape(after)
         if plain >= 0 {
             (mut out).push(plain as byte)
             i += 2
             continue
         }
-        // One to three octal digits; `\400` and up wait for their oracle rows.
         var value = 0
         var j = i + 1
-        while j < text.len && j < i + 4 && text[j] as int >= 48 && text[j] as int <= 55 {
-            value = value * 8 + (text[j] as int - 48)
+        while j < i + 4 && byte_at(text, j) >= 48 && byte_at(text, j) <= 55 {
+            value = value * 8 + (byte_at(text, j) - 48)
             j += 1
         }
-        if j == i + 1 || value > 255 {
-            refuse(mut t, text, i, i + 2, line)
-            return refused
+        if j > i + 1 && value <= 255 {
+            (mut out).push(value as byte)
+            i = j
+            continue
         }
-        (mut out).push(value as byte)
-        i = j
+        unread = true
+        (mut out).push(text[i + 1])
+        i += 2
     }
-    refuse(mut t, text, start, text.len, line)
-    refused
+    stop(mut s, text, SYNTAX, s.start, i)
+    halt
 }
 
-fn mark(mut t: Tokens, kind: int, line: int) {
-    (mut t.items).push(Token { kind: kind, value: 0, line: line })
-}
-
-fn scan(mut t: Tokens, text: List[byte]) -> () ! {refused} {
-    var i = 0
-    var line = 1
-    while i < text.len {
-        let b = text[i]
-        let c = b as int
-        if c == 32 || c == 9 {
+/// Read the token at s.start again as a regular expression between slashes.
+/// The parser calls this where an operand belongs and a `/` or `/=` stands.
+pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
+    let first = s.start + 1
+    var i = first
+    // Inside a bracket expression a `/` is plain. A `]` right after `[` or `[^`
+    // is plain too, and `[:name:]` holds a `]` of its own.
+    var bracket = false
+    while i < text.len && text[i] as int != 10 {
+        let c = text[i] as int
+        if c == 92 && i + 1 < text.len {
+            if text[i + 1] as int == 10 { s.line += 1 }
+            i += 2
+            continue
+        }
+        if bracket {
+            if c == 91 && byte_at(text, i + 1) == 58 {
+                var j = i + 2
+                while j < text.len && is_letter(text[j]) { j += 1 }
+                if byte_at(text, j) == 58 && byte_at(text, j + 1) == 93 { i = j + 1 }
+            } else if c == 93 {
+                bracket = false
+            }
             i += 1
-        } else if c == 10 {
-            mark(mut t, NEWLINE, line)
-            line += 1
+            continue
+        }
+        if c == 91 {
+            bracket = true
+            i += 1
+            if byte_at(text, i) == 94 { i += 1 }
+            if byte_at(text, i) == 93 { i += 1 }
+            continue
+        }
+        if c == 47 {
+            let index = constant(mut p, slice(text, first, i), List[byte](), false)
+            set(mut s, REGEX, index, i + 1)
+            return
+        }
+        i += 1
+    }
+    stop(mut s, text, SYNTAX, s.start, i)
+    halt
+}
+
+fn digits(text: List[byte], from: int) -> int {
+    var i = from
+    while i < text.len && is_digit(text[i]) { i += 1 }
+    i
+}
+
+// The end of the number at `at`: hexadecimal, or decimal with a fraction and an
+// exponent, which counts only when it has a digit.
+fn number_end(text: List[byte], at: int) -> int {
+    let second = byte_at(text, at + 1)
+    if text[at] as int == 48 &&
+        (second == 120 || second == 88) &&
+        at + 2 < text.len &&
+        hex(text[at + 2]) {
+        var i = at + 2
+        while i < text.len && hex(text[i]) { i += 1 }
+        return i
+    }
+    var i = digits(text, at)
+    if byte_at(text, i) == 46 { i = digits(text, i + 1) }
+    let e = byte_at(text, i)
+    if e == 101 || e == 69 {
+        let sign = byte_at(text, i + 1)
+        let from = if sign == 43 || sign == 45 then i + 2 else i + 1
+        let end = digits(text, from)
+        if end > from { i = end }
+    }
+    i
+}
+
+fn word(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
+    let lo = s.start
+    var hi = lo + 1
+    while hi < text.len && (is_letter(text[hi]) || is_digit(text[hi])) { hi += 1 }
+    let reserved = place(words(), text, lo, hi)
+    if reserved >= 0 {
+        set(mut s, WORDS + reserved, 0, hi)
+        return
+    }
+    if spells(text, lo, hi, "func") {
+        set(mut s, FUNCTION, 0, hi)
+        return
+    }
+    let builtin = place(builtins(), text, lo, hi)
+    if builtin >= 0 {
+        set(mut s, BUILTIN, builtin, hi)
+        return
+    }
+    if place(later(), text, lo, hi) >= 0 {
+        stop(mut s, text, LATER, lo, hi)
+        return halt
+    }
+    let index = name_index(mut p, text, lo, hi)
+    let kind = if byte_at(text, hi) == 40 then CALLED else NAME
+    set(mut s, kind, index, hi)
+}
+
+// The operator at s.start.
+fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
+    let at = s.start
+    let c = text[at] as int
+    let d = byte_at(text, at + 1)
+    match c {
+        59 => set(mut s, SEMICOLON, 0, at + 1),
+        123 => set(mut s, OPEN, 0, at + 1),
+        125 => set(mut s, CLOSE, 0, at + 1),
+        44 => set(mut s, COMMA, 0, at + 1),
+        40 => set(mut s, LEFT, 0, at + 1),
+        41 => set(mut s, RIGHT, 0, at + 1),
+        91 => set(mut s, LEFT_BRACKET, 0, at + 1),
+        93 => set(mut s, RIGHT_BRACKET, 0, at + 1),
+        36 => set(mut s, DOLLAR, 0, at + 1),
+        63 => set(mut s, QUESTION, 0, at + 1),
+        58 => set(mut s, COLON, 0, at + 1),
+        126 => set(mut s, MATCH, 0, at + 1),
+        33 => {
+            if d == 61 {
+                set(mut s, COMPARE, NOT_EQUAL, at + 2)
+            } else if d == 126 {
+                set(mut s, MATCH, 1, at + 2)
+            } else {
+                set(mut s, NOT, 0, at + 1)
+            }
+        },
+        60 => {
+            if d == 61 {
+                set(mut s, COMPARE, LESS_EQUAL, at + 2)
+            } else {
+                set(mut s, COMPARE, LESS, at + 1)
+            }
+        },
+        62 => {
+            if d == 61 {
+                set(mut s, COMPARE, GREATER_EQUAL, at + 2)
+            } else if d == 62 {
+                set(mut s, APPEND, 0, at + 2)
+            } else {
+                set(mut s, COMPARE, GREATER, at + 1)
+            }
+        },
+        61 => {
+            if d == 61 {
+                set(mut s, COMPARE, EQUAL, at + 2)
+            } else {
+                set(mut s, ASSIGN, 0, at + 1)
+            }
+        },
+        38 => {
+            if d == 38 {
+                set(mut s, AND, 0, at + 2)
+            } else {
+                stop(mut s, text, SYNTAX, at, at + 1)
+                return halt
+            }
+        },
+        124 => {
+            if d == 124 {
+                set(mut s, OR, 0, at + 2)
+            } else if d == 38 {
+                stop(mut s, text, LATER, at, at + 2)
+                return halt
+            } else {
+                set(mut s, PIPE, 0, at + 1)
+            }
+        },
+        43 | 45 => {
+            if d == c {
+                set(mut s, STEP, c, at + 2)
+            } else if d == 61 {
+                set(mut s, ASSIGN, c, at + 2)
+            } else {
+                set(mut s, ARITHMETIC, c, at + 1)
+            }
+        },
+        42 => {
+            if d == 42 && byte_at(text, at + 2) == 61 {
+                set(mut s, ASSIGN, 94, at + 3)
+            } else if d == 42 {
+                set(mut s, ARITHMETIC, 94, at + 2)
+            } else if d == 61 {
+                set(mut s, ASSIGN, c, at + 2)
+            } else {
+                set(mut s, ARITHMETIC, c, at + 1)
+            }
+        },
+        47 | 37 | 94 => {
+            if d == 61 {
+                set(mut s, ASSIGN, c, at + 2)
+            } else {
+                set(mut s, ARITHMETIC, c, at + 1)
+            }
+        },
+        64 => {
+            stop(mut s, text, LATER, at, at + 1)
+            return halt
+        },
+        _ => {
+            stop(mut s, text, SYNTAX, at, at + 1)
+            return halt
+        },
+    }
+}
+
+/// Move to the next token.
+pub fn next(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
+    var i = s.at
+    while i < text.len {
+        let c = text[i] as int
+        if c == 32 || c == 9 || c == 13 {
             i += 1
         } else if c == 35 {
             while i < text.len && text[i] as int != 10 { i += 1 }
-        } else if c == 59 {
-            mark(mut t, SEMICOLON, line)
-            i += 1
-        } else if c == 123 {
-            mark(mut t, OPEN, line)
-            i += 1
-        } else if c == 125 {
-            mark(mut t, CLOSE, line)
-            i += 1
-        } else if c == 44 {
-            mark(mut t, COMMA, line)
-            i += 1
-        } else if c == 34 {
-            i = string(mut t, text, i, line)?
-        } else if is_letter(b) {
-            var j = i + 1
-            while j < text.len && (is_letter(text[j]) || is_digit(text[j])) { j += 1 }
-            if word_is(text, i, j, "BEGIN") {
-                mark(mut t, BEGIN, line)
-            } else if word_is(text, i, j, "print") {
-                mark(mut t, PRINT, line)
-            } else {
-                refuse(mut t, text, i, j, line)
-                return refused
+        } else if c == 92 {
+            // A backslash joins its line to the next one.
+            let after = if byte_at(text, i + 1) == 13 then i + 2 else i + 1
+            if byte_at(text, after) != 10 {
+                stop(mut s, text, SYNTAX, i, i + 1)
+                return halt
             }
-            i = j
+            s.line += 1
+            i = after + 1
         } else {
-            refuse(mut t, text, i, i + 1, line)
-            return refused
+            break
         }
     }
-    mark(mut t, END_OF_TEXT, line)
-}
-
-/// Read a program's tokens. On `refused_line` other than 0 the text holds
-/// something this build does not read, and `refused` is that text.
-pub fn tokens(text: List[byte]) -> Tokens {
-    var t = Tokens {
-        items: List[Token](),
-        strings: List[List[byte]](),
-        refused_line: 0,
-        refused: List[byte](),
+    s.start = i
+    s.token_line = s.line
+    if i >= text.len {
+        set(mut s, END_OF_TEXT, 0, i)
+        return
     }
-    scan(mut t, text) else |_| {}
-    t
+    let b = text[i]
+    let c = b as int
+    if c == 10 {
+        set(mut s, NEWLINE, 0, i + 1)
+        s.line += 1
+        return
+    }
+    if c == 34 { return string(mut s, text, mut p)? }
+    if is_letter(b) { return word(mut s, text, mut p)? }
+    if is_digit(b) || c == 46 && i + 1 < text.len && is_digit(text[i + 1]) {
+        let end = number_end(text, i)
+        let index = constant(mut p, slice(text, i, end), List[byte](), false)
+        set(mut s, NUMBER, index, end)
+        return
+    }
+    operator(mut s, text)?
 }

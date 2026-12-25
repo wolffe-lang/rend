@@ -1,19 +1,167 @@
-//! The parser: tokens to a program. The tree is flat: nodes in one list,
-//! naming each other and the string pool by index, with each node's children a
-//! range of one index list. Walking it hands integers about and never copies a
-//! node's contents, and a recursive walk needs no owned subtree. The whole
-//! grammar's nodes go in the same two lists (CONTRACT.md, M1).
+//! The parser: tokens to a program, by recursive descent, one token ahead. The
+//! tree is flat: nodes in one list, naming each other, names and constants by
+//! index, with each node's children a range of one index list. Walking it hands
+//! integers about and never copies a node's contents, and a recursive walk
+//! needs no owned subtree.
+//!
+//! The grammar is POSIX's awk grammar where that decides, and gawk 5.4.2's
+//! answers to measured programs where it does not (tests/parse). An expression
+//! has two tiers. The inner one, `common`, holds arithmetic, concatenation and
+//! `cmd | getline`; it is what may follow a redirection. The outer one,
+//! `expression`, joins common expressions with comparisons, matches, `in`, `&&`,
+//! `||` and `?:`, and an assignment may stand wherever it wants an operand. So
+//! `a in m == b` is a program and `a in m + b` is not.
 
 use lex
 
-/// A statement: print its children, joined by OFS and ended by ORS.
-pub const PRINT: int = 1
+/// Expressions. A constant's `value` is its index in Pools.raws.
+pub const NUMBER: int = 1
 
-/// An expression: the string constant `value`.
+/// The kind of a node: string.
 pub const STRING: int = 2
 
-/// An action: its children are its statements.
-pub const ACTION: int = 3
+/// The kind of a node: regex.
+pub const REGEX: int = 3
+
+/// A variable; `value` is its name.
+pub const NAME: int = 4
+
+/// An array element; `value` is the array's name, the children its subscripts.
+pub const INDEX: int = 5
+
+/// The kind of a node: field.
+pub const FIELD: int = 6
+
+/// `(i, j) in m`; `value` is the array's name.
+pub const GROUP_IN: int = 7
+
+/// `i in m`; `value` is the array's name.
+pub const IN: int = 8
+
+/// `value` is the operator's byte, 0 for a plain `=`.
+pub const ASSIGN: int = 9
+
+/// The kind of a node: condition.
+pub const CONDITION: int = 10
+
+/// The kind of a node: or.
+pub const OR: int = 11
+
+/// The kind of a node: and.
+pub const AND: int = 12
+
+/// `value` is 1 for `!~`.
+pub const MATCH: int = 13
+
+/// `value` is one of lex's comparisons.
+pub const COMPARE: int = 14
+
+/// The kind of a node: concat.
+pub const CONCAT: int = 15
+
+/// `value` is the operator's byte.
+pub const BINARY: int = 16
+
+/// `value` is the byte of `-`, `+` or `!`.
+pub const UNARY: int = 17
+
+/// `++x` or `--x`; `value` is the byte `+` or `-`.
+pub const BEFORE: int = 18
+
+/// `x++` or `x--`.
+pub const AFTER: int = 19
+
+/// `value` is the function's name.
+pub const CALL: int = 20
+
+/// `value` is a place in lex.builtins.
+pub const BUILTIN: int = 21
+
+/// `getline`: `value` is VARIABLE, FILE, both or neither, and its children are
+/// those, in that order.
+pub const GETLINE: int = 22
+
+/// `cmd | getline`: the command, then the variable when there is one.
+pub const PIPE_GETLINE: int = 23
+
+/// Parentheses the program wrote round a single operand, where they can matter:
+/// `x ~ (/r/)` matches x against 0 or 1.
+pub const PAREN: int = 24
+
+/// `(a, b)` as a print list.
+pub const GROUP: int = 25
+
+/// GETLINE's `value` holds this when it reads into a variable.
+pub const VARIABLE: int = 1
+
+/// GETLINE's `value` holds this when it reads a file.
+pub const FILE: int = 2
+
+/// Statements.
+pub const BLOCK: int = 30
+
+/// The kind of a node: expression.
+pub const EXPRESSION: int = 31
+
+/// `value` is how it is redirected: 0, or the redirection's token kind. The
+/// target is then the last child.
+pub const PRINT: int = 32
+
+/// The kind of a node: printf.
+pub const PRINTF: int = 33
+
+/// The kind of a node: if.
+pub const IF: int = 34
+
+/// The kind of a node: while.
+pub const WHILE: int = 35
+
+/// The kind of a node: do.
+pub const DO: int = 36
+
+/// Four children, each EMPTY when it is absent: start, test, step, body.
+pub const FOR: int = 37
+
+/// The key's node, the array's node, the body.
+pub const FOR_IN: int = 38
+
+/// The kind of a node: break.
+pub const BREAK: int = 39
+
+/// The kind of a node: continue.
+pub const CONTINUE: int = 40
+
+/// The kind of a node: next.
+pub const NEXT: int = 41
+
+/// The kind of a node: nextfile.
+pub const NEXTFILE: int = 42
+
+/// The kind of a node: exit.
+pub const EXIT: int = 43
+
+/// The kind of a node: return.
+pub const RETURN: int = 44
+
+/// `value` is the array's name; the children are the subscripts, none for the
+/// whole array.
+pub const DELETE: int = 45
+
+/// The kind of a node: empty.
+pub const EMPTY: int = 46
+
+/// Items. A rule's children are its patterns and then its action, EMPTY when it
+/// has none; `value` is how many patterns.
+pub const RULE: int = 50
+
+/// The kind of a node: begin.
+pub const BEGIN: int = 51
+
+/// The kind of a node: end.
+pub const END: int = 52
+
+/// `value` is the name; the children are a NAME for each parameter, then the body.
+pub const FUNCTION: int = 53
 
 /// One node: `value` is its payload; its children are
 /// Program.children[first..first + count].
@@ -29,104 +177,910 @@ pub struct Node {
 pub struct Program {
     nodes: List[Node],
     children: List[int],
-    strings: List[List[byte]],
-    /// The actions of the BEGIN patterns, in program order.
-    begins: List[int],
-    /// The line of the first token no rule takes, or 0 for a whole program.
-    error_line: int,
+    pools: lex.Pools,
+    /// The rules and functions, in program order.
+    items: List[int],
+    /// lex.FINE, or why there is no program, with the line and the text.
+    fault: int,
+    fault_line: int,
+    fault_text: List[byte],
 }
 
 struct Parser {
-    at: int,
+    scan: lex.Scan,
+    out: Program,
+    /// Whether `>` is a redirection here: in a print list, outside parentheses.
+    printing: bool,
+    /// Whether the next `(` may open a print list.
+    listing: bool,
+    in_function: bool,
+    /// BEGIN, END or 0 for the rule being read.
+    section: int,
+    loops: int,
+    /// The names of the functions defined, of those called, of every plain use
+    /// of a name, and the current function's parameters.
+    defined: List[int],
+    called: List[int],
+    used: List[int],
+    parameters: List[int],
 }
 
-fn kind(t: List[lex.Token], p: Parser) -> int {
-    t[p.at].kind
+fn advance(mut p: Parser, text: List[byte]) -> () ! {halt} {
+    lex.next(mut p.scan, text, mut p.out.pools)?
+}
+
+fn fail(mut p: Parser, text: List[byte], fault: int) {
+    let lo = p.scan.start
+    let hi = p.scan.at
+    lex.stop(mut p.scan, text, fault, lo, hi)
+}
+
+fn wrong(mut p: Parser, text: List[byte]) -> () ! {halt} {
+    fail(mut p, text, lex.SYNTAX)
+    halt
+}
+
+fn expect(mut p: Parser, text: List[byte], kind: int) -> () ! {halt} {
+    if p.scan.kind != kind { return wrong(mut p, text)? }
+    advance(mut p, text)?
+}
+
+fn newlines(mut p: Parser, text: List[byte]) -> () ! {halt} {
+    while p.scan.kind == lex.NEWLINE { advance(mut p, text)? }
 }
 
 // Add a node whose children are `kids`; its index.
-fn add(mut out: Program, node_kind: int, value: int, line: int, kids: List[int]) -> int {
-    let first = out.children.len
-    for k in kids { (mut out.children).push(k) }
-    (mut out.nodes).push(Node {
-        kind: node_kind,
+fn add(mut p: Parser, kind: int, value: int, line: int, kids: List[int]) -> int {
+    let first = p.out.children.len
+    for k in kids { (mut p.out.children).push(k) }
+    (mut p.out.nodes).push(Node {
+        kind: kind,
         value: value,
         first: first,
         count: kids.len,
         line: line,
     })
-    out.nodes.len - 1
+    p.out.nodes.len - 1
 }
 
-fn skip_newlines(t: List[lex.Token], mut p: Parser) {
-    while t[p.at].kind == lex.NEWLINE { p.at += 1 }
+fn leaf(mut p: Parser, kind: int, value: int) -> int {
+    let line = p.scan.token_line
+    add(mut p, kind, value, line, List[int]())
 }
 
-fn skip_ends(t: List[lex.Token], mut p: Parser) {
-    while t[p.at].kind == lex.NEWLINE || t[p.at].kind == lex.SEMICOLON { p.at += 1 }
+fn kind_of(p: Parser, node: int) -> int {
+    p.out.nodes[node].kind
 }
 
-fn expression(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
-    let token = t[p.at]
-    if token.kind != lex.STRING { return syntax }
-    p.at += 1
-    add(mut out, STRING, token.value, token.line, List[int]())
+fn is_place(p: Parser, node: int) -> bool {
+    let k = kind_of(p, node)
+    k == NAME || k == INDEX || k == FIELD
 }
 
-fn print_statement(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
-    let line = t[p.at].line
-    p.at += 1
+fn holds(list: List[int], value: int) -> bool {
+    for x in list {
+        if x == value { return true }
+    }
+    false
+}
+
+// Expressions separated by commas, a newline allowed after each comma.
+fn list(mut p: Parser, text: List[byte], mut kids: List[int]) -> () ! {halt} {
+    (mut kids).push(expression(mut p, text)?)
+    while p.scan.kind == lex.COMMA {
+        advance(mut p, text)?
+        newlines(mut p, text)?
+        (mut kids).push(expression(mut p, text)?)
+    }
+}
+
+// A name just read as a variable: an element when a subscript follows. `>` in
+// the subscript of a print list is still a redirection, as in gawk.
+fn variable(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let name = p.scan.value
+    (mut p.used).push(name)
+    advance(mut p, text)?
     var kids = List[int]()
-    if t[p.at].kind == lex.STRING {
-        (mut kids).push(expression(t, mut p, mut out)?)
-        while t[p.at].kind == lex.COMMA {
-            p.at += 1
-            skip_newlines(t, mut p)
-            (mut kids).push(expression(t, mut p, mut out)?)
+    if p.scan.kind != lex.LEFT_BRACKET { return add(mut p, NAME, name, line, kids) }
+    advance(mut p, text)?
+    list(mut p, text, mut kids)?
+    expect(mut p, text, lex.RIGHT_BRACKET)?
+    if p.scan.kind == lex.LEFT_BRACKET {
+        // An array inside an array is gawk's own.
+        fail(mut p, text, lex.LATER)
+        return halt
+    }
+    add(mut p, INDEX, name, line, kids)
+}
+
+// What `$` applies to: a step or a sign and then a field's operand, or one
+// operand. `$x++` steps the field, and `$x^2` squares it.
+fn field(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    let operand = field_operand(mut p, text)?
+    add(mut p, FIELD, 0, line, [operand])
+}
+
+fn field_operand(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let kind = p.scan.kind
+    let value = p.scan.value
+    if kind == lex.GETLINE { wrong(mut p, text)? }
+    let sign = kind == lex.NOT || kind == lex.ARITHMETIC && (value == 43 || value == 45)
+    if sign {
+        advance(mut p, text)?
+        let operand = field_operand(mut p, text)?
+        return add(mut p, UNARY, if kind == lex.NOT then 33 else value, line, [operand])
+    }
+    if kind == lex.STEP { return step_before(mut p, text)? }
+    primary(mut p, text)?
+}
+
+// A place that may be assigned to: a variable, an element or a field.
+fn place(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    if p.scan.kind == lex.DOLLAR { return field(mut p, text)? }
+    if p.scan.kind != lex.NAME { wrong(mut p, text)? }
+    variable(mut p, text)?
+}
+
+fn step_before(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let value = p.scan.value
+    advance(mut p, text)?
+    let operand = place(mut p, text)?
+    add(mut p, BEFORE, value, line, [operand])
+}
+
+// The variable a getline reads into, when one follows.
+fn getline_place(mut p: Parser, text: List[byte], mut kids: List[int]) -> bool ! {halt} {
+    if p.scan.kind != lex.NAME && p.scan.kind != lex.DOLLAR { return false }
+    (mut kids).push(place(mut p, text)?)
+    true
+}
+
+// `getline`, `getline x`, `getline < file`, `getline x < file`. The file takes
+// arithmetic and leaves concatenation outside: `getline < "a" "b"` reads "a".
+fn getline(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    var kids = List[int]()
+    var value = 0
+    if getline_place(mut p, text, mut kids)? { value = VARIABLE }
+    if p.scan.kind == lex.COMPARE && p.scan.value == lex.LESS {
+        advance(mut p, text)?
+        value += FILE
+        (mut kids).push(additive(mut p, text)?)
+    }
+    add(mut p, GETLINE, value, line, kids)
+}
+
+// The arguments of a call, its `(` next. Inside, `>` compares again.
+fn arguments(mut p: Parser, text: List[byte], mut kids: List[int]) -> () ! {halt} {
+    let printing = p.printing
+    p.printing = false
+    expect(mut p, text, lex.LEFT)?
+    if p.scan.kind != lex.RIGHT { list(mut p, text, mut kids)? }
+    expect(mut p, text, lex.RIGHT)?
+    p.printing = printing
+}
+
+fn called(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let name = p.scan.value
+    if p.in_function && holds(p.parameters, name) { wrong(mut p, text)? }
+    (mut p.called).push(name)
+    advance(mut p, text)?
+    var kids = List[int]()
+    arguments(mut p, text, mut kids)?
+    add(mut p, CALL, name, line, kids)
+}
+
+// The fewest and the most arguments of a built-in function, as least * 100 +
+// most; and the most gawk takes when that is more.
+fn arity(name: str) -> (int, int) {
+    match name {
+        "atan2" | "index" => (202, 2),
+        "match" => (202, 3),
+        "close" => (101, 2),
+        "gsub" | "sub" | "substr" => (203, 3),
+        "split" => (203, 4),
+        "sprintf" => (99, 99),
+        "strftime" => (3, 3),
+        "mktime" => (101, 2),
+        "fflush" | "length" | "srand" => (1, 1),
+        "rand" | "systime" => (0, 0),
+        _ => (101, 1),
+    }
+}
+
+fn builtin(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let which = p.scan.value
+    let names = lex.builtins()
+    let name = names[which]
+    advance(mut p, text)?
+    var kids = List[int]()
+    if name == "length" && p.scan.kind != lex.LEFT {
+        return add(mut p, BUILTIN, which, line, kids)
+    }
+    arguments(mut p, text, mut kids)?
+    let (range, gawk_most) = arity(name)
+    let most = range % 100
+    if kids.len < range / 100 || kids.len > gawk_most { wrong(mut p, text)? }
+    if kids.len > most {
+        fail(mut p, text, lex.LATER)
+        return halt
+    }
+    if (name == "sub" || name == "gsub") && kids.len == 3 {
+        // The third argument is changed, so it is a place; gawk also lets a
+        // constant through, with a warning.
+        var target = kids[2]
+        while kind_of(p, target) == PAREN {
+            target = p.out.children[p.out.nodes[target].first]
+        }
+        let k = kind_of(p, target)
+        if !is_place(p, target) && k != NUMBER && k != STRING { wrong(mut p, text)? }
+    }
+    if name == "index" && kind_of(p, kids[1]) == REGEX { wrong(mut p, text)? }
+    add(mut p, BUILTIN, which, line, kids)
+}
+
+// `(`: one expression, or the `(i, j)` of `(i, j) in m` or of a print list.
+fn parenthesised(mut p: Parser, text: List[byte], listing: bool) -> int ! {halt} {
+    let line = p.scan.token_line
+    let printing = p.printing
+    p.printing = false
+    advance(mut p, text)?
+    var kids = List[int]()
+    list(mut p, text, mut kids)?
+    expect(mut p, text, lex.RIGHT)?
+    p.printing = printing
+    if kids.len > 1 {
+        if p.scan.kind == lex.IN {
+            advance(mut p, text)?
+            let name = array_name(mut p, text)?
+            return add(mut p, GROUP_IN, name, line, kids)
+        }
+        if !listing { wrong(mut p, text)? }
+        return add(mut p, GROUP, 0, line, kids)
+    }
+    let k = kind_of(p, kids[0])
+    if k <= FIELD || k == PAREN { return add(mut p, PAREN, 0, line, kids) }
+    kids[0]
+}
+
+// The array after `in`, as a name.
+fn array_name(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    if p.scan.kind != lex.NAME { wrong(mut p, text)? }
+    let name = p.scan.value
+    (mut p.used).push(name)
+    advance(mut p, text)?
+    if p.scan.kind == lex.LEFT_BRACKET {
+        fail(mut p, text, lex.LATER)
+        return halt
+    }
+    name
+}
+
+// One operand, without the operators that follow it.
+fn primary(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let listing = p.listing
+    p.listing = false
+    let slash = p.scan.value == 47 && (p.scan.kind == lex.ARITHMETIC || p.scan.kind == lex.ASSIGN)
+    if slash { lex.regex(mut p.scan, text, mut p.out.pools)? }
+    let kind = p.scan.kind
+    let value = p.scan.value
+    if kind == lex.NUMBER || kind == lex.STRING || kind == lex.REGEX {
+        let node = leaf(mut p, kind - lex.NUMBER + NUMBER, value)
+        advance(mut p, text)?
+        return node
+    }
+    if kind == lex.NAME { return variable(mut p, text)? }
+    if kind == lex.DOLLAR { return field(mut p, text)? }
+    if kind == lex.CALLED { return called(mut p, text)? }
+    if kind == lex.BUILTIN { return builtin(mut p, text)? }
+    if kind == lex.GETLINE { return getline(mut p, text)? }
+    if kind == lex.LEFT { return parenthesised(mut p, text, listing)? }
+    fail(mut p, text, lex.SYNTAX)
+    halt
+}
+
+// An operand and a step on either side of it.
+fn stepped(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    if p.scan.kind == lex.STEP { return step_before(mut p, text)? }
+    let node = primary(mut p, text)?
+    if p.scan.kind == lex.STEP && is_place(p, node) {
+        let line = p.scan.token_line
+        let value = p.scan.value
+        advance(mut p, text)?
+        return add(mut p, AFTER, value, line, [node])
+    }
+    node
+}
+
+fn arithmetic(p: Parser, a: int, b: int, c: int) -> bool {
+    p.scan.kind == lex.ARITHMETIC && (p.scan.value == a || p.scan.value == b || p.scan.value == c)
+}
+
+// `^` binds tighter than a sign on its left and looser than one on its right,
+// and groups to the right.
+fn power_tail(mut p: Parser, text: List[byte], left: int) -> int ! {halt} {
+    if !arithmetic(p, 94, 94, 94) { return left }
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    let right = signed(mut p, text)?
+    add(mut p, BINARY, 94, line, [left, right])
+}
+
+// `-`, `+` or `!` and its operand, or a power.
+fn signed(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let kind = p.scan.kind
+    if kind == lex.NOT || arithmetic(p, 43, 45, 45) {
+        let line = p.scan.token_line
+        let value = if kind == lex.NOT then 33 else p.scan.value
+        p.listing = false
+        advance(mut p, text)?
+        let operand = signed(mut p, text)?
+        return add(mut p, UNARY, value, line, [operand])
+    }
+    let left = stepped(mut p, text)?
+    power_tail(mut p, text, left)?
+}
+
+fn product_tail(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
+    var left = start
+    while arithmetic(p, 42, 47, 37) {
+        let line = p.scan.token_line
+        let value = p.scan.value
+        advance(mut p, text)?
+        let right = signed(mut p, text)?
+        left = add(mut p, BINARY, value, line, [left, right])
+    }
+    left
+}
+
+fn sum_tail(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
+    var left = start
+    while arithmetic(p, 43, 45, 45) {
+        let line = p.scan.token_line
+        let value = p.scan.value
+        advance(mut p, text)?
+        let first = signed(mut p, text)?
+        let right = product_tail(mut p, text, first)?
+        left = add(mut p, BINARY, value, line, [left, right])
+    }
+    left
+}
+
+fn additive(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let first = signed(mut p, text)?
+    let product = product_tail(mut p, text, first)?
+    sum_tail(mut p, text, product)?
+}
+
+// Whether the token can start the right side of a concatenation. A sign cannot,
+// since it subtracts or adds, and neither can a `/`, which divides.
+fn joins(p: Parser) -> bool {
+    if p.scan.kind == lex.NUMBER ||
+        p.scan.kind == lex.STRING ||
+        p.scan.kind == lex.NAME ||
+        p.scan.kind == lex.CALLED ||
+        p.scan.kind == lex.BUILTIN ||
+        p.scan.kind == lex.DOLLAR ||
+        p.scan.kind == lex.NOT ||
+        p.scan.kind == lex.STEP ||
+        p.scan.kind == lex.LEFT ||
+        p.scan.kind == lex.GETLINE {
+        true
+    } else {
+        false
+    }
+}
+
+// The next token's kind, without moving to it.
+fn peek(p: Parser, text: List[byte]) -> int {
+    var scan = lex.scan_new()
+    scan.at = p.scan.at
+    var pools = lex.pools_new()
+    lex.next(mut scan, text, mut pools) else |_| { return lex.END_OF_TEXT }
+    scan.kind
+}
+
+// The inner tier: arithmetic, concatenation and `cmd | getline`, whose command
+// is everything of this tier before it.
+fn common(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    var left = additive(mut p, text)?
+    while kind_of(p, left) != GROUP {
+        let line = p.scan.token_line
+        if joins(p) {
+            let right = additive(mut p, text)?
+            left = add(mut p, CONCAT, 0, line, [left, right])
+        } else if p.scan.kind == lex.PIPE && peek(p, text) == lex.GETLINE {
+            advance(mut p, text)?
+            advance(mut p, text)?
+            var kids = [left]
+            getline_place(mut p, text, mut kids)?
+            left = add(mut p, PIPE_GETLINE, 0, line, kids)
+            left = power_tail(mut p, text, left)?
+            left = product_tail(mut p, text, left)?
+            left = sum_tail(mut p, text, left)?
+        } else {
+            break
         }
     }
-    add(mut out, PRINT, 0, line, kids)
+    left
 }
 
-// An action, its opening brace next.
-fn action(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
-    let line = t[p.at].line
-    if t[p.at].kind != lex.OPEN { return syntax }
-    p.at += 1
+// An operand of the outer tier: a common expression, or an assignment when that
+// expression is a place.
+fn operand(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let left = common(mut p, text)?
+    if p.scan.kind != lex.ASSIGN || !is_place(p, left) { return left }
+    let line = p.scan.token_line
+    let value = p.scan.value
+    advance(mut p, text)?
+    let right = expression(mut p, text)?
+    add(mut p, ASSIGN, value, line, [left, right])
+}
+
+// How tightly the token binds as an operator of the outer tier, or 0.
+fn strength(p: Parser) -> int {
+    if p.scan.kind == lex.COMPARE {
+        if p.printing && p.scan.value == lex.GREATER { return 0 }
+        6
+    } else if p.scan.kind == lex.MATCH {
+        5
+    } else if p.scan.kind == lex.IN {
+        4
+    } else if p.scan.kind == lex.AND {
+        3
+    } else if p.scan.kind == lex.OR {
+        2
+    } else {
+        0
+    }
+}
+
+// Operators at least as strong as `least`. Once `in` has its array it is whole,
+// so a stronger operator may follow it. Comparisons do not chain.
+fn joined(mut p: Parser, text: List[byte], least: int) -> int ! {halt} {
+    var left = operand(mut p, text)?
+    var compared = false
+    while kind_of(p, left) != GROUP {
+        let binds = strength(p)
+        if binds == 0 || binds < least { break }
+        let line = p.scan.token_line
+        let kind = p.scan.kind
+        let value = p.scan.value
+        if kind == lex.COMPARE && compared { wrong(mut p, text)? }
+        compared = kind == lex.COMPARE
+        advance(mut p, text)?
+        if kind == lex.IN {
+            let name = array_name(mut p, text)?
+            left = add(mut p, IN, name, line, [left])
+            continue
+        }
+        if kind == lex.AND || kind == lex.OR { newlines(mut p, text)? }
+        let right = joined(mut p, text, binds + 1)?
+        let node = if kind == lex.COMPARE {
+            COMPARE
+        } else if kind == lex.MATCH {
+            MATCH
+        } else if kind == lex.AND {
+            AND
+        } else {
+            OR
+        }
+        left = add(mut p, node, value, line, [left, right])
+    }
+    left
+}
+
+fn expression(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let test = joined(mut p, text, 1)?
+    if p.scan.kind != lex.QUESTION || kind_of(p, test) == GROUP { return test }
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    newlines(mut p, text)?
+    let yes = expression(mut p, text)?
+    newlines(mut p, text)?
+    expect(mut p, text, lex.COLON)?
+    newlines(mut p, text)?
+    let no = expression(mut p, text)?
+    add(mut p, CONDITION, 0, line, [test, yes, no])
+}
+
+// `print` or `printf`: its list, bare or in one pair of parentheses, and where
+// it goes.
+fn print_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let kind = if p.scan.kind == lex.PRINT then PRINT else PRINTF
+    advance(mut p, text)?
     var kids = List[int]()
-    skip_ends(t, mut p)
-    while t[p.at].kind != lex.CLOSE {
-        if t[p.at].kind != lex.PRINT { return syntax }
-        (mut kids).push(print_statement(t, mut p, mut out)?)
-        let next = t[p.at].kind
-        if next != lex.NEWLINE && next != lex.SEMICOLON && next != lex.CLOSE { return syntax }
-        skip_ends(t, mut p)
+    p.printing = true
+    let bare = if p.scan.kind == lex.SEMICOLON ||
+        p.scan.kind == lex.NEWLINE ||
+        p.scan.kind == lex.CLOSE ||
+        p.scan.kind == lex.APPEND ||
+        p.scan.kind == lex.PIPE ||
+        p.scan.kind == lex.RIGHT {
+        true
+    } else if p.scan.kind == lex.COMPARE {
+        p.scan.value == lex.GREATER
+    } else {
+        false
     }
-    p.at += 1
-    add(mut out, ACTION, 0, line, kids)
+    if !bare {
+        p.listing = p.scan.kind == lex.LEFT
+        let first = expression(mut p, text)?
+        p.listing = false
+        if kind_of(p, first) == GROUP {
+            let from = p.out.nodes[first].first
+            for i in 0..p.out.nodes[first].count { (mut kids).push(p.out.children[from + i]) }
+        } else {
+            (mut kids).push(first)
+            while p.scan.kind == lex.COMMA {
+                advance(mut p, text)?
+                newlines(mut p, text)?
+                (mut kids).push(expression(mut p, text)?)
+            }
+        }
+    }
+    p.printing = false
+    var way = 0
+    let redirected = p.scan.kind == lex.APPEND ||
+        p.scan.kind == lex.PIPE ||
+        p.scan.kind == lex.COMPARE && p.scan.value == lex.GREATER
+    if redirected {
+        way = p.scan.kind
+        advance(mut p, text)?
+        (mut kids).push(common(mut p, text)?)
+    }
+    add(mut p, kind, way, line, kids)
 }
 
-fn items(t: List[lex.Token], mut p: Parser, mut out: Program) -> () ! {syntax} {
-    skip_ends(t, mut p)
-    while t[p.at].kind != lex.END_OF_TEXT {
-        if t[p.at].kind != lex.BEGIN { return syntax }
-        p.at += 1
-        let index = action(t, mut p, mut out)?
-        (mut out.begins).push(index)
-        skip_ends(t, mut p)
+fn delete_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    if p.scan.kind != lex.NAME { wrong(mut p, text)? }
+    let name = p.scan.value
+    let node = variable(mut p, text)?
+    var kids = List[int]()
+    let from = p.out.nodes[node].first
+    for i in 0..p.out.nodes[node].count { (mut kids).push(p.out.children[from + i]) }
+    add(mut p, DELETE, name, line, kids)
+}
+
+// The statements a `for` may start and step with.
+fn simple(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let kind = p.scan.kind
+    if kind == lex.PRINT || kind == lex.PRINTF { return print_statement(mut p, text)? }
+    if kind == lex.DELETE { return delete_statement(mut p, text)? }
+    let line = p.scan.token_line
+    let value = expression(mut p, text)?
+    add(mut p, EXPRESSION, 0, line, [value])
+}
+
+fn empty(mut p: Parser) -> int {
+    leaf(mut p, EMPTY, 0)
+}
+
+// The end of a simple statement: `;` or a newline, taken with the newlines
+// after it, or a `}`, left for its block.
+fn finish(mut p: Parser, text: List[byte]) -> () ! {halt} {
+    if p.scan.kind == lex.CLOSE { return }
+    if p.scan.kind != lex.SEMICOLON && p.scan.kind != lex.NEWLINE { wrong(mut p, text)? }
+    advance(mut p, text)?
+    newlines(mut p, text)?
+}
+
+fn test(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    expect(mut p, text, lex.LEFT)?
+    let node = expression(mut p, text)?
+    expect(mut p, text, lex.RIGHT)?
+    node
+}
+
+fn body(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    newlines(mut p, text)?
+    p.loops += 1
+    let node = statement(mut p, text)?
+    p.loops -= 1
+    node
+}
+
+fn if_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    var kids = [test(mut p, text)?]
+    newlines(mut p, text)?
+    (mut kids).push(statement(mut p, text)?)
+    if p.scan.kind == lex.ELSE {
+        advance(mut p, text)?
+        newlines(mut p, text)?
+        (mut kids).push(statement(mut p, text)?)
+    }
+    add(mut p, IF, 0, line, kids)
+}
+
+// `do body while (test)`, which needs nothing after it.
+fn do_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    let inside = body(mut p, text)?
+    expect(mut p, text, lex.WHILE)?
+    let until = test(mut p, text)?
+    add(mut p, DO, 0, line, [inside, until])
+}
+
+fn for_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    expect(mut p, text, lex.LEFT)?
+    if p.scan.kind == lex.NAME && peek(p, text) == lex.IN {
+        // A name and `in` here can only be `for (key in array)`.
+        let key = variable(mut p, text)?
+        advance(mut p, text)?
+        let array_line = p.scan.token_line
+        let name = array_name(mut p, text)?
+        let array = add(mut p, NAME, name, array_line, List[int]())
+        expect(mut p, text, lex.RIGHT)?
+        let inside = body(mut p, text)?
+        return add(mut p, FOR_IN, 0, line, [key, array, inside])
+    }
+    var kids = List[int]()
+    (mut kids).push(if p.scan.kind == lex.SEMICOLON then empty(mut p) else simple(mut p, text)?)
+    expect(mut p, text, lex.SEMICOLON)?
+    newlines(mut p, text)?
+    (mut kids).push(if p.scan.kind == lex.SEMICOLON then empty(mut p) else expression(mut p, text)?)
+    expect(mut p, text, lex.SEMICOLON)?
+    newlines(mut p, text)?
+    (mut kids).push(if p.scan.kind == lex.RIGHT then empty(mut p) else simple(mut p, text)?)
+    expect(mut p, text, lex.RIGHT)?
+    (mut kids).push(body(mut p, text)?)
+    add(mut p, FOR, 0, line, kids)
+}
+
+// `exit` and `return` with their value, when one is there.
+fn leaving(mut p: Parser, text: List[byte], kind: int) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    var kids = List[int]()
+    let end = p.scan.kind == lex.SEMICOLON || p.scan.kind == lex.NEWLINE || p.scan.kind == lex.CLOSE
+    if !end { (mut kids).push(expression(mut p, text)?) }
+    finish(mut p, text)?
+    add(mut p, kind, 0, line, kids)
+}
+
+fn word(mut p: Parser, text: List[byte], kind: int) -> int ! {halt} {
+    let node = leaf(mut p, kind, 0)
+    advance(mut p, text)?
+    finish(mut p, text)?
+    node
+}
+
+fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    if p.scan.kind == lex.OPEN {
+        let node = block(mut p, text)?
+        newlines(mut p, text)?
+        node
+    } else if p.scan.kind == lex.SEMICOLON {
+        let node = empty(mut p)
+        advance(mut p, text)?
+        newlines(mut p, text)?
+        node
+    } else if p.scan.kind == lex.IF {
+        if_statement(mut p, text)?
+    } else if p.scan.kind == lex.WHILE {
+        let line = p.scan.token_line
+        advance(mut p, text)?
+        let while_test = test(mut p, text)?
+        let inside = body(mut p, text)?
+        add(mut p, WHILE, 0, line, [while_test, inside])
+    } else if p.scan.kind == lex.DO {
+        let node = do_statement(mut p, text)?
+        newlines(mut p, text)?
+        node
+    } else if p.scan.kind == lex.FOR {
+        for_statement(mut p, text)?
+    } else if p.scan.kind == lex.BREAK {
+        if p.loops == 0 { wrong(mut p, text)? }
+        word(mut p, text, BREAK)?
+    } else if p.scan.kind == lex.CONTINUE {
+        if p.loops == 0 { wrong(mut p, text)? }
+        word(mut p, text, CONTINUE)?
+    } else if p.scan.kind == lex.NEXT {
+        if p.section != 0 { wrong(mut p, text)? }
+        word(mut p, text, NEXT)?
+    } else if p.scan.kind == lex.NEXTFILE {
+        if p.section != 0 { wrong(mut p, text)? }
+        word(mut p, text, NEXTFILE)?
+    } else if p.scan.kind == lex.EXIT {
+        leaving(mut p, text, EXIT)?
+    } else if p.scan.kind == lex.RETURN {
+        if !p.in_function { wrong(mut p, text)? }
+        leaving(mut p, text, RETURN)?
+    } else {
+        let node = simple(mut p, text)?
+        finish(mut p, text)?
+        node
     }
 }
 
-/// Parse a lexed program. `error_line` is 0 when every token was taken.
-pub fn program(tokens: lex.Tokens) -> Program {
-    var out = Program {
-        nodes: List[Node](),
-        children: List[int](),
-        strings: copy tokens.strings,
-        begins: List[int](),
-        error_line: 0,
+// `{ statements }`.
+fn block(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    expect(mut p, text, lex.OPEN)?
+    newlines(mut p, text)?
+    var kids = List[int]()
+    while p.scan.kind != lex.CLOSE { (mut kids).push(statement(mut p, text)?) }
+    advance(mut p, text)?
+    add(mut p, BLOCK, 0, line, kids)
+}
+
+// Names a parameter may not have: gawk's special variables.
+fn special(p: Parser, name: int) -> bool {
+    let known = [
+        "ARGC",
+        "ARGIND",
+        "ARGV",
+        "BINMODE",
+        "CONVFMT",
+        "ENVIRON",
+        "ERRNO",
+        "FIELDWIDTHS",
+        "FILENAME",
+        "FNR",
+        "FPAT",
+        "FS",
+        "FUNCTAB",
+        "IGNORECASE",
+        "LINT",
+        "NF",
+        "NR",
+        "OFMT",
+        "OFS",
+        "ORS",
+        "PREC",
+        "PROCINFO",
+        "RLENGTH",
+        "ROUNDMODE",
+        "RS",
+        "RSTART",
+        "RT",
+        "SUBSEP",
+        "SYMTAB",
+        "TEXTDOMAIN",
+    ]
+    let len = p.out.pools.names[name].len
+    for k in known {
+        if lex.spells(p.out.pools.names[name], 0, len, k) { return true }
     }
-    var p = Parser { at: 0 }
-    items(tokens.items, mut p, mut out) else |_| { out.error_line = tokens.items[p.at].line }
+    false
+}
+
+fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    if p.scan.kind != lex.NAME && p.scan.kind != lex.CALLED { wrong(mut p, text)? }
+    let name = p.scan.value
+    if holds(p.defined, name) { wrong(mut p, text)? }
+    (mut p.defined).push(name)
+    advance(mut p, text)?
+    expect(mut p, text, lex.LEFT)?
+    var kids = List[int]()
+    p.parameters = List[int]()
+    while p.scan.kind != lex.RIGHT {
+        if kids.len > 0 {
+            expect(mut p, text, lex.COMMA)?
+            newlines(mut p, text)?
+        }
+        if p.scan.kind != lex.NAME { wrong(mut p, text)? }
+        let parameter = p.scan.value
+        if parameter == name || holds(p.parameters, parameter) || special(p, parameter) {
+            wrong(mut p, text)?
+        }
+        (mut p.parameters).push(parameter)
+        (mut kids).push(leaf(mut p, NAME, parameter))
+        advance(mut p, text)?
+    }
+    advance(mut p, text)?
+    newlines(mut p, text)?
+    p.in_function = true
+    // A parameter's uses are its own: one may be named as another function is.
+    let before = p.used.len
+    (mut kids).push(block(mut p, text)?)
+    var kept = List[int]()
+    for i in 0..p.used.len {
+        if i < before || !holds(p.parameters, p.used[i]) { (mut kept).push(p.used[i]) }
+    }
+    p.used = kept
+    p.in_function = false
+    add(mut p, FUNCTION, name, line, kids)
+}
+
+fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let kind = p.scan.kind
+    if kind == lex.BEGIN || kind == lex.END {
+        p.section = if kind == lex.BEGIN then BEGIN else END
+        advance(mut p, text)?
+        let section = p.section
+        let action = block(mut p, text)?
+        p.section = 0
+        return add(mut p, section, 0, line, [action])
+    }
+    var kids = List[int]()
+    if kind != lex.OPEN {
+        (mut kids).push(expression(mut p, text)?)
+        if p.scan.kind == lex.COMMA {
+            advance(mut p, text)?
+            newlines(mut p, text)?
+            (mut kids).push(expression(mut p, text)?)
+        }
+    }
+    let patterns = kids.len
+    if p.scan.kind == lex.OPEN {
+        (mut kids).push(block(mut p, text)?)
+    } else {
+        // Without an action the pattern ends its line.
+        let ended = p.scan.kind == lex.SEMICOLON ||
+            p.scan.kind == lex.NEWLINE ||
+            p.scan.kind == lex.END_OF_TEXT
+        if !ended { wrong(mut p, text)? }
+        (mut kids).push(empty(mut p))
+    }
+    add(mut p, RULE, patterns, line, kids)
+}
+
+fn items(mut p: Parser, text: List[byte]) -> () ! {halt} {
+    advance(mut p, text)?
+    newlines(mut p, text)?
+    while p.scan.kind != lex.END_OF_TEXT {
+        let item = if p.scan.kind == lex.FUNCTION {
+            function_item(mut p, text)?
+        } else {
+            rule(mut p, text)?
+        }
+        (mut p.out.items).push(item)
+        if p.scan.kind == lex.SEMICOLON { advance(mut p, text)? }
+        newlines(mut p, text)?
+    }
+    // A function's name is nothing but a function's name.
+    for i in 0..p.used.len {
+        if holds(p.defined, p.used[i]) { wrong(mut p, text)? }
+    }
+}
+
+/// Parse a program's text. `fault` is lex.FINE when it is one.
+pub fn program(text: List[byte]) -> Program {
+    var p = Parser {
+        scan: lex.scan_new(),
+        out: Program {
+            nodes: List[Node](),
+            children: List[int](),
+            pools: lex.pools_new(),
+            items: List[int](),
+            fault: lex.FINE,
+            fault_line: 0,
+            fault_text: List[byte](),
+        },
+        printing: false,
+        listing: false,
+        in_function: false,
+        section: 0,
+        loops: 0,
+        defined: List[int](),
+        called: List[int](),
+        used: List[int](),
+        parameters: List[int](),
+    }
+    items(mut p, text) else |_| {}
+    p.out.fault = p.scan.fault
+    p.out.fault_line = p.scan.fault_line
+    p.out.fault_text = copy p.scan.fault_text
+    let Parser { out, .. } = p
     out
 }

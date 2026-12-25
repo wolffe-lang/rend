@@ -1,0 +1,337 @@
+//! A parsed program printed back as text that awk takes, on one line for each
+//! rule or function, with every operator in parentheses: how the program was
+//! read, put so that no precedence is left to decide. Constants keep the
+//! spelling the program gave them. Reading the result again gives the same
+//! text.
+
+use lex
+use parse
+
+fn put(mut out: List[byte], text: str) {
+    for b in text.bytes() { (mut out).push(b) }
+}
+
+fn put_bytes(mut out: List[byte], text: List[byte]) {
+    for b in text { (mut out).push(b) }
+}
+
+fn put_name(mut out: List[byte], p: parse.Program, name: int) {
+    put_bytes(mut out, p.pools.names[name])
+}
+
+fn child(p: parse.Program, at: int, i: int) -> int {
+    p.children[p.nodes[at].first + i]
+}
+
+// Children lo..hi, separated by commas.
+fn list(mut out: List[byte], p: parse.Program, at: int, lo: int, hi: int) {
+    for i in lo..hi {
+        if i > lo { put(mut out, ", ") }
+        expression(mut out, p, child(p, at, i))
+    }
+}
+
+fn operator(value: int) -> str {
+    match value {
+        33 => "!",
+        37 => "%",
+        42 => "*",
+        43 => "+",
+        45 => "-",
+        47 => "/",
+        94 => "^",
+        _ => "",
+    }
+}
+
+fn comparison(value: int) -> str {
+    if value == lex.LESS {
+        "<"
+    } else if value == lex.LESS_EQUAL {
+        "<="
+    } else if value == lex.EQUAL {
+        "=="
+    } else if value == lex.NOT_EQUAL {
+        "!="
+    } else if value == lex.GREATER {
+        ">"
+    } else {
+        ">="
+    }
+}
+
+// `(left op right)`.
+fn pair(mut out: List[byte], p: parse.Program, at: int, op: str) {
+    put(mut out, "(")
+    expression(mut out, p, child(p, at, 0))
+    put(mut out, op)
+    expression(mut out, p, child(p, at, 1))
+    put(mut out, ")")
+}
+
+fn getline(mut out: List[byte], p: parse.Program, at: int) {
+    let value = p.nodes[at].value
+    put(mut out, "(getline")
+    var next = 0
+    if value & parse.VARIABLE != 0 {
+        put(mut out, " ")
+        expression(mut out, p, child(p, at, 0))
+        next = 1
+    }
+    if value & parse.FILE != 0 {
+        put(mut out, " < ")
+        expression(mut out, p, child(p, at, next))
+    }
+    put(mut out, ")")
+}
+
+fn expression(mut out: List[byte], p: parse.Program, at: int) {
+    let kind = p.nodes[at].kind
+    let value = p.nodes[at].value
+    let count = p.nodes[at].count
+    if kind == parse.NUMBER {
+        put_bytes(mut out, p.pools.raws[value])
+    } else if kind == parse.STRING {
+        put(mut out, "\"")
+        put_bytes(mut out, p.pools.raws[value])
+        put(mut out, "\"")
+    } else if kind == parse.REGEX {
+        put(mut out, "/")
+        put_bytes(mut out, p.pools.raws[value])
+        put(mut out, "/")
+    } else if kind == parse.NAME {
+        put_name(mut out, p, value)
+    } else if kind == parse.INDEX {
+        put_name(mut out, p, value)
+        put(mut out, "[")
+        list(mut out, p, at, 0, count)
+        put(mut out, "]")
+    } else if kind == parse.FIELD {
+        // `$++i` and `$-1` need their operand's parentheses, and `$i` none.
+        put(mut out, "$")
+        expression(mut out, p, child(p, at, 0))
+    } else if kind == parse.GROUP_IN {
+        put(mut out, "((")
+        list(mut out, p, at, 0, count)
+        put(mut out, ") in ")
+        put_name(mut out, p, value)
+        put(mut out, ")")
+    } else if kind == parse.IN {
+        put(mut out, "(")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, " in ")
+        put_name(mut out, p, value)
+        put(mut out, ")")
+    } else if kind == parse.ASSIGN {
+        pair(mut out, p, at, " {operator(value)}= ")
+    } else if kind == parse.CONDITION {
+        put(mut out, "(")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, " ? ")
+        expression(mut out, p, child(p, at, 1))
+        put(mut out, " : ")
+        expression(mut out, p, child(p, at, 2))
+        put(mut out, ")")
+    } else if kind == parse.OR {
+        pair(mut out, p, at, " || ")
+    } else if kind == parse.AND {
+        pair(mut out, p, at, " && ")
+    } else if kind == parse.MATCH {
+        pair(mut out, p, at, if value == 0 then " ~ " else " !~ ")
+    } else if kind == parse.COMPARE {
+        pair(mut out, p, at, " {comparison(value)} ")
+    } else if kind == parse.CONCAT {
+        pair(mut out, p, at, " ")
+    } else if kind == parse.BINARY {
+        pair(mut out, p, at, " {operator(value)} ")
+    } else if kind == parse.UNARY {
+        put(mut out, "({operator(value)}")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ")")
+    } else if kind == parse.BEFORE {
+        put(mut out, "({operator(value)}{operator(value)}")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ")")
+    } else if kind == parse.AFTER {
+        put(mut out, "(")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, "{operator(value)}{operator(value)})")
+    } else if kind == parse.CALL {
+        put_name(mut out, p, value)
+        put(mut out, "(")
+        list(mut out, p, at, 0, count)
+        put(mut out, ")")
+    } else if kind == parse.BUILTIN {
+        let names = lex.builtins()
+        put(mut out, names[value])
+        put(mut out, "(")
+        list(mut out, p, at, 0, count)
+        put(mut out, ")")
+    } else if kind == parse.GETLINE {
+        getline(mut out, p, at)
+    } else if kind == parse.PIPE_GETLINE {
+        put(mut out, "(")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, " | getline")
+        if count > 1 {
+            put(mut out, " ")
+            expression(mut out, p, child(p, at, 1))
+        }
+        put(mut out, ")")
+    } else if kind == parse.PAREN {
+        put(mut out, "(")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ")")
+    } else {}
+}
+
+fn print_statement(mut out: List[byte], p: parse.Program, at: int) {
+    let value = p.nodes[at].value
+    let count = p.nodes[at].count
+    let items = if value == 0 then count else count - 1
+    put(mut out, if p.nodes[at].kind == parse.PRINT then "print" else "printf")
+    if items > 0 {
+        put(mut out, "(")
+        list(mut out, p, at, 0, items)
+        put(mut out, ")")
+    }
+    if value != 0 {
+        put(
+            mut out,
+            if value == lex.APPEND {
+                " >> "
+            } else if value == lex.PIPE {
+                " | "
+            } else {
+                " > "
+            },
+        )
+        expression(mut out, p, child(p, at, items))
+    }
+}
+
+// A statement without its `;`: what a `for` takes too.
+fn simple(mut out: List[byte], p: parse.Program, at: int) {
+    if p.nodes[at].kind == parse.PRINT || p.nodes[at].kind == parse.PRINTF {
+        print_statement(mut out, p, at)
+    } else if p.nodes[at].kind == parse.DELETE {
+        put(mut out, "delete ")
+        put_name(mut out, p, p.nodes[at].value)
+        if p.nodes[at].count > 0 {
+            put(mut out, "[")
+            list(mut out, p, at, 0, p.nodes[at].count)
+            put(mut out, "]")
+        }
+    } else if p.nodes[at].kind == parse.EXPRESSION {
+        expression(mut out, p, child(p, at, 0))
+    } else {}
+}
+
+// `word`, with its value when it has one, and a `;`.
+fn leaving(mut out: List[byte], p: parse.Program, at: int, word: str) {
+    put(mut out, word)
+    if p.nodes[at].count > 0 {
+        put(mut out, " ")
+        expression(mut out, p, child(p, at, 0))
+    }
+    put(mut out, ";")
+}
+
+fn statement(mut out: List[byte], p: parse.Program, at: int) {
+    if p.nodes[at].kind == parse.BLOCK {
+        put(mut out, "{{")
+        for i in 0..p.nodes[at].count {
+            put(mut out, " ")
+            statement(mut out, p, child(p, at, i))
+        }
+        put(mut out, " }}")
+    } else if p.nodes[at].kind == parse.IF {
+        put(mut out, "if (")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ") {{ ")
+        statement(mut out, p, child(p, at, 1))
+        put(mut out, " }}")
+        if p.nodes[at].count > 2 {
+            put(mut out, " else {{ ")
+            statement(mut out, p, child(p, at, 2))
+            put(mut out, " }}")
+        }
+    } else if p.nodes[at].kind == parse.WHILE {
+        put(mut out, "while (")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ") {{ ")
+        statement(mut out, p, child(p, at, 1))
+        put(mut out, " }}")
+    } else if p.nodes[at].kind == parse.DO {
+        put(mut out, "do {{ ")
+        statement(mut out, p, child(p, at, 0))
+        put(mut out, " }} while (")
+        expression(mut out, p, child(p, at, 1))
+        put(mut out, ");")
+    } else if p.nodes[at].kind == parse.FOR {
+        put(mut out, "for (")
+        simple(mut out, p, child(p, at, 0))
+        put(mut out, "; ")
+        if p.nodes[child(p, at, 1)].kind != parse.EMPTY {
+            expression(mut out, p, child(p, at, 1))
+        }
+        put(mut out, "; ")
+        simple(mut out, p, child(p, at, 2))
+        put(mut out, ") {{ ")
+        statement(mut out, p, child(p, at, 3))
+        put(mut out, " }}")
+    } else if p.nodes[at].kind == parse.FOR_IN {
+        put(mut out, "for (")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, " in ")
+        expression(mut out, p, child(p, at, 1))
+        put(mut out, ") {{ ")
+        statement(mut out, p, child(p, at, 2))
+        put(mut out, " }}")
+    } else if p.nodes[at].kind == parse.BREAK {
+        put(mut out, "break;")
+    } else if p.nodes[at].kind == parse.CONTINUE {
+        put(mut out, "continue;")
+    } else if p.nodes[at].kind == parse.NEXT {
+        put(mut out, "next;")
+    } else if p.nodes[at].kind == parse.NEXTFILE {
+        put(mut out, "nextfile;")
+    } else if p.nodes[at].kind == parse.EXIT {
+        leaving(mut out, p, at, "exit")
+    } else if p.nodes[at].kind == parse.RETURN {
+        leaving(mut out, p, at, "return")
+    } else {
+        simple(mut out, p, at)
+        put(mut out, ";")
+    }
+}
+
+fn item(mut out: List[byte], p: parse.Program, at: int) {
+    let count = p.nodes[at].count
+    let kind = p.nodes[at].kind
+    if kind == parse.FUNCTION {
+        put(mut out, "function ")
+        put_name(mut out, p, p.nodes[at].value)
+        put(mut out, "(")
+        list(mut out, p, at, 0, count - 1)
+        put(mut out, ") ")
+    } else if kind == parse.BEGIN {
+        put(mut out, "BEGIN ")
+    } else if kind == parse.END {
+        put(mut out, "END ")
+    } else {
+        list(mut out, p, at, 0, count - 1)
+        if count > 1 && p.nodes[child(p, at, count - 1)].kind != parse.EMPTY { put(mut out, " ") }
+    }
+    if p.nodes[child(p, at, count - 1)].kind != parse.EMPTY {
+        statement(mut out, p, child(p, at, count - 1))
+    }
+    put(mut out, "\n")
+}
+
+/// The whole program as text.
+pub fn program(p: parse.Program) -> List[byte] {
+    var out = List[byte]()
+    for at in p.items { item(mut out, p, at) }
+    out
+}

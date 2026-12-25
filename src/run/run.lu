@@ -37,26 +37,58 @@ fn put(mut out: Out, bytes: List[byte]) -> () ! {io} {
     if out.buf.len >= FULL { flush(mut out)? }
 }
 
+fn child(program: parse.Program, at: int, i: int) -> int {
+    program.children[program.nodes[at].first + i]
+}
+
+/// The line of the first thing in the program this build cannot run, or 0: it
+/// runs BEGIN actions whose statements print string constants to standard
+/// output, or are empty. Functions are only refused when they are there to call.
+pub fn beyond(program: parse.Program) -> int {
+    for item in program.items {
+        if program.nodes[item].kind != parse.BEGIN { return program.nodes[item].line }
+        let action = child(program, item, 0)
+        for i in 0..program.nodes[action].count {
+            let at = child(program, action, i)
+            let kind = program.nodes[at].kind
+            if kind == parse.EMPTY { continue }
+            let line = program.nodes[at].line
+            if kind != parse.PRINT || program.nodes[at].value != 0 { return line }
+            for k in 0..program.nodes[at].count {
+                let part = child(program, at, k)
+                if program.nodes[part].kind != parse.STRING { return line }
+                if program.pools.unread[program.nodes[part].value] { return line }
+            }
+        }
+    }
+    0
+}
+
 fn print_node(program: parse.Program, at: int, mut out: Out) -> () ! {io} {
-    let first = program.nodes[at].first
-    let count = program.nodes[at].count
-    for i in 0..count {
+    for i in 0..program.nodes[at].count {
         // OFS, then ORS, at their first values until they can be assigned.
         if i > 0 { (mut out.buf).push(32 as byte) }
-        let value = program.nodes[program.children[first + i]].value
-        put(mut out, program.strings[value])?
+        let value = program.nodes[child(program, at, i)].value
+        put(mut out, program.pools.strings[value])?
     }
     // In BEGIN `$0` is empty, so a bare `print` writes only ORS.
     (mut out.buf).push(10 as byte)
 }
 
 /// Run the BEGIN actions in program order; `io` when standard output fails.
+/// `beyond` has found nothing in the program that this cannot run.
 pub fn begins(program: parse.Program, mut out: Out) -> () ! {io} {
-    for at in program.begins {
-        let first = program.nodes[at].first
-        let count = program.nodes[at].count
-        for i in 0..count {
-            print_node(program, program.children[first + i], mut out)?
+    for item in program.items {
+        let action = child(program, item, 0)
+        for i in 0..program.nodes[action].count {
+            let at = child(program, action, i)
+            if program.nodes[at].kind == parse.PRINT { print_node(program, at, mut out)? }
         }
     }
+}
+
+/// Write bytes that are already whole, after what is buffered.
+pub fn write(mut out: Out, bytes: List[byte]) -> () ! {io} {
+    put(mut out, bytes)?
+    flush(mut out)?
 }

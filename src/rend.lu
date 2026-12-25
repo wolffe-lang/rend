@@ -7,6 +7,7 @@ use cli
 use lex
 use parse
 use run
+use show
 
 fn main() -> int {
     let name = env_arg0()
@@ -29,18 +30,26 @@ fn main() -> int {
         eprint("{name}: {o.problem}")
         return 2
     }
-    let tokens = lex.tokens(o.program)
-    if tokens.refused_line > 0 {
-        let what = str_from_utf8(tokens.refused) else "a byte that is not text"
-        eprint("{name}: line {tokens.refused_line}: this build does not read `{what}' yet")
-        return 2
-    }
-    let program = parse.program(tokens)
-    if program.error_line > 0 {
-        eprint("{name}: line {program.error_line}: this build does not take this syntax yet")
-        return 2
+    let program = parse.program(o.program)
+    if program.fault != lex.FINE {
+        let what = str_from_utf8(program.fault_text) else "a byte that is not text"
+        if program.fault == lex.LATER {
+            eprint("{name}: line {program.fault_line}: this build does not take `{what}' yet")
+            return 2
+        }
+        eprint("{name}: line {program.fault_line}: syntax error at `{what}'")
+        return 1
     }
     var out = run.out_new()
+    if o.action == "parse" {
+        run.write(mut out, show.program(program)) else |_| { return 2 }
+        return 0
+    }
+    let line = run.beyond(program)
+    if line > 0 {
+        eprint("{name}: line {line}: this build reads this and does not run it yet")
+        return 2
+    }
     run.begins(program, mut out) else |_| { return 2 }
     run.flush(mut out) else |_| { return 2 }
     0
