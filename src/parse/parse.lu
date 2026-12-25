@@ -495,6 +495,8 @@ fn stepped(mut p: Parser, text: List[byte]) -> int ! {halt} {
         let line = p.scan.token_line
         let value = p.scan.value
         advance(mut p, text)?
+        // gawk joins `x++ ++y` and refuses `$1++ ++y`.
+        if p.scan.kind == lex.STEP && kind_of(p, node) == FIELD { wrong(mut p, text)? }
         return add(mut p, AFTER, value, line, [node])
     }
     node
