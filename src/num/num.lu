@@ -1,7 +1,8 @@
-//! Numbers and their texts, as far as whole numbers go: what a string is worth
-//! as a number, and how a whole number is written. A number that needs a
-//! fraction written is left to the milestone on values (CONTRACT.md, M3).
+//! Numbers and their texts: what a string is worth as a number, whether it looks
+//! like one, what a constant in a program is worth, how a number is written, and
+//! powers.
 
+use digits
 use std.fmt.decimal
 
 fn is_digit(b: byte) -> bool {
@@ -9,74 +10,240 @@ fn is_digit(b: byte) -> bool {
     c >= 48 && c <= 57
 }
 
-fn digits(text: List[byte], from: int, hi: int) -> int {
+fn is_blank(b: byte) -> bool {
+    let c = b as int
+    c == 32 || c >= 9 && c <= 13
+}
+
+fn run_end(text: List[byte], from: int, hi: int) -> int {
     var i = from
     while i < hi && is_digit(text[i]) { i += 1 }
     i
 }
 
-/// The number bytes lo..hi start with, after blanks: a sign, digits with a
-/// fraction and an exponent, or 0 when there is none. What follows it is
-/// ignored.
-pub fn parse(text: List[byte], lo: int, hi: int) -> f64 {
+/// Above every double.
+pub fn infinity() -> f64 {
+    1e308 * 10.0
+}
+
+/// Not a number.
+pub fn nan() -> f64 {
+    infinity() - infinity()
+}
+
+// A letter in lower case.
+fn small(text: List[byte], i: int) -> int {
+    text[i] as int | 32
+}
+
+// `inf` or `nan` at `i`, with only blanks after it: 1 or 2, or 0.
+fn special(text: List[byte], i: int, hi: int) -> int {
+    if i + 3 > hi { return 0 }
+    for k in i + 3..hi {
+        if !is_blank(text[k]) { return 0 }
+    }
+    let a = small(text, i)
+    let b = small(text, i + 1)
+    let c = small(text, i + 2)
+    if a == 105 && b == 110 && c == 102 { return 1 }
+    if a == 110 && b == 97 && c == 110 { return 2 }
+    0
+}
+
+// Where a number's parts are: after its sign, the end of its whole part, the end
+// of its fraction, and its end, which is `first` when there is no number.
+struct Parts {
+    first: int,
+    whole: int,
+    point: int,
+    end: int,
+    negative: bool,
+    signed: bool,
+}
+
+fn parts(text: List[byte], lo: int, hi: int) -> Parts {
     var i = lo
-    while i < hi && (text[i] as int == 32 || text[i] as int >= 9 && text[i] as int <= 13) { i += 1 }
+    while i < hi && is_blank(text[i]) { i += 1 }
     var negative = false
+    var signed = false
     if i < hi && (text[i] as int == 43 || text[i] as int == 45) {
         negative = text[i] as int == 45
+        signed = true
         i += 1
     }
-    let first = i
-    let whole = digits(text, i, hi)
+    let whole = run_end(text, i, hi)
     var end = whole
-    if end < hi && text[end] as int == 46 { end = digits(text, end + 1, hi) }
+    if end < hi && text[end] as int == 46 { end = run_end(text, end + 1, hi) }
     // A point with no digit on either side is no number.
-    if end == first || end == first + 1 && whole == first { return 0.0 }
-    if end < hi && (text[end] as int == 101 || text[end] as int == 69) {
+    if end == i + 1 && whole == i { end = i }
+    let point = end
+    if end > i && end < hi && small(text, end) == 101 {
         var from = end + 1
         if from < hi && (text[from] as int == 43 || text[from] as int == 45) { from += 1 }
-        let after = digits(text, from, hi)
+        let after = run_end(text, from, hi)
         if after > from { end = after }
     }
-    var out = 0.0
-    if end == whole && whole - first <= 15 {
-        var n = 0
-        i = first
-        while i < whole {
-            n = n * 10 + (text[i] as int - 48)
-            i += 1
-        }
-        out = n as f64
-    } else {
-        out = exact(text, first, whole, end)
-    }
-    if negative then -out else out
+    Parts { first: i, whole: whole, point: point, end: end, negative: negative, signed: signed }
 }
 
-// The nearest double to an unsigned decimal, its whole part ending at `whole`.
-fn exact(text: List[byte], first: int, whole: int, end: int) -> f64 {
+/// Whether bytes lo..hi are a number and nothing else but blanks round it, so
+/// that input with this text compares as a number.
+pub fn looks(text: List[byte], lo: int, hi: int) -> bool {
+    let p = parts(text, lo, hi)
+    if p.end == p.first { return p.signed && special(text, p.first, hi) > 0 }
+    for i in p.end..hi {
+        if !is_blank(text[i]) { return false }
+    }
+    true
+}
+
+/// The number bytes lo..hi start with, after blanks: a sign, digits with a
+/// fraction and an exponent, or 0 when there is none. What follows it is
+/// ignored. `inf` and `nan` count only with a sign and nothing after them.
+pub fn parse(text: List[byte], lo: int, hi: int) -> f64 {
+    let p = parts(text, lo, hi)
+    var out = 0.0
+    if p.end == p.first {
+        let word = if p.signed then special(text, p.first, hi) else 0
+        if word == 0 { return 0.0 }
+        out = if word == 1 then infinity() else nan()
+    } else {
+        out = near(text, p)
+    }
+    if p.negative then -out else out
+}
+
+// 10^k, exact for k up to 22.
+fn ten(k: int) -> f64 {
+    var out = 1.0
+    for _ in 0..k { out = out * 10.0 }
+    out
+}
+
+// The nearest double. With at most 15 digits and a power of ten up to 22 both
+// are exact doubles, and one division or product rounds once.
+fn near(text: List[byte], p: Parts) -> f64 {
+    var n = 0
+    var size = 0
+    for i in p.first..p.point {
+        if text[i] as int == 46 { continue }
+        n = n * 10 + (text[i] as int - 48)
+        if n > 0 { size += 1 }
+        if size > 15 { return exact(text, p) }
+    }
+    if n == 0 { return 0.0 }
+    var power = 0
+    if p.end > p.point {
+        let sign = text[p.point + 1] as int
+        let from = if sign == 43 || sign == 45 then p.point + 2 else p.point + 1
+        for i in from..p.end {
+            if power < 100000 { power = power * 10 + (text[i] as int - 48) }
+        }
+        if sign == 45 { power = -power }
+    }
+    if p.point > p.whole { power -= p.point - p.whole - 1 }
+    if power == 0 { return n as f64 }
+    if power > 0 && power <= 22 { return n as f64 * ten(power) }
+    if power < 0 && power >= -22 { return n as f64 / ten(-power) }
+    exact(text, p)
+}
+
+fn exact(text: List[byte], p: Parts) -> f64 {
     var spelled = List[byte]()
     // The library wants a digit on both sides of a point.
-    if whole == first { (mut spelled).push(48 as byte) }
-    var i = first
-    while i < end {
+    if p.whole == p.first { (mut spelled).push(48 as byte) }
+    for i in p.first..p.end {
         (mut spelled).push(text[i])
-        if text[i] as int == 46 && (i + 1 >= end || !is_digit(text[i + 1])) {
+        if text[i] as int == 46 && (i + 1 >= p.end || !is_digit(text[i + 1])) {
             (mut spelled).push(48 as byte)
+        }
+    }
+    let word = str_from_utf8(spelled) else "0"
+    decimal.parse_float(word) else |e| match e {
+        overflow => infinity(),
+        parse => 0.0,
+    }
+}
+
+fn hex_digit(b: byte) -> int {
+    let c = b as int
+    if c <= 57 then c - 48 else (c | 32) - 87
+}
+
+/// Whether a constant is hexadecimal with a point and no exponent, which gawk
+/// refuses.
+pub fn unfinished(raw: List[byte]) -> bool {
+    if raw.len < 2 || small(raw, 1) != 120 { return false }
+    var point = false
+    for i in 2..raw.len {
+        if raw[i] as int == 46 { point = true }
+        if small(raw, i) == 112 { return false }
+    }
+    point
+}
+
+fn hexadecimal(raw: List[byte]) -> f64 {
+    var out = 0.0
+    var scale = 0
+    var point = false
+    var i = 2
+    while i < raw.len && small(raw, i) != 112 {
+        if raw[i] as int == 46 {
+            point = true
+        } else {
+            out = out * 16.0 + hex_digit(raw[i]) as f64
+            if point { scale -= 4 }
         }
         i += 1
     }
-    let word = str_from_utf8(spelled) else "0"
-    decimal.parse_float(word) else 0.0
+    var power = 0
+    let negative = i + 1 < raw.len && raw[i + 1] as int == 45
+    for k in i + 1..raw.len {
+        if is_digit(raw[k]) && power < 100000 { power = power * 10 + (raw[k] as int - 48) }
+    }
+    scale += if negative then -power else power
+    while scale > 0 && out > 0.0 && out < infinity() {
+        out = out * 2.0
+        scale -= 1
+    }
+    while scale < 0 && out > 0.0 {
+        out = out * 0.5
+        scale += 1
+    }
+    out
 }
 
-/// Write a whole number; `fraction` when it is not one, or too large for the
-/// digits to be exact here.
-pub fn put(mut out: List[byte], x: f64) -> () ! {fraction} {
-    if !(x > -1e18 && x < 1e18) { return fraction }
-    let n = x as int
-    if n as f64 != x { return fraction }
-    put_int(mut out, n)
+/// What a constant in a program is worth: decimal, `0x` hexadecimal with a
+/// fraction and an exponent of two, or octal when it starts with 0 and is all
+/// octal digits.
+pub fn constant(raw: List[byte]) -> f64 {
+    if raw.len > 1 && small(raw, 1) == 120 { return hexadecimal(raw) }
+    var octal = raw.len > 1 && raw[0] as int == 48
+    for b in raw {
+        if b as int < 48 || b as int > 55 { octal = false }
+    }
+    if !octal { return parse(raw, 0, raw.len) }
+    var out = 0.0
+    for b in raw { out = out * 8.0 + (b as int - 48) as f64 }
+    out
+}
+
+/// Write a number as awk does: a whole one with all its digits whatever its
+/// size, any other by the format.
+pub fn put(mut out: List[byte], x: f64, f: digits.Format, mut w: digits.Work) {
+    if x > -1e18 && x < 1e18 {
+        let n = x as int
+        if n as f64 == x { put_int(mut out, n) } else { digits.put(mut w, mut out, f, x) }
+    } else if x != x {
+        // The sign gawk prints cannot be read from a double here.
+        for b in "+nan".bytes() { (mut out).push(b) }
+    } else if x - x != 0.0 {
+        let word = if x > 0.0 then "+inf" else "-inf"
+        for b in word.bytes() { (mut out).push(b) }
+    } else {
+        // Every double this large is whole.
+        digits.put_whole(mut w, mut out, x)
+    }
 }
 
 /// Write an integer's decimal digits.
@@ -93,4 +260,127 @@ pub fn put_int(mut out: List[byte], n: int) {
         (mut out).push((48 + size / scale % 10) as byte)
         scale = scale / 10
     }
+}
+
+// A number as the sum of two doubles, some 106 bits.
+struct Pair {
+    hi: f64,
+    lo: f64,
+}
+
+fn settle(hi: f64, lo: f64) -> Pair {
+    let s = hi + lo
+    Pair { hi: s, lo: lo - (s - hi) }
+}
+
+fn plus(a: Pair, b: Pair) -> Pair {
+    let s = a.hi + b.hi
+    let t = s - a.hi
+    settle(s, a.hi - (s - t) + (b.hi - t) + a.lo + b.lo)
+}
+
+fn times(a: Pair, b: Pair) -> Pair {
+    // Each factor in two halves whose products are exact.
+    let p = a.hi * b.hi
+    let c = 134217729.0 * a.hi
+    let ah = c - (c - a.hi)
+    let al = a.hi - ah
+    let d = 134217729.0 * b.hi
+    let bh = d - (d - b.hi)
+    let bl = b.hi - bh
+    let e = ah * bh - p + ah * bl + al * bh + al * bl
+    settle(p, e + (a.hi * b.lo + a.lo * b.hi))
+}
+
+fn single(x: f64) -> Pair {
+    Pair { hi: x, lo: 0.0 }
+}
+
+fn over(a: Pair, b: Pair) -> Pair {
+    let q = a.hi / b.hi
+    let r = plus(a, times(single(-q), b))
+    let q2 = r.hi / b.hi
+    let s = plus(r, times(single(-q2), b))
+    plus(settle(q, q2), single(s.hi / b.hi))
+}
+
+fn ln2() -> Pair {
+    Pair { hi: 0.6931471805599453, lo: 2.3190468138462996e-17 }
+}
+
+// x^y for x above 0 and finite and y finite: e to the y ln x, each to some 100
+// bits, so that the last step is all but always the only rounding.
+fn raised(x: f64, y: f64) -> f64 {
+    var m = x
+    var k = 0
+    while m >= 1.4142135623730951 {
+        m = m * 0.5
+        k += 1
+    }
+    while m < 0.7071067811865476 {
+        m = m * 2.0
+        k -= 1
+    }
+    // ln m = 2 (s + s^3/3 + s^5/5 ...), s = (m - 1) / (m + 1)
+    let s = over(plus(single(m), single(-1.0)), plus(single(m), single(1.0)))
+    let square = times(s, s)
+    var sum = single(0.0)
+    var n = 45
+    while n > 0 {
+        sum = plus(times(sum, square), over(single(1.0), single(n as f64)))
+        n -= 2
+    }
+    let log = plus(times(times(sum, s), single(2.0)), times(ln2(), single(k as f64)))
+    if log.hi * y > 710.0 { return infinity() }
+    if log.hi * y < -746.0 { return 0.0 }
+    let whole = times(log, single(y))
+    let half = if whole.hi < 0.0 then -0.5 else 0.5
+    var twos = (whole.hi / 0.6931471805599453 + half) as int
+    let rest = plus(whole, times(ln2(), single(-(twos as f64))))
+    var sum_of_powers = single(1.0)
+    n = 28
+    while n > 0 {
+        sum_of_powers = plus(single(1.0), over(times(sum_of_powers, rest), single(n as f64)))
+        n -= 1
+    }
+    var out = sum_of_powers.hi
+    while twos > 0 {
+        out = out * 2.0
+        twos -= 1
+    }
+    // The last step below the smallest normal number is one step, to round once.
+    var scale = 1.0
+    while twos < 0 {
+        if twos < -1000 { out = out * 0.5 } else { scale = scale * 0.5 }
+        twos += 1
+    }
+    out * scale
+}
+
+/// `x ^ y`. A whole power is repeated multiplication, as gawk does it: that shows
+/// in the last digits, and in a power whose reciprocal is too large.
+pub fn power(x: f64, y: f64) -> f64 {
+    if y > -9e18 && y < 9e18 && y as int as f64 == y {
+        var n = y as int
+        if n < 0 { n = -n }
+        var out = 1.0
+        var base = x
+        while n > 0 {
+            if n % 2 == 1 { out = out * base }
+            n = n / 2
+            if n > 0 { base = base * base }
+        }
+        return if y < 0.0 then 1.0 / out else out
+    }
+    if x == 1.0 { return 1.0 }
+    if x != x || y != y { return nan() }
+    let size = if x < 0.0 then -x else x
+    if y >= 9e18 || y <= -9e18 {
+        // Every number of this size is even.
+        if size == 1.0 { return 1.0 }
+        return if (size > 1.0) == (y > 0.0) then infinity() else 0.0
+    }
+    if size == 0.0 { return if y > 0.0 then 0.0 else infinity() }
+    if size == infinity() { return if y > 0.0 then infinity() else 0.0 }
+    if x < 0.0 then nan() else raised(x, y)
 }

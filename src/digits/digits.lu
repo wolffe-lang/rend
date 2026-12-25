@@ -1,0 +1,380 @@
+//! A double's exact decimal digits, and the forms `%e`, `%f` and `%g` give them.
+//!
+//! Every finite double is m * 2^e, m a whole number below 2^53. For e below 0
+//! that is m * 5^-e over 10^-e, so one whole number of base 10^9 limbs holds all
+//! its digits, and rounding looks at digits, never at an approximation. The
+//! buffers live in a Work the caller keeps, so writing a number allocates nothing
+//! once they have grown.
+
+const LIMB: int = 1000000000
+
+/// The buffers, and the number last taken apart.
+pub struct Work {
+    limbs: List[int],
+    /// The digits, most significant first, with no zero before them. The value
+    /// is 0.d1d2d3... times 10^point.
+    digits: List[byte],
+    point: int,
+    body: List[byte],
+    /// 2^1, 2^2, 2^4 up to 2^512, and one over each.
+    up: List[f64],
+    down: List[f64],
+}
+
+/// New buffers.
+pub fn new() -> Work {
+    var up = List[f64]()
+    var down = List[f64]()
+    var x = 2.0
+    for _ in 0..10 {
+        (mut up).push(x)
+        (mut down).push(1.0 / x)
+        x = x * x
+    }
+    Work {
+        limbs: List[int](),
+        digits: List[byte](),
+        point: 0,
+        body: List[byte](),
+        up: up,
+        down: down,
+    }
+}
+
+/// How a number is written: a printf conversion of a double, and the text round
+/// it.
+pub struct Format {
+    /// The specification as it was given.
+    text: List[byte],
+    /// Whether it is one conversion of a double and nothing else, as OFMT and
+    /// CONVFMT should be.
+    good: bool,
+    /// Whether this can write it. `%d`, `%c` and the rest come with printf.
+    known: bool,
+    before: List[byte],
+    after: List[byte],
+    /// The conversion's letter, or 0 when the text holds none.
+    letter: int,
+    upper: bool,
+    precision: int,
+    width: int,
+    left: bool,
+    plus: bool,
+    blank: bool,
+    alternate: bool,
+    zeros: bool,
+}
+
+const E: int = 101
+
+const F: int = 102
+
+const G: int = 103
+
+fn at(text: List[byte], i: int) -> int {
+    if i < text.len then text[i] as int else -1
+}
+
+/// The format a specification asks for.
+pub fn format(text: List[byte]) -> Format {
+    var f = Format {
+        text: List[byte](),
+        good: false,
+        known: true,
+        before: List[byte](),
+        after: List[byte](),
+        letter: 0,
+        upper: false,
+        precision: 6,
+        width: 0,
+        left: false,
+        plus: false,
+        blank: false,
+        alternate: false,
+        zeros: false,
+    }
+    read(mut f, text)
+    f
+}
+
+/// Make `f` the format a specification asks for, in the space it has.
+pub fn read(mut f: Format, text: List[byte]) {
+    (mut f.text).reset()
+    for b in text { (mut f.text).push(b) }
+    (mut f.before).reset()
+    (mut f.after).reset()
+    f.good = false
+    f.known = true
+    f.letter = 0
+    f.upper = false
+    f.precision = 6
+    f.width = 0
+    f.left = false
+    f.plus = false
+    f.blank = false
+    f.alternate = false
+    f.zeros = false
+    var i = 0
+    var end = 0
+    var begun = 0
+    while i < text.len {
+        if at(text, i) != 37 || at(text, i + 1) == 37 {
+            if f.letter == 0 { (mut f.before).push(text[i]) } else { (mut f.after).push(text[i]) }
+            i += if at(text, i) == 37 then 2 else 1
+            continue
+        }
+        // A second conversion would want a second number.
+        if f.letter != 0 {
+            f.known = false
+            return
+        }
+        begun = i
+        i += 1
+        while true {
+            let c = at(text, i)
+            if c == 45 {
+                f.left = true
+            } else if c == 43 {
+                f.plus = true
+            } else if c == 32 {
+                f.blank = true
+            } else if c == 35 {
+                f.alternate = true
+            } else if c == 48 {
+                f.zeros = true
+            } else {
+                break
+            }
+            i += 1
+        }
+        while at(text, i) >= 48 && at(text, i) <= 57 {
+            if f.width < 1000000 { f.width = f.width * 10 + at(text, i) - 48 }
+            i += 1
+        }
+        if at(text, i) == 46 {
+            i += 1
+            f.precision = 0
+            while at(text, i) >= 48 && at(text, i) <= 57 {
+                if f.precision < 1000000 { f.precision = f.precision * 10 + at(text, i) - 48 }
+                i += 1
+            }
+        }
+        let c = at(text, i)
+        f.upper = c < 97
+        f.letter = if f.upper then c + 32 else c
+        if f.letter != E && f.letter != F && f.letter != G {
+            f.known = false
+            return
+        }
+        i += 1
+        end = i
+    }
+    f.good = f.letter != 0 && begun == 0 && end == text.len
+}
+
+fn multiply(mut limbs: List[int], by: int) {
+    var carry = 0
+    for i in 0..limbs.len {
+        let x = limbs[i] * by + carry
+        limbs[i] = x % LIMB
+        carry = x / LIMB
+    }
+    while carry > 0 {
+        (mut limbs).push(carry % LIMB)
+        carry = carry / LIMB
+    }
+}
+
+// Take a finite number above 0 apart: all its digits, and where its point is.
+fn split_up(mut w: Work, x: f64) {
+    var whole = x
+    var e = 0
+    // Scale by powers of two, which is exact, to between 2^52 and 2^53.
+    for pass in 0..2 {
+        for k in 0..10 {
+            let i = 9 - k
+            if whole >= 9007199254740992.0 * w.up[i] {
+                whole = whole * w.down[i]
+                e += 1 << i
+            } else if whole * w.up[i] < 9007199254740992.0 {
+                whole = whole * w.up[i]
+                e -= 1 << i
+            }
+        }
+    }
+    while whole >= 9007199254740992.0 {
+        whole = whole * 0.5
+        e += 1
+    }
+    var m = whole as int
+    while e < 0 && m % 65536 == 0 && e <= -16 {
+        m = m / 65536
+        e += 16
+    }
+    while e < 0 && m % 2 == 0 {
+        m = m / 2
+        e += 1
+    }
+    (mut w.limbs).reset()
+    while m > 0 {
+        (mut w.limbs).push(m % LIMB)
+        m = m / LIMB
+    }
+    var left = if e < 0 then -e else e
+    let step = if e < 0 then 12 else 29
+    while left >= step {
+        multiply(mut w.limbs, if e < 0 then 244140625 else 536870912)
+        left -= step
+    }
+    var rest = 1
+    for _ in 0..left { rest = rest * (if e < 0 then 5 else 2) }
+    if rest > 1 { multiply(mut w.limbs, rest) }
+    (mut w.digits).reset()
+    var i = w.limbs.len
+    while i > 0 {
+        i -= 1
+        var scale = LIMB / 10
+        while scale > 0 {
+            let d = w.limbs[i] / scale % 10
+            if d > 0 || w.digits.len > 0 { (mut w.digits).push((48 + d) as byte) }
+            scale = scale / 10
+        }
+    }
+    w.point = w.digits.len + (if e < 0 then e else 0)
+}
+
+// Keep the first `n` digits, rounded to the nearest and a tie to the even one.
+fn round(mut w: Work, n: int) {
+    if n >= w.digits.len { return }
+    if n < 0 {
+        (mut w.digits).reset()
+        return
+    }
+    let next = w.digits[n] as int
+    var up = next > 53
+    if next == 53 {
+        for i in n + 1..w.digits.len {
+            if w.digits[i] as int != 48 { up = true }
+        }
+        if n > 0 && w.digits[n - 1] as int % 2 == 1 { up = true }
+    }
+    while w.digits.len > n { let _gone = (mut w.digits).pop() else 0 as byte }
+    if !up { return }
+    var i = n
+    while i > 0 {
+        i -= 1
+        if w.digits[i] as int < 57 {
+            w.digits[i] = (w.digits[i] as int + 1) as byte
+            return
+        }
+        w.digits[i] = 48 as byte
+    }
+    // All were nines, or there were none.
+    if n == 0 { (mut w.digits).push(49 as byte) } else { w.digits[0] = 49 as byte }
+    w.point += 1
+}
+
+// Digit `i` of those kept, 0 outside them.
+fn digit(w: Work, i: int) -> byte {
+    if i >= 0 && i < w.digits.len then w.digits[i] else 48 as byte
+}
+
+// The digits with `places` after the point, into `body`.
+fn plain(mut w: Work, places: int, dot: bool) {
+    if w.point <= 0 || w.digits.len == 0 { (mut w.body).push(48 as byte) }
+    if w.digits.len > 0 {
+        for i in 0..w.point {
+            let d = digit(w, i)
+            (mut w.body).push(d)
+        }
+    }
+    if places > 0 || dot { (mut w.body).push(46 as byte) }
+    for i in 0..places {
+        let d = digit(w, w.point + i)
+        (mut w.body).push(d)
+    }
+}
+
+// One digit, `places` more after the point, and the exponent, into `body`.
+fn scientific(mut w: Work, places: int, dot: bool, upper: bool) {
+    let exponent = if w.digits.len == 0 then 0 else w.point - 1
+    let first = digit(w, 0)
+    (mut w.body).push(first)
+    if places > 0 || dot { (mut w.body).push(46 as byte) }
+    for i in 0..places {
+        let d = digit(w, i + 1)
+        (mut w.body).push(d)
+    }
+    (mut w.body).push((if upper then 69 else 101) as byte)
+    (mut w.body).push((if exponent < 0 then 45 else 43) as byte)
+    let size = if exponent < 0 then -exponent else exponent
+    if size >= 100 { (mut w.body).push((48 + size / 100) as byte) }
+    (mut w.body).push((48 + size / 10 % 10) as byte)
+    (mut w.body).push((48 + size % 10) as byte)
+}
+
+/// Write a finite whole number of any size, all its digits.
+pub fn put_whole(mut w: Work, mut out: List[byte], x: f64) {
+    if x == 0.0 {
+        (mut out).push(48 as byte)
+        return
+    }
+    if x < 0.0 { (mut out).push(45 as byte) }
+    split_up(mut w, if x < 0.0 then -x else x)
+    for i in 0..w.point {
+        let d = digit(w, i)
+        (mut out).push(d)
+    }
+}
+
+/// Write a finite number by a known format.
+pub fn put(mut w: Work, mut out: List[byte], f: Format, x: f64) {
+    for b in f.before { (mut out).push(b) }
+    if f.letter == 0 { return }
+    let negative = x < 0.0 || x == 0.0 && 1.0 / x < 0.0
+    if x == 0.0 {
+        (mut w.digits).reset()
+        w.point = 0
+    } else {
+        split_up(mut w, if negative then -x else x)
+    }
+    (mut w.body).reset()
+    if f.letter == F {
+        round(mut w, w.point + f.precision)
+        plain(mut w, f.precision, f.alternate)
+    } else if f.letter == E {
+        round(mut w, f.precision + 1)
+        scientific(mut w, f.precision, f.alternate, f.upper)
+    } else {
+        let digits = if f.precision == 0 then 1 else f.precision
+        round(mut w, digits)
+        // Only `#` keeps the zeros at the end.
+        var kept = digits
+        if !f.alternate {
+            kept = w.digits.len
+            while kept > 1 && w.digits[kept - 1] as int == 48 { kept -= 1 }
+            if kept == 0 { kept = 1 }
+        }
+        let exponent = if w.digits.len == 0 then 0 else w.point - 1
+        if exponent < -4 || exponent >= digits {
+            scientific(mut w, kept - 1, f.alternate, f.upper)
+        } else {
+            let places = kept - 1 - exponent
+            plain(mut w, if places > 0 then places else 0, f.alternate)
+        }
+    }
+    let sign = if negative then 45 else if f.plus then 43 else if f.blank then 32 else 0
+    let length = w.body.len + (if sign > 0 then 1 else 0)
+    if !f.left && !f.zeros {
+        for _ in length..f.width { (mut out).push(32 as byte) }
+    }
+    if sign > 0 { (mut out).push(sign as byte) }
+    if !f.left && f.zeros {
+        for _ in length..f.width { (mut out).push(48 as byte) }
+    }
+    for b in w.body { (mut out).push(b) }
+    if f.left {
+        for _ in length..f.width { (mut out).push(32 as byte) }
+    }
+    for b in f.after { (mut out).push(b) }
+}

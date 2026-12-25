@@ -1,0 +1,86 @@
+//! member: false
+
+use digits
+use lex
+use num
+
+fn worth(text: str) -> f64 {
+    let bytes = text.bytes()
+    num.parse(bytes, 0, bytes.len)
+}
+
+fn looks(text: str) -> bool {
+    let bytes = text.bytes()
+    num.looks(bytes, 0, bytes.len)
+}
+
+fn written(x: f64, spec: str, want: str) -> bool {
+    var out = List[byte]()
+    var w = digits.new()
+    num.put(mut out, x, digits.format(spec.bytes()), mut w)
+    let ok = lex.spells(out, 0, out.len, want)
+    if !ok { eprint("{spec}: {str_from_utf8(out) else "?"}, not {want}") }
+    ok
+}
+
+fn main() {
+    // What a text is worth.
+    assert(worth(" 12abc") == 12.0 && worth("abc") == 0.0 && worth(".") == 0.0)
+    assert(worth("+.5e1x") == 5.0 && worth("1e") == 1.0 && worth("1e+") == 1.0)
+    assert(worth("0x10") == 0.0 && worth("010") == 10.0)
+    assert(worth("0.1") == 0.1 && worth("2.675") == 2.675 && worth("1e23") == 1e23)
+    assert(worth("+inf") == num.infinity() && worth("-INF ") == -num.infinity())
+    assert(worth("inf") == 0.0 && worth("+infinity") == 0.0 && worth("+inf x") == 0.0)
+    assert(worth("1e400") == num.infinity() && worth("1e-400") == 0.0)
+    let none = worth("+nan")
+    assert(none != none)
+
+    // Which texts are numbers.
+    for text in ["1", " 1 ", "\t-1.5e3\n", ".5", "5.", "+inf", "-nan", "010"] {
+        assert(looks(text), text)
+    }
+    for text in ["", " ", "x", "1x", "1 2", ".", "1e", "0x10", "inf", "+", "+inf."] {
+        assert(!looks(text), text)
+    }
+
+    // Constants.
+    assert(num.constant("011".bytes()) == 9.0 && num.constant("019".bytes()) == 19.0)
+    assert(num.constant("0x1F".bytes()) == 31.0 && num.constant("0x1.8p1".bytes()) == 3.0)
+    assert(num.constant("0x1p-2".bytes()) == 0.25 && num.constant("0".bytes()) == 0.0)
+    assert(num.unfinished("0x1.8".bytes()) && !num.unfinished("0x1.8p1".bytes()))
+    assert(!num.unfinished("1.8".bytes()) && !num.unfinished("1".bytes()))
+
+    // Whole numbers keep every digit.
+    assert(written(0.0, "%.6g", "0") && written(-1000000.0, "%.6g", "-1000000"))
+    assert(written(1e30, "%.6g", "1000000000000000019884624838656"))
+    assert(written(num.infinity(), "%5.2f", "+inf") && written(none, "%d", "+nan"))
+
+    // The rest go by the format.
+    assert(written(0.1, "%.6g", "0.1") && written(1234567.5, "%.6g", "1.23457e+06"))
+    assert(written(0.00001, "%.6g", "1e-05") && written(0.0001, "%.6g", "0.0001"))
+    assert(written(999999.5, "%.6g", "1e+06") && written(100000.5, "%.6g", "100000"))
+    assert(written(0.1, "%.17g", "0.10000000000000001"))
+    assert(written(0.1, "%.30g", "0.100000000000000005551115123126"))
+    assert(written(2.5, "%.0f", "2") && written(3.5, "%.0f", "4") && written(0.5, "%.0f", "0"))
+    assert(written(0.7, "%.0f", "1") && written(9.99, "%.1f", "10.0"))
+    assert(written(-0.25, "%.1f", "-0.2") && written(-0.001, "%.1f", "-0.0"))
+    assert(written(0.5, "%e", "5.000000e-01") && written(12345.678, "%.3E", "1.235E+04"))
+    assert(written(2.5, "%#.3g", "2.50") && written(2.5, "%8.2f|", "    2.50|"))
+    assert(written(2.5, "%-8.2f|", "2.50    |") && written(-2.5, "%08.2f", "-0002.50"))
+    assert(written(2.5, "%+.1f", "+2.5") && written(2.5, "% .1f", " 2.5"))
+    assert(written(2.5, "<%.1f%%>", "<2.5%>") && written(2.5, "abc", "abc"))
+    assert(written(4.9e-324, "%.6g", "4.94066e-324") && written(1e-310, "%.3e", "1.000e-310"))
+    assert(digits.format("%.6g".bytes()).good && !digits.format("x%.6g".bytes()).good)
+    assert(!digits.format("%d".bytes()).known && !digits.format("%g%g".bytes()).known)
+
+    // Powers.
+    assert(num.power(2.0, 10.0) == 1024.0 && num.power(-2.0, 3.0) == -8.0)
+    assert(num.power(2.0, -1074.0) == 0.0 && num.power(0.0, 0.0) == 1.0)
+    assert(num.power(2.0, 0.5) == 1.4142135623730951 && num.power(9.0, 0.5) == 3.0)
+    assert(written(num.power(1.1, 10.5), "%.17g", "2.7203400420274986"))
+    assert(written(num.power(2.0, 0.1), "%.17g", "1.0717734625362931"))
+    assert(num.power(0.0, -1.0) == num.infinity() && num.power(-1.0, num.infinity()) == 1.0)
+    let root = num.power(-8.0, 0.5)
+    assert(root != root)
+    print("num: ok")
+}
