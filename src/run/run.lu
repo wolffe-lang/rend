@@ -1099,7 +1099,13 @@ fn give(
         )
     }
     for i in count..most {
+        let slot = m.top
+        let number = if slot < m.numbers.len then m.numbers[slot] else 0.0
         let _slot = new_slot(mut m, program.nodes[child(program, item, i)].value)
+        if number != 0.0 {
+            m.kinds[slot] = record.NUMBER
+            m.numbers[slot] = number
+        }
     }
     item
 }
