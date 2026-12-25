@@ -8,6 +8,7 @@
 //! word's byte and before one, so sixteen bits say it for every place.
 
 use re
+use short
 
 const ALWAYS: int = 65535
 
@@ -24,6 +25,10 @@ pub struct Pattern {
     /// The engine's spelling, and the byte no match of `regex` crosses.
     spelled: List[byte],
     terminator: byte,
+    /// Whether it has shortest-match repeats. `regex` reads them as longest, which starts
+    /// where they do and matches where they do; `ends` says where they end.
+    shortest: bool,
+    ends: short.Program,
 }
 
 /// What compiling had to say.
@@ -159,6 +164,8 @@ struct Reader {
     last_size: int,
     before_last: int,
     asserts: bool,
+    /// Where in `out` each shortest-match repeat ends.
+    shorts: List[int],
 }
 
 fn refuse(mut n: Notes, problem: str) -> () ! {invalid} {
@@ -466,10 +473,8 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
                 high = most
                 after = next
             }
-            if at(text, after) == 63 {
-                n.later = true
-                refuse(mut n, "a shortest-match operator")?
-            }
+            let shortest = at(text, after) == 63
+            if shortest { after += 1 }
             if r.asserts {
                 wrap(mut r.out, r.begins)
                 r.asserts = false
@@ -484,6 +489,7 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
             } else {
                 (mut r.out).push(c as byte)
             }
+            if shortest { (mut r.shorts).push(r.out.len) }
             repeat(mut r, low, high, mut n)?
             i = after
             continue
@@ -559,6 +565,7 @@ pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
         last_size: 0,
         before_last: 0,
         asserts: false,
+        shorts: List[int](),
     }
     (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
     let empties = translate(text, mut r, mut n)?
@@ -569,7 +576,11 @@ pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
         n.problem = "this pattern"
         return invalid
     }
+    let shortest = r.shorts.len > 0
+    let ends = if shortest then short.compile(r.out, r.shorts) else short.none_of_them()
     Pattern {
+        shortest: shortest,
+        ends: ends,
         text: copy text,
         regex: regex,
         empties: empties,
@@ -692,8 +703,8 @@ pub fn solid_begin(
     re.line_matches(p.regex, mut w, text, lo, hi)
 }
 
-/// The leftmost, longest match in bytes lo..hi that is not empty, from `from` on.
-pub fn solid_next(
+// The leftmost, longest match in bytes lo..hi that is not empty, from `from` on.
+fn longest_next(
     p: Pattern,
     mut w: re.Workspace,
     mut o: Others,
@@ -707,6 +718,29 @@ pub fn solid_next(
         return re.next_span(o.regexes[who], mut o.spaces[who], text, lo, hi, from)?
     }
     re.next_span(p.regex, mut w, text, lo, hi, from)?
+}
+
+/// The leftmost match in bytes lo..hi that is not empty, from `from` on.
+pub fn solid_next(
+    p: Pattern,
+    mut w: re.Workspace,
+    mut o: Others,
+    who: int,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    var span = longest_next(p, mut w, mut o, who, text, lo, hi, from)?
+    if !p.shortest { return span }
+    while true {
+        let end = short.end_of(p.ends, text, lo, hi, span.lo)
+        if end > span.lo { return re.Span { lo: span.lo, hi: end } }
+        // Here the shortest is empty: the next may start one further on.
+        if span.lo >= hi { return none }
+        span = longest_next(p, mut w, mut o, who, text, lo, hi, span.lo + 1)?
+    }
+    none
 }
 
 /// Whether the pattern matches anywhere in bytes lo..hi. `cross` is what `crosses`
@@ -755,8 +789,13 @@ pub fn find_from(
 ) -> re.Span ! {none} {
     let beyond = re.Span { lo: hi + 1, hi: hi + 1 }
     var span = re.Span { lo: hi + 1, hi: hi + 1 }
-    if any { span = solid_next(p, mut w, mut o, who, text, lo, hi, from) else beyond }
+    if any { span = longest_next(p, mut w, mut o, who, text, lo, hi, from) else beyond }
     let i = first_empty(p, text, lo, hi, from, span.lo - 1)
+    if p.shortest {
+        let start = if i >= 0 then i else span.lo
+        if start > hi { return none }
+        return re.Span { lo: start, hi: short.end_of(p.ends, text, lo, hi, start) }
+    }
     if i >= 0 { return re.Span { lo: i, hi: i } }
     if span.lo > hi { return none }
     span

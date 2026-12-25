@@ -1,0 +1,451 @@
+//! Where a match ends when a pattern has shortest-match repeats, `a*?` and the like.
+//!
+//! The engine in `re` finds where the leftmost match starts, for that is the same
+//! whichever way a repeat goes. From there gawk 5.4.2 chooses the end so, as it answers:
+//! each way through the pattern costs the bytes it takes inside such repeats. Of the ways
+//! to one end the cheapest counts, and the first of those that cost the same. A match is
+//! given up for a longer one unless that costs more than one that was held before; a way
+//! that meets no such repeat has no cost, and is never dearer or cheaper than another.
+//!
+//! So a set of states goes along the text, each with the least it cost to get there.
+
+// What a state does. ASK looks round it and takes nothing.
+const TAKE: int = 0
+
+const FORK: int = 1
+
+const ENTER: int = 2
+
+const ASK: int = 3
+
+const DONE: int = 4
+
+// Kinds of nodes besides those.
+const EMPTY: int = 5
+
+const THEN: int = 6
+
+const EITHER: int = 7
+
+const REPEAT: int = 8
+
+struct Node {
+    kind: int,
+    a: int,
+    b: int,
+    /// The set of bytes, or what is asked.
+    what: int,
+    low: int,
+    high: int,
+    short: bool,
+}
+
+struct State {
+    kind: int,
+    /// Where it goes on to: `x` before `y`.
+    x: int,
+    y: int,
+    what: int,
+    /// Whether what it takes lies in a shortest-match repeat.
+    costs: bool,
+}
+
+/// A pattern that has such repeats, ready to run.
+pub struct Program {
+    states: List[State],
+    start: int,
+    /// 256 for each set of bytes.
+    sets: List[bool],
+}
+
+/// The program of a pattern without any.
+pub fn none_of_them() -> Program {
+    Program { states: List[State](), start: 0, sets: List[bool]() }
+}
+
+struct Maker {
+    nodes: List[Node],
+    sets: List[bool],
+    states: List[State],
+}
+
+fn node(mut m: Maker, kind: int, a: int, b: int, what: int) -> int {
+    (mut m.nodes).push(Node { kind: kind, a: a, b: b, what: what, low: 0, high: 0, short: false })
+    m.nodes.len - 1
+}
+
+fn state(mut m: Maker, kind: int, x: int, y: int, what: int, costs: bool) -> int {
+    (mut m.states).push(State { kind: kind, x: x, y: y, what: what, costs: costs })
+    m.states.len - 1
+}
+
+fn is_word(c: int) -> bool {
+    c == 95 || c >= 48 && c <= 57 || c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+fn is_blank(c: int) -> bool {
+    c == 32 || c >= 9 && c <= 13
+}
+
+// A set with one byte, or the bytes `\w`, `\W`, `\s`, `\S` or `.` stand for.
+fn set_of(mut m: Maker, letter: int, one: bool) -> int {
+    for c in 0..256 {
+        (mut m.sets).push(
+            if one {
+                c == letter
+            } else if letter == 119 {
+                is_word(c)
+            } else if letter == 87 {
+                !is_word(c)
+            } else if letter == 115 {
+                is_blank(c)
+            } else if letter == 83 {
+                !is_blank(c)
+            } else {
+                true
+            },
+        )
+    }
+    m.sets.len / 256 - 1
+}
+
+fn joined(mut m: Maker, a: int, b: int) -> int {
+    if a < 0 { return b }
+    node(mut m, THEN, a, b, 0)
+}
+
+struct Open {
+    /// The branches before this one, this one, and its last piece; -1 for none.
+    before: int,
+    branch: int,
+    piece: int,
+}
+
+fn finish(mut m: Maker, o: Open) -> int {
+    var branch = o.branch
+    if o.piece >= 0 { branch = joined(mut m, branch, o.piece) }
+    if branch < 0 { branch = node(mut m, EMPTY, 0, 0, 0) }
+    if o.before < 0 { return branch }
+    node(mut m, EITHER, o.before, branch, 0)
+}
+
+fn put(mut m: Maker, mut o: Open, piece: int) {
+    if o.piece >= 0 {
+        let before = o.piece
+        o.branch = joined(mut m, o.branch, before)
+    }
+    o.piece = piece
+}
+
+// Read the engine's spelling, which `pattern` wrote: `shorts` are the places after the
+// repeats that are to be short.
+fn read(mut m: Maker, text: List[byte], shorts: List[int]) -> int {
+    var open = List[Open]()
+    (mut open).push(Open { before: -1, branch: -1, piece: -1 })
+    var i = 0
+    while i < text.len {
+        let c = text[i] as int
+        let k = open.len - 1
+        i += 1
+        if c == 40 {
+            (mut open).push(Open { before: -1, branch: -1, piece: -1 })
+        } else if c == 41 {
+            let inner = finish(mut m, open[k])
+            let _closed = (mut open).pop() else Open { before: -1, branch: -1, piece: -1 }
+            put(mut m, mut open[k - 1], inner)
+        } else if c == 124 {
+            let branch = finish(mut m, open[k])
+            open[k] = Open { before: branch, branch: -1, piece: -1 }
+        } else if c == 42 || c == 43 || c == 63 || c == 123 {
+            var low = if c == 43 then 1 else 0
+            var high = if c == 63 then 1 else -1
+            if c == 123 {
+                while text[i] as int >= 48 {
+                    if text[i] as int > 57 { break }
+                    low = low * 10 + text[i] as int - 48
+                    i += 1
+                }
+                high = low
+                if text[i] as int == 44 {
+                    i += 1
+                    high = if text[i] as int == 125 then -1 else 0
+                    while text[i] as int != 125 {
+                        high = high * 10 + text[i] as int - 48
+                        i += 1
+                    }
+                }
+                i += 1
+            }
+            var short = false
+            for place in shorts { if place == i { short = true } }
+            let under = open[k].piece
+            let n = node(mut m, REPEAT, under, 0, 0)
+            m.nodes[n].low = low
+            m.nodes[n].high = high
+            m.nodes[n].short = short
+            open[k].piece = n
+        } else {
+            var piece = 0
+            if c == 92 {
+                let letter = text[i] as int
+                i += 1
+                if letter == 119 || letter == 87 || letter == 115 || letter == 83 {
+                    let set = set_of(mut m, letter, false)
+                    piece = node(mut m, TAKE, 0, 0, set)
+                } else if letter == 98 ||
+                    letter == 66 ||
+                    letter == 60 ||
+                    letter == 62 ||
+                    letter == 96 ||
+                    letter == 39 {
+                    let asks = if letter == 96 then 94 else if letter == 39 then 36 else letter
+                    piece = node(mut m, ASK, 0, 0, asks)
+                } else {
+                    let set = set_of(mut m, letter, true)
+                    piece = node(mut m, TAKE, 0, 0, set)
+                }
+            } else if c == 94 || c == 36 {
+                piece = node(mut m, ASK, 0, 0, c)
+            } else if c == 91 {
+                let first = m.sets.len
+                let negated = text[i] as int == 94
+                if negated { i += 1 }
+                for _ in 0..256 { (mut m.sets).push(negated) }
+                let from = i
+                while text[i] as int != 93 || i == from {
+                    m.sets[first + text[i] as int] = !negated
+                    i += 1
+                }
+                i += 1
+                piece = node(mut m, TAKE, 0, 0, first / 256)
+            } else {
+                let set = set_of(mut m, c, c != 46)
+                piece = node(mut m, TAKE, 0, 0, set)
+            }
+            put(mut m, mut open[k], piece)
+        }
+    }
+    finish(mut m, open[0])
+}
+
+// What is left to turn into states: a node, or a repeat's turns.
+struct Work {
+    node: int,
+    /// -1 for a node; else the turns that must be, and those that may, are still to come.
+    low: int,
+    more: int,
+    costs: bool,
+    /// A fork to be closed on what comes, or -1.
+    back: int,
+}
+
+// States are made from the end of the pattern to its beginning, each knowing what comes
+// after it.
+fn build(mut m: Maker, root: int) -> int {
+    var next = state(mut m, DONE, 0, 0, 0, false)
+    var todo = List[Work]()
+    // What an alternative goes on to, and what its other branch turned into.
+    var after = List[int]()
+    (mut todo).push(Work { node: root, low: -1, more: 0, costs: false, back: -1 })
+    while todo.len > 0 {
+        let w = (mut todo).pop() else return next
+        if w.node < 0 {
+            // An alternative: -1 when its second branch is made, -2 when its first is.
+            if w.node == -1 {
+                let end = after[after.len - 1]
+                after[after.len - 1] = next
+                next = end
+            } else if w.node == -2 {
+                let second = (mut after).pop() else 0
+                next = state(mut m, FORK, next, second, 0, false)
+            } else {
+                next = state(mut m, ENTER, next, 0, 0, false)
+            }
+            continue
+        }
+        let n = copy m.nodes[w.node]
+        if w.low >= 0 {
+            // The turns of a repeat, the last one first.
+            if w.back >= 0 {
+                if n.short { m.states[w.back].y = next } else { m.states[w.back].x = next }
+                next = w.back
+            } else if w.more < 0 {
+                // One that may be: `back` is -2 - what comes after the repeat.
+                let end = -2 - w.back
+                next = if n.short {
+                    state(mut m, FORK, end, next, 0, false)
+                } else {
+                    state(mut m, FORK, next, end, 0, false)
+                }
+            }
+            let end = if w.back < -1 then w.back else -2 - next
+            var left = w.more
+            if left < 0 { left = -1 - left }
+            if left > 0 {
+                (mut todo).push(Work {
+                    node: w.node,
+                    low: w.low,
+                    more: 0 - left,
+                    costs: w.costs,
+                    back: end,
+                })
+                (mut todo).push(Work { node: n.a, low: -1, more: 0, costs: w.costs, back: -1 })
+            } else if w.low > 0 {
+                (mut todo).push(Work {
+                    node: w.node,
+                    low: w.low - 1,
+                    more: 0,
+                    costs: w.costs,
+                    back: -1,
+                })
+                (mut todo).push(Work { node: n.a, low: -1, more: 0, costs: w.costs, back: -1 })
+            }
+            continue
+        }
+        if n.kind == TAKE || n.kind == ASK {
+            next = state(mut m, n.kind, next, 0, n.what, w.costs)
+        } else if n.kind == THEN {
+            (mut todo).push(Work { node: n.a, low: -1, more: 0, costs: w.costs, back: -1 })
+            (mut todo).push(Work { node: n.b, low: -1, more: 0, costs: w.costs, back: -1 })
+        } else if n.kind == EITHER {
+            (mut after).push(next)
+            (mut todo).push(Work { node: -2, low: -1, more: 0, costs: false, back: -1 })
+            (mut todo).push(Work { node: n.a, low: -1, more: 0, costs: w.costs, back: -1 })
+            (mut todo).push(Work { node: -1, low: -1, more: 0, costs: false, back: -1 })
+            (mut todo).push(Work { node: n.b, low: -1, more: 0, costs: w.costs, back: -1 })
+        } else if n.kind == REPEAT {
+            let costs = w.costs || n.short
+            if n.short { (mut todo).push(Work { node: -3, low: -1, more: 0, costs: false, back: -1 }) }
+            if n.high < 0 {
+                let fork = if n.short {
+                    state(mut m, FORK, next, 0, 0, false)
+                } else {
+                    state(mut m, FORK, 0, next, 0, false)
+                }
+                next = fork
+                (mut todo).push(Work {
+                    node: w.node,
+                    low: n.low,
+                    more: 0,
+                    costs: costs,
+                    back: fork,
+                })
+                (mut todo).push(Work { node: n.a, low: -1, more: 0, costs: costs, back: -1 })
+            } else {
+                (mut todo).push(Work {
+                    node: w.node,
+                    low: n.low,
+                    more: n.high - n.low,
+                    costs: costs,
+                    back: -1,
+                })
+            }
+        }
+    }
+    next
+}
+
+/// The program of a pattern in the engine's spelling, whose repeats that end at `shorts`
+/// are to be as short as may be.
+pub fn compile(spelled: List[byte], shorts: List[int]) -> Program {
+    var m = Maker { nodes: List[Node](), sets: List[bool](), states: List[State]() }
+    let root = read(mut m, spelled, shorts)
+    let start = build(mut m, root)
+    let Maker { states, sets, .. } = m
+    Program { states: states, start: start, sets: sets }
+}
+
+fn holds(what: int, text: List[byte], lo: int, hi: int, at: int) -> bool {
+    if what == 94 { return at == lo }
+    if what == 36 { return at == hi }
+    let left = at > lo && is_word(text[at - 1] as int)
+    let right = at < hi && is_word(text[at] as int)
+    if what == 98 { return left != right }
+    if what == 66 { return left == right }
+    if what == 60 { return !left && right }
+    left && !right
+}
+
+// The cost of a way that met no short repeat.
+const FREE: int = -1
+
+/// Where the match that starts at `from`, in bytes lo..hi, ends; -1 when none does.
+pub fn end_of(p: Program, text: List[byte], lo: int, hi: int, from: int) -> int {
+    var marks = List[int]()
+    for _ in p.states { (mut marks).push(-1) }
+    // The states to go on from, each with its cost, the cheapest first.
+    var states = [p.start]
+    var costs = [FREE]
+    var stack = List[int]()
+    var held = -1
+    // The least that a match held so far cost, or FREE.
+    var least = FREE
+    var at = from
+    while states.len > 0 {
+        var next = List[int]()
+        var spent = List[int]()
+        var ended = false
+        for i in 0..states.len {
+            (mut stack).push(states[i])
+            (mut stack).push(costs[i])
+            while stack.len > 0 {
+                let cost = (mut stack).pop() else 0
+                let k = (mut stack).pop() else 0
+                if marks[k] == at { continue }
+                marks[k] = at
+                let kind = p.states[k].kind
+                if kind == FORK {
+                    (mut stack).push(p.states[k].y)
+                    (mut stack).push(cost)
+                    (mut stack).push(p.states[k].x)
+                    (mut stack).push(cost)
+                } else if kind == ENTER {
+                    (mut stack).push(p.states[k].x)
+                    (mut stack).push(if cost == FREE then 0 else cost)
+                } else if kind == ASK {
+                    if holds(p.states[k].what, text, lo, hi, at) {
+                        (mut stack).push(p.states[k].x)
+                        (mut stack).push(cost)
+                    }
+                } else if kind == DONE {
+                    // The first to come is the cheapest.
+                    if !ended && (cost == FREE || least == FREE || cost <= least) {
+                        held = at
+                        if cost != FREE { least = cost }
+                    }
+                    ended = true
+                } else if at < hi && p.sets[p.states[k].what * 256 + text[at] as int] {
+                    let own = if !p.states[k].costs {
+                        cost
+                    } else if cost == FREE {
+                        1
+                    } else {
+                        cost + 1
+                    }
+                    // In order of cost, and as they came for the same.
+                    var j = next.len
+                    (mut next).push(0)
+                    (mut spent).push(0)
+                    let weight = if own == FREE then 0 else own
+                    while j > 0 && (if spent[j - 1] == FREE then 0 else spent[j - 1]) > weight {
+                        next[j] = next[j - 1]
+                        spent[j] = spent[j - 1]
+                        j -= 1
+                    }
+                    next[j] = p.states[k].x
+                    spent[j] = own
+                }
+            }
+        }
+        // What costs more than a match that was held can never be one.
+        states = List[int]()
+        costs = List[int]()
+        for i in 0..next.len {
+            if spent[i] != FREE && least != FREE && spent[i] > least { continue }
+            (mut states).push(next[i])
+            (mut costs).push(spent[i])
+        }
+        at += 1
+    }
+    held
+}
