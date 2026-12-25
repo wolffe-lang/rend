@@ -99,7 +99,7 @@ fn main() {
     for text in [
         "{{ x |& getline }}",
         "{{ a[1][2] }}",
-        "{{ gensub(a, b, c) }}",
+        "{{ strtonum(a) }}",
         "{{ match(a, b, c) }}",
     ] {
         assert(fault(text) == lex.LATER, text)
