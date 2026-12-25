@@ -27,7 +27,9 @@ its sha256, and on its signature at the signer's fingerprint
 both programs, as `awk`, with `LC_ALL=C`, and compares standard output, standard
 error, the exit status and, where a case asks, the files left behind. No answer
 is stored. A difference is either fixed or published by name in
-`tests/divergences.json` with its exact bytes; there is none so far.
+`tests/divergences.json` with its exact bytes; there is none so far. The
+differences already decided for later are in
+[docs/DIFFERENCES.md](docs/DIFFERENCES.md).
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
 beside gawk's. One of them can run today.
