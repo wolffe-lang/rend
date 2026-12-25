@@ -1198,6 +1198,19 @@ fn number_function(
             let slot = program.nodes[what].value
             if m.kinds[slot] == ARRAY { return m.tables[m.table_of[slot]].live as f64 }
         }
+        if program.nodes[what].kind == parse.INDEX {
+            // A text is counted where it lies.
+            let place = element(program, mut m, mut s, what)?
+            let k = (place - ELEMENT) / PER_TABLE
+            let e = (place - ELEMENT) % PER_TABLE
+            let kind = m.tables[k].kinds[e]
+            if kind == record.TEXT || kind == record.INPUT {
+                return m.tables[k].texts[m.tables[k].places[e]].len as f64
+            }
+            var text = List[byte]()
+            append_element(mut m, place, mut text, false)?
+            return text.len as f64
+        }
     }
     if function == SPLIT { return split(program, mut m, mut s, at)? as f64 }
     if function == LENGTH {

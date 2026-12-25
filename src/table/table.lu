@@ -9,9 +9,13 @@
 use num
 use record
 
+// More than any entry's place.
+const SPAN: int = 4294967296
+
 /// The entries and where to look for them.
 pub struct Table {
-    /// Where an entry is, plus 1, or 0: a power of two of them, or none.
+    /// An entry's hash times SPAN and its place plus 1, or 0: a power of two of them,
+    /// or none.
     buckets: List[int],
     /// Each entry's hash, or -1 when it is deleted; where its key starts in `keys`,
     /// ending where the next one's starts.
@@ -55,7 +59,7 @@ pub fn new() -> Table {
 fn hash(key: List[byte]) -> int {
     var h: int = 2166136261
     for b in key { h = (h ^ b as int) * 16777619 & 4294967295 }
-    h ^ h >> 15
+    (h ^ h >> 15) & 2147483647
 }
 
 // Whether the key that starts at `start` and ends at `end` is this one.
@@ -75,10 +79,13 @@ fn search(mut t: Table, key: List[byte], h: int) -> int {
     let mask = t.buckets.len - 1
     var b = h & mask
     while t.buckets[b] != 0 {
-        let e = t.buckets[b] - 1
-        if t.hashes[e] == h && same(t.keys, t.starts[e], end_of(t.starts, t.keys, e), key) {
-            t.last = e
-            return e
+        if t.buckets[b] >> 32 == h {
+            let e = (t.buckets[b] & SPAN - 1) - 1
+            // A deleted entry is still in its bucket.
+            if t.hashes[e] == h && same(t.keys, t.starts[e], end_of(t.starts, t.keys, e), key) {
+                t.last = e
+                return e
+            }
         }
         b = b + 1 & mask
     }
@@ -125,7 +132,7 @@ fn link(mut t: Table, e: int) {
     let mask = t.buckets.len - 1
     var b = t.hashes[e] & mask
     while t.buckets[b] != 0 { b = b + 1 & mask }
-    t.buckets[b] = e + 1
+    t.buckets[b] = t.hashes[e] * SPAN + e + 1
 }
 
 // Drop the deleted entries, and double the buckets unless that made room enough.
