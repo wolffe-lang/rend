@@ -17,6 +17,7 @@ python3 -I ci/oracle-inputs-test.py
 python3 -I ci/oracle-image-test.py
 python3 -I ci/oracle-pin-test.py
 python3 -I ci/oracle-harness-test.py
+python3 -I ci/parse-oracle-test.py
 python3 -I ci/oracle-reference-test.py
 python3 -I ci/workloads-test.py
 python3 -I ci/mkrend-test.py
@@ -33,6 +34,7 @@ tools/build --all
 tools/check-test
 tools/oracle --bin target/native/rend
 tools/oracle --bin target/release/rend
+python3 -I tools/parse-oracle.py --bin target/native/rend --jobs 4
 tools/mkrend target/mkrend
 tools/oracle --bin target/mkrend/rend --capture-reference target/pax-reference.json.gz
 python3 -I tools/workloads.py --check

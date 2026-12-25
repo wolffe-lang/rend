@@ -96,6 +96,7 @@ jobs:
       - run: python3 -I ci/oracle-image-test.py
       - run: python3 -I ci/oracle-pin-test.py
       - run: python3 -I ci/oracle-harness-test.py
+      - run: python3 -I ci/parse-oracle-test.py
       - run: python3 -I ci/workloads-test.py
       - run: python3 -I ci/oracle-reference-test.py
       - name: two builds, one digest, a static x86-64 executable (ci/mkrend-test.py)
@@ -181,6 +182,10 @@ jobs:
       - name: GNU oracle, release
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         run: tools/in-container tools/oracle --bin target/release/rend
+      # The language read whole: which programs are taken, and how each is grouped (tests/parse).
+      - name: The parser against gawk's
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        run: tools/in-container python3 -I tools/parse-oracle.py --bin target/native/rend --jobs 4
       # The static build PAX runs: built twice and refused unless both have one digest.
       - name: The static build, twice (tools/mkrend)
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
