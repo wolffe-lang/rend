@@ -642,7 +642,7 @@ pub fn from_word(w: Word) -> f64 {
     if w.low == 0 { zeros += 32 }
     let above = zeros + 53 - 32
     var high = w.high
-    if above < 32 {
+    if above < 0 {
         var limit = 1
         for _ in 0..above { limit = limit * 2 }
         high = high % limit
