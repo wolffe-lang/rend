@@ -2736,17 +2736,6 @@ fn joined(
 ) -> form.Value ! {halt} {
     let kind = program.nodes[at].kind
     if kind == parse.CONCAT && !m.late[at] {
-        let first = child(program, first_link(program, at), 0)
-        if program.nodes[first].kind == parse.NAME {
-            let slot = slot_at(m.slots, m.frame, first)
-            if m.roles[slot] == PLAIN && m.kinds[slot] == record.TEXT {
-                // The longest part is often the first: one block copy.
-                var text = copy m.texts[slot]
-                join_added(program, mut m, mut output, mut s, at, mut text)?
-                s.bytes += text.len
-                return form.Value { kind: record.TEXT, number: 0.0, text: text }
-            }
-        }
         let last = child(program, at, 1)
         if program.nodes[last].kind == parse.NAME {
             let slot = slot_at(m.slots, m.frame, last)
@@ -2762,6 +2751,17 @@ fn joined(
                 append(program, mut m, mut output, mut s, last, mut front, false)?
                 s.bytes += front.len
                 return form.Value { kind: record.TEXT, number: 0.0, text: front }
+            }
+        }
+        let first = child(program, first_link(program, at), 0)
+        if program.nodes[first].kind == parse.NAME {
+            let slot = slot_at(m.slots, m.frame, first)
+            if m.roles[slot] == PLAIN && m.kinds[slot] == record.TEXT {
+                // The longest part is often the first: one block copy.
+                var text = copy m.texts[slot]
+                join_added(program, mut m, mut output, mut s, at, mut text)?
+                s.bytes += text.len
+                return form.Value { kind: record.TEXT, number: 0.0, text: text }
             }
         }
     }
