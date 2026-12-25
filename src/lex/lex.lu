@@ -1,0 +1,207 @@
+//! The lexer: program text to tokens. It reads `BEGIN`, `print`, string
+//! constants, braces, commas, semicolons, newlines and comments; anything else
+//! is refused by its first word or byte, never skipped (CONTRACT.md, M1 lists
+//! the rest). A token is one small Token in a flat list; string constants live
+//! in a separate pool, so no token owns memory.
+
+/// The end of the program.
+pub const END_OF_TEXT: int = 0
+
+/// A newline, which ends a statement.
+pub const NEWLINE: int = 1
+
+/// `;`.
+pub const SEMICOLON: int = 2
+
+/// `{`.
+pub const OPEN: int = 3
+
+/// `}`.
+pub const CLOSE: int = 4
+
+/// `,`.
+pub const COMMA: int = 5
+
+/// A string constant; `value` is its index in Tokens.strings.
+pub const STRING: int = 6
+
+/// `BEGIN`.
+pub const BEGIN: int = 7
+
+/// `print`.
+pub const PRINT: int = 8
+
+/// One token: its kind, its value and the program line it starts on.
+pub struct Token {
+    kind: int,
+    value: int,
+    line: int,
+}
+
+/// The tokens of a program, its string constants, and what stopped the lexer.
+pub struct Tokens {
+    items: List[Token],
+    strings: List[List[byte]],
+    /// The line of the text that was refused, and that text.
+    refused_line: int,
+    refused: List[byte],
+}
+
+fn is_letter(b: byte) -> bool {
+    let c = b as int
+    c >= 97 && c <= 122 || c >= 65 && c <= 90 || c == 95
+}
+
+fn is_digit(b: byte) -> bool {
+    let c = b as int
+    c >= 48 && c <= 57
+}
+
+fn word_is(text: List[byte], lo: int, hi: int, word: str) -> bool {
+    if hi - lo != word.len { return false }
+    var i = lo
+    for b in word.bytes() {
+        if text[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+// What a letter after a backslash stands for, or -1.
+fn escape(b: byte) -> int {
+    match b as int {
+        34 => 34,
+        47 => 47,
+        92 => 92,
+        97 => 7,
+        98 => 8,
+        102 => 12,
+        110 => 10,
+        114 => 13,
+        116 => 9,
+        118 => 11,
+        _ => -1,
+    }
+}
+
+// Copy bytes lo..hi of the text as the reason the program is refused.
+fn refuse(mut t: Tokens, text: List[byte], lo: int, hi: int, line: int) {
+    t.refused_line = line
+    var i = lo
+    while i < hi {
+        (mut t.refused).push(text[i])
+        i += 1
+    }
+}
+
+// A string constant whose opening quote is at `start`: the place after its
+// closing quote.
+fn string(mut t: Tokens, text: List[byte], start: int, line: int) -> int ! {refused} {
+    var out = List[byte]()
+    var i = start + 1
+    while i < text.len {
+        let b = text[i] as int
+        if b == 34 {
+            let index = t.strings.len
+            (mut t.strings).push(out)
+            (mut t.items).push(Token { kind: STRING, value: index, line: line })
+            return i + 1
+        }
+        if b == 10 {
+            refuse(mut t, text, start, i, line)
+            return refused
+        }
+        if b != 92 {
+            (mut out).push(text[i])
+            i += 1
+            continue
+        }
+        if i + 1 >= text.len { break }
+        let plain = escape(text[i + 1])
+        if plain >= 0 {
+            (mut out).push(plain as byte)
+            i += 2
+            continue
+        }
+        // One to three octal digits; `\400` and up wait for their oracle rows.
+        var value = 0
+        var j = i + 1
+        while j < text.len && j < i + 4 && text[j] as int >= 48 && text[j] as int <= 55 {
+            value = value * 8 + (text[j] as int - 48)
+            j += 1
+        }
+        if j == i + 1 || value > 255 {
+            refuse(mut t, text, i, i + 2, line)
+            return refused
+        }
+        (mut out).push(value as byte)
+        i = j
+    }
+    refuse(mut t, text, start, text.len, line)
+    refused
+}
+
+fn mark(mut t: Tokens, kind: int, line: int) {
+    (mut t.items).push(Token { kind: kind, value: 0, line: line })
+}
+
+fn scan(mut t: Tokens, text: List[byte]) -> () ! {refused} {
+    var i = 0
+    var line = 1
+    while i < text.len {
+        let b = text[i]
+        let c = b as int
+        if c == 32 || c == 9 {
+            i += 1
+        } else if c == 10 {
+            mark(mut t, NEWLINE, line)
+            line += 1
+            i += 1
+        } else if c == 35 {
+            while i < text.len && text[i] as int != 10 { i += 1 }
+        } else if c == 59 {
+            mark(mut t, SEMICOLON, line)
+            i += 1
+        } else if c == 123 {
+            mark(mut t, OPEN, line)
+            i += 1
+        } else if c == 125 {
+            mark(mut t, CLOSE, line)
+            i += 1
+        } else if c == 44 {
+            mark(mut t, COMMA, line)
+            i += 1
+        } else if c == 34 {
+            i = string(mut t, text, i, line)?
+        } else if is_letter(b) {
+            var j = i + 1
+            while j < text.len && (is_letter(text[j]) || is_digit(text[j])) { j += 1 }
+            if word_is(text, i, j, "BEGIN") {
+                mark(mut t, BEGIN, line)
+            } else if word_is(text, i, j, "print") {
+                mark(mut t, PRINT, line)
+            } else {
+                refuse(mut t, text, i, j, line)
+                return refused
+            }
+            i = j
+        } else {
+            refuse(mut t, text, i, i + 1, line)
+            return refused
+        }
+    }
+    mark(mut t, END_OF_TEXT, line)
+}
+
+/// Read a program's tokens. On `refused_line` other than 0 the text holds
+/// something this build does not read, and `refused` is that text.
+pub fn tokens(text: List[byte]) -> Tokens {
+    var t = Tokens {
+        items: List[Token](),
+        strings: List[List[byte]](),
+        refused_line: 0,
+        refused: List[byte](),
+    }
+    scan(mut t, text) else |_| {}
+    t
+}
