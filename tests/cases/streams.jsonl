@@ -244,6 +244,17 @@
 {"name":"o-extra-26","argv":["BEGIN { getline; print \"got \" $0; getline x; print x; print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-extra-27","argv":["BEGIN { printf \"\" > \"o\"; close(\"o\"); print (getline x < \"o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
 {"name":"o-extra-28","argv":["BEGIN { print > \"o\"; close(\"o\"); getline x < \"o\"; print \"[\" x \"]\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-escape-1","argv":["BEGIN { print \"a\\/b\" \"c\\qd\" \"\\q\\q\" }"],"section":"streams"}
+{"name":"o-escape-2","argv":["BEGIN { x = \"\\q\"; print \"\\8\", \"\\z\" }\nEND { print \"\\q\\/\" }"],"section":"streams"}
+{"name":"o-escape-3","argv":["BEGIN { print \"\\x\", \"\\xg\", \"\\u\", \"\\400\", \"\\052\" }"],"section":"streams"}
+{"name":"o-escape-4","argv":["BEGIN { print \"\\w\\y\\B\" \"\\\"\" \"\\a\" \"\\.\" \"\\&\" }"],"section":"streams"}
+{"name":"o-escape-5","argv":["BEGIN { print \"\\x41\\x4142\" \"\\u41\" }"],"section":"streams"}
+{"name":"o-escape-6","argv":["BEGIN { print \"\\q\", /\\q/, \"\\q\", \"\\w\" ~ /\\8/, \"\\8\" }"],"section":"streams"}
+{"name":"o-escape-7","argv":["BEGIN { print \"\\xZ\" \"\\xZ\" \"\\u\" \"\\uq\" }"],"section":"streams"}
+{"name":"o-escape-8","argv":["BEGIN { print split(\"a.b\", a, \"\\.\"), \"a.b\" ~ \"\\.\" , \"ab\" ~ \"a\\.b\" }"],"section":"streams"}
+{"name":"o-escape-9","argv":["BEGIN { print \"a\\\nb\", \"\\\nc\" }"],"section":"streams"}
+{"name":"o-escape-10","argv":["BEGIN { print length(\"\\e\\0\\9\") }"],"section":"streams"}
+{"name":"o-escape-11","argv":["BEGIN { gsub(\"\\.\", \"x\"); print sub(\"\\$\", \"y\", z) z }"],"section":"streams"}
 {"name":"o-rule-1","argv":["{ print > (\"f\" NR % 2) } END { close(\"f0\"); while ((getline x < \"f0\") > 0) print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
 {"name":"o-rule-2","argv":["{ print $2 | \"sort -r\"; n++ } END { close(\"sort -r\"); print n }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-rule-3","argv":["{ $2 = \"x\"; print | \"cat\"; next } END { print \"no order here\" > \"/dev/stderr\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
