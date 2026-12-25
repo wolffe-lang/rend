@@ -1,0 +1,94 @@
+{"name":"s-fact-001","argv":["BEGIN { printf \"%d|%i|%5d|%-5d|%05d|%+d|% d|%.3d|%8.3d|%-8.3d|%08.3d|%+.0d|%.0d|\\n\", 42, -42, 42, 42, 42, 42, 42, 4, 4, 4, 4, 0, 0 }"],"section":"printf"}
+{"name":"s-fact-002","argv":["BEGIN { printf \"%o|%x|%X|%u|%#o|%#x|%#X|%#o|%#x|\\n\", 8, 255, 255, 7, 8, 255, 255, 0, 0 }"],"section":"printf"}
+{"name":"s-fact-003","argv":["BEGIN { printf \"%d|%x|%o|%u|\\n\", -1, -1, -1, -1 }"],"section":"printf"}
+{"name":"s-fact-004","argv":["BEGIN { printf \"%d|%x|%u|%o\\n\", 1e18, 1e18, 1e18, 1e18; printf \"%d|%x|%u|%o\\n\", 1e19, 1e19, 1e19, 1e19; printf \"%d|%x|%u|%o\\n\", 1e30, 1e30, 1e30, 1e30 }"],"section":"printf"}
+{"name":"s-fact-006","argv":["BEGIN { printf \"%d|%d|%d|%x|%o|%u\\n\", 1.9, -1.9, 0.99, 1.9, 8.9, -1.5 }"],"section":"printf"}
+{"name":"s-fact-007","argv":["BEGIN { printf \"%d|%x|%i|%u|%c|\\n\", \"abc\", \"0x1f\", \"12abc\", \"3.9\", \"\" }"],"section":"printf"}
+{"name":"s-fact-008","argv":["BEGIN { printf \"%d|%x|%5d|%-5d|%05d|%u\\n\", 1e400, 1e400, 1e400, -1e400, 1e400, 1e400 }"],"section":"printf"}
+{"name":"s-fact-009","argv":["BEGIN { x = 1e400 - 1e400; printf \"%5.1f|%5d|%x|%c|%s\\n\", x, x, x, \"a\", x }"],"section":"printf"}
+{"name":"s-fact-010","argv":["BEGIN { printf \"%f|%F|%e|%E|%g|%G|%5f|%-6f|%06f|%+f|% f|\\n\", 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400 }"],"section":"printf"}
+{"name":"s-fact-011","argv":["BEGIN { printf \"%f|%e|%g|%.0f|%.0e|%.0g|%#.0f|%#.0e|%#g|%#.3x\\n\", 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.5, 5 }"],"section":"printf"}
+{"name":"s-fact-012","argv":["BEGIN { printf \"%c|%c|%c|%c|%c|%c\\n\", 65, \"hello\", 256 + 65, 0, \"\", 65.9 }"],"section":"printf"}
+{"name":"s-fact-014","argv":["BEGIN { printf \"%5c|%-5c|%05c|%.0c|%.3c|%c\\n\", \"x\", \"x\", \"x\", \"x\", \"xyz\", \"65\" }"],"section":"printf"}
+{"name":"s-fact-015","argv":["BEGIN { printf \"%s|%5s|%-5s|%.2s|%5.2s|%-5.2s|%05s|%.0s|%.s|\\n\", \"abc\", \"abc\", \"abc\", \"abc\", \"abc\", \"abc\", \"abc\", \"abc\", \"abc\" }"],"section":"printf"}
+{"name":"s-fact-016","argv":["BEGIN { printf \"%s|%s|%s|%s|%s\\n\", 1.5, 1e6, 0.1 + 0.2, 1e20, 123456789.5 }"],"section":"printf"}
+{"name":"s-fact-017","argv":["BEGIN { CONVFMT = \"%.2f\"; OFMT = \"%.3f\"; printf \"%s|%s|%.1s|%d\\n\", 1.239, 5, 1.239, 1.239 }"],"section":"printf"}
+{"name":"s-fact-018","argv":["BEGIN { printf \"%*d|%-*d|%*d|%.*f|%*.*f|%0*d\\n\", 5, 42, 5, 42, -5, 42, 2, 3.14159, 8, 3, 3.14159, 6, 42 }"],"section":"printf"}
+{"name":"s-fact-019","argv":["BEGIN { printf \"%.*f|%.*d|%.*s\\n\", -1, 3.14159, -2, 5, -1, \"abc\"; printf \"%*s|\\n\", \"4x\", \"a\"; printf \"%*d|\\n\", 3.9, 1 }"],"section":"printf"}
+{"name":"s-fact-020","argv":["BEGIN { printf \"%%|%5%|%-5%|%05%|%d%%\\n\", 5 }"],"section":"printf"}
+{"name":"s-fact-021","argv":["BEGIN { printf \"%d %d\\n\", 1 }"],"section":"printf"}
+{"name":"s-fact-022","argv":["BEGIN { printf \"%s %s %s\\n\", \"a\" }"],"section":"printf"}
+{"name":"s-fact-023","argv":["BEGIN { printf \"x%\" }"],"section":"printf"}
+{"name":"s-fact-024","argv":["BEGIN { printf \"x%5\" }"],"section":"printf"}
+{"name":"s-fact-025","argv":["BEGIN { printf \"%z|%d\\n\", 1, 2 }"],"section":"printf"}
+{"name":"s-fact-026","argv":["BEGIN { printf \"%k %d\\n\", 1, 2 }"],"section":"printf"}
+{"name":"s-fact-027","argv":["BEGIN { printf \"%ld|%hd|%lld|%Lf|%hhd|%qd|%jd|%zd|%td\\n\", 1, 2, 3, 4, 5, 6, 7, 8, 9 }"],"section":"printf"}
+{"name":"s-fact-028","argv":["BEGIN { printf \"%d\\n\", 1, 2, 3 }"],"section":"printf"}
+{"name":"s-fact-029","argv":["BEGIN { printf \"no conversions\\n\", 1 }"],"section":"printf"}
+{"name":"s-fact-030","argv":["BEGIN { printf \"%n|\\n\", 1 }"],"section":"printf"}
+{"name":"s-fact-036","argv":["BEGIN { printf \"%'d|%'f|%'.2f\\n\", 1234567, 1234567.5, 1234567 }"],"section":"printf"}
+{"name":"s-fact-039","argv":["BEGIN { printf \"%+s|% s|%#s|%+c|%+x|% x|%+o|%+u\\n\", \"a\", \"b\", \"c\", \"d\", 5, 5, 5, 5 }"],"section":"printf"}
+{"name":"s-fact-040","argv":["BEGIN { printf \"%-05d|%- d|%+ d|%-+5d|%#+x|%+-05.2d|\\n\", 5, 5, 5, 5, 5, 5 }"],"section":"printf"}
+{"name":"s-fact-041","argv":["BEGIN { printf \"%--5d|%++d|%00005d|%-0-5d|%##x\\n\", 5, 5, 5, 5, 5 }"],"section":"printf"}
+{"name":"s-fact-042","argv":["BEGIN { printf \"%5.d|%5.f|%5.s|%.d|%5.0d|%#5.0f\\n\", 5, 5.5, \"abc\", 0, 0, 5 }"],"section":"printf"}
+{"name":"s-fact-043","argv":["BEGIN { printf \"%.30f\\n%.30g\\n%.30e\\n%.50d\\n\", 0.1, 0.1, 0.1, 7 }"],"section":"printf"}
+{"name":"s-fact-044","argv":["BEGIN { printf \"%300s|\\n\", \"x\" }"],"section":"printf"}
+{"name":"s-fact-045","argv":["BEGIN { printf(\"%s %s\\n\", \"a\", \"b\"); printf(\"%s\\n\", \"c\") > \"/dev/stdout\" }"],"section":"printf","tree":true}
+{"name":"s-fact-046","argv":["BEGIN { printf \"%s\" }"],"section":"printf"}
+{"name":"s-fact-047","argv":["BEGIN { printf \"\"; printf \"\\n\"; printf \"a\\0b\\n\"; printf \"%s\\n\", \"a\\0b\"; printf \"%.2s|\\n\", \"a\\0b\"; printf \"%5s|\\n\", \"a\\0\" }"],"section":"printf"}
+{"name":"s-fact-048","argv":["BEGIN { x = sprintf(\"%d-%s\", 5, \"a\"); print x, length(x); print sprintf(\"%c\", 0) == \"\\0\", sprintf(\"hello\"), sprintf(\"%%\") }"],"section":"printf"}
+{"name":"s-fact-049","argv":["BEGIN { x = sprintf(\"%d\", 12); print x + 1, (x < 9), sprintf(\"%s\", 1e6) + 1 }"],"section":"printf"}
+{"name":"s-fact-050","argv":["BEGIN { print sprintf(\"%s %s\", \"a\") }"],"section":"printf"}
+{"name":"s-fact-051","argv":["BEGIN { f = \"%d%c\"; printf f, 5, 10; printf(f, 6, 10) }"],"section":"printf"}
+{"name":"s-fact-052","argv":["BEGIN { print sprintf() }"],"section":"printf"}
+{"name":"s-fact-053","argv":["BEGIN { print sprintf(\"a\", 1, 2) }"],"section":"printf"}
+{"name":"s-fact-054","argv":["BEGIN { print length(sprintf(\"%1000s\", \"\")); print length(sprintf(\"%.1000d\", 1)), length(sprintf(\"%.400f\", 1)) }"],"section":"printf"}
+{"name":"s-fact-055","argv":["BEGIN { OFMT = \"%d\"; print 1.5, 2.5 \"\"; CONVFMT = \"%d\"; print 1.5 \"\", 1e30 \"\", 3; a[1.5]; for (k in a) print k }"],"section":"printf"}
+{"name":"s-fact-057","argv":["BEGIN { OFMT = \"%s\"; print 1.5; OFMT = \"abc\"; print 1.5; OFMT = \"%d %d\"; print 1.5; OFMT = \"%5.1f|\"; print 1.55; OFMT = \"%\"; print 1.5 }"],"section":"printf"}
+{"name":"s-fact-058","argv":["BEGIN { CONVFMT = \"%a\"; print 0.5 \"\"; CONVFMT = \"%5d\"; print 1.5 \"\"; CONVFMT = \"%.3i\"; print 1.5 \"\" }"],"section":"printf"}
+{"name":"s-fact-059","argv":["BEGIN { printf \"%s %d\\n\", a, a; printf \"%s\\n\", u; printf u; printf u \"\\n\" }"],"section":"printf"}
+{"name":"s-fact-060","argv":["BEGIN { printf \"%s %s\\n\", i++, i++; print i }"],"section":"printf"}
+{"name":"s-fact-061","argv":["BEGIN { printf \"%d %s\\n\", \"1e3\", \"1e3\"; printf \"%d %d\\n\", \" 12 \", \"+5\"; printf \"%d|%s\\n\", \"0x10\", 0x10 }"],"section":"printf"}
+{"name":"s-fact-062","argv":["BEGIN { printf \"%c%c\\n\", \"\\303\\251\", \"\\303\"; printf \"%.1s|%2s|\\n\", \"\\303\\251\", \"\\303\\251\" }"],"section":"printf"}
+{"name":"s-fact-063","argv":["BEGIN { printf \"%i|%5i|%-5i|%.5i\\n\", 3.7, 3.7, 3.7, 3.7 }"],"section":"printf"}
+{"name":"s-fact-064","argv":["BEGIN { printf \"%G|%G|%g|%g|%g|%#g|%.10g|%g\\n\", 1e-10, 1e10, 100000, 1000000, 0.0001, 1, 1/3, 0.00001 }"],"section":"printf"}
+{"name":"s-fact-065","argv":["BEGIN { printf \"%5\"; print \"|\" }"],"section":"printf"}
+{"name":"s-fact-066","argv":["BEGIN { printf \"%-\"; print \"|\" }"],"section":"printf"}
+{"name":"s-fact-067","argv":["BEGIN { printf \"%.\", 1; print \"|\" }"],"section":"printf"}
+{"name":"s-fact-068","argv":["BEGIN { printf \"%*\", 5; print \"|\" }"],"section":"printf"}
+{"name":"s-fact-069","argv":["BEGIN { printf \"%*d\" }"],"section":"printf"}
+{"name":"s-fact-070","argv":["BEGIN { printf \"%*d\", 5 }"],"section":"printf"}
+{"name":"s-fact-071","argv":["BEGIN { printf \"%.*d\", 5 }"],"section":"printf"}
+{"name":"s-fact-072","argv":["BEGIN { printf \"%y\" }"],"section":"printf"}
+{"name":"s-fact-073","argv":["BEGIN { printf \"%y%d\\n\", 5 }"],"section":"printf"}
+{"name":"s-fact-074","argv":["BEGIN { printf \"%d %\", 5; print \"|\" }"],"section":"printf"}
+{"name":"s-fact-075","argv":["BEGIN { printf \"%5y|%d\\n\", 5 }"],"section":"printf"}
+{"name":"s-fact-076","argv":["BEGIN { printf \"%lc|%ls|%hs\\n\", \"ab\", \"cd\", \"ef\" }"],"section":"printf"}
+{"name":"s-fact-077","argv":["BEGIN { printf \"%l|%d\\n\", 5 }"],"section":"printf"}
+{"name":"s-fact-078","argv":["BEGIN { printf \"% %|\\n\" }"],"section":"printf"}
+{"name":"s-fact-079","argv":["BEGIN { printf \"%-3%|%3%|\\n\" }"],"section":"printf"}
+{"name":"s-extra-1","argv":["BEGIN { printf \"%c|%c|%c|%c\\n\", 200, 300, 65.99, 1e6 }"],"section":"printf"}
+{"name":"s-extra-2","argv":["BEGIN { printf \"%a|%A|%a|%+a|%20a|%-20a|%020a|\\n\", 1, 255.5, 0.1, 1.5, 1.5, 1.5, 1.5 }"],"section":"printf"}
+{"name":"s-extra-3","argv":["BEGIN { printf \"%x|%o|%X\\n\", 2^63, 2^63, 1e19 }"],"section":"printf"}
+{"name":"s-extra-4","argv":["BEGIN { printf \"%s %s %s\\n\", \"a\", \"b\" }"],"section":"printf"}
+{"name":"s-extra-5","argv":["BEGIN { printf \"%d\", \"x\" \"y\"; printf \"\\n\" }"],"section":"printf"}
+{"name":"s-extra-6","argv":["BEGIN { for (i = 0; i < 40; i++) printf \"%d,\", i; print \"\" }"],"section":"printf"}
+{"name":"s-extra-7","argv":["BEGIN { for (i = 0; i < 40; i++) s = s sprintf(\"%c\", 65 + i % 26); print s, length(s) }"],"section":"printf"}
+{"name":"s-extra-8","argv":["BEGIN { printf \"%s\\n\", sprintf(\"%s\", sprintf(\"%05d\", 42)) }"],"section":"printf"}
+{"name":"s-extra-9","argv":["BEGIN { a[\"x\"] = 1.5; printf \"%s %d %.3f\\n\", a[\"x\"], a[\"x\"], a[\"x\"]; printf \"%s|%d\\n\", a[\"y\"], length(a) }"],"section":"printf"}
+{"name":"s-extra-10","argv":["BEGIN { printf \"%.*s|%.*s|%*.*f\\n\", 2, \"abcdef\", 0, \"abc\", 8, 2, 3.14159 }"],"section":"printf"}
+{"name":"s-extra-11","argv":["BEGIN { printf \"%-*s|%*s|\\n\", 6, \"ab\", -6, \"cd\" }"],"section":"printf"}
+{"name":"s-extra-12","argv":["BEGIN { printf(\"%s\", \"a\") ; printf(\"\\n\") }"],"section":"printf"}
+{"name":"s-extra-13","argv":["BEGIN { printf(\"%s-%s\\n\", (1, 2) in a, 5 > 3) }"],"section":"printf"}
+{"name":"s-extra-14","argv":["BEGIN { printf \"%d %d %d\\n\", 1 == 1, !1, \"a\" < \"b\" }"],"section":"printf"}
+{"name":"s-extra-15","argv":["BEGIN { x = \"%d|%s\\n\"; printf x, 1, 2; printf x x, 1, 2, 3, 4 }"],"section":"printf"}
+{"name":"s-extra-16","argv":["BEGIN { printf \"%.3d|%.0f|%.1f|%.2f\\n\", 1.5, 0.5, 0.25, 0.125 }"],"section":"printf"}
+{"name":"s-extra-17","argv":["BEGIN { printf \"%.0f %.0f %.0f %.0f\\n\", 0.5, 1.5, 2.5, 3.5 }"],"section":"printf"}
+{"name":"s-extra-18","argv":["BEGIN { printf \"%5.3s|%-5.3s|%.10s|\\n\", \"abcdef\", \"abcdef\", \"abc\" }"],"section":"printf"}
+{"name":"s-extra-19","argv":["BEGIN { printf \"%d items\\n\", split(\"a b c\", q); printf \"%s\\n\", q[2] }"],"section":"printf"}
+{"name":"s-extra-20","argv":["BEGIN { printf \"%s %s\\n\", $1, NF; $0 = \"p q\"; printf \"%s %s %d\\n\", $1, $2, NF }"],"section":"printf"}
+{"name":"s-extra-21","argv":["BEGIN { printf \"\\ta\\\\b\\\"c\\/d\\n\" }"],"section":"printf"}
+{"name":"s-extra-22","argv":["BEGIN { printf \"%s%s%s\", \"a\\n\", \"b\\n\", \"c\\n\" }"],"section":"printf"}
+{"name":"s-extra-23","argv":["BEGIN { print length(sprintf(\"%200s%-200s\", \"a\", \"b\")); printf \"%.120f\\n\", 1 / 3 }"],"section":"printf"}
+{"name":"s-extra-24","argv":["BEGIN { printf \"%i%%%c%s\", 5, \"xy\", \"\\n\" }"],"section":"printf"}
+{"name":"s-extra-25","argv":["BEGIN { printf \"%G %E %F\\n\", 1e-7, 12345.678, 12345.678; printf \"%#g %#G %#.3g\\n\", 100, 1e-7, 100 }"],"section":"printf"}

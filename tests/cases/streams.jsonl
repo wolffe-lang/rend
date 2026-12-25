@@ -1,0 +1,256 @@
+{"name":"o-fact-001","argv":["BEGIN { print \"x\" > \"o\"; print \"y\" > \"o\"; close(\"o\"); while ((getline l < \"o\") > 0) print l }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-002","argv":["BEGIN { print \"x\" >> \"nl\"; close(\"nl\"); while ((getline l < \"nl\") > 0) print l }"],"section":"streams","files":{"nl":{"text":"a b\nc"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-003","argv":["BEGIN { print \"x\" > \"o\"; print close(\"o\"), close(\"o\"), close(\"never\"), close(\"\") }"],"section":"streams","tree":true}
+{"name":"o-fact-004","argv":["BEGIN { print \"x\" > \"o\"; print \"y\" >> \"o\"; printf \"z\" > \"o\" }"],"section":"streams","tree":true}
+{"name":"o-fact-005","argv":["BEGIN { print \"x\" > \"no/such\"; print \"after\" }"],"section":"streams","tree":true}
+{"name":"o-fact-006","argv":["BEGIN { print \"x\" > \"dir\"; print \"after\" }"],"section":"streams","files":{"dir":{"kind":"dir"}},"tree":true}
+{"name":"o-fact-007","argv":["BEGIN { print \"x\" > \"\"; print \"after\" }"],"section":"streams","tree":true}
+{"name":"o-fact-008","argv":["BEGIN { print \"x\" >> \"\"; print \"after\" }"],"section":"streams","tree":true}
+{"name":"o-fact-009","argv":["BEGIN { print \"x\" | \"\"; print close(\"\"); print \"after\" }"],"section":"streams"}
+{"name":"o-fact-010","argv":["BEGIN { print getline < \"\"; print \"after\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-011","argv":["BEGIN { \"\" | getline x; print \"after\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-012","argv":["BEGIN { print (getline x < \"no/such\"), x \"|\"; print (getline < \"no/such\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-013","argv":["BEGIN { print (getline x < \"dir\"), x \"|\" }"],"section":"streams","files":{"dir":{"kind":"dir"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-014","argv":["BEGIN { print (getline x < \"empty\"), x \"|\"; print (getline x < \"empty\") }"],"section":"streams","files":{"empty":{"text":""}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-015","argv":["BEGIN { while ((getline < \"in\") > 0) print NR, FNR, NF, $2; print $0 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-016","argv":["BEGIN { while ((getline x < \"in\") > 0) print NR, FNR, NF, x; print $0 \"|\" x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-017","argv":["BEGIN { print getline < \"in\"; print getline x < \"in\"; print x, $0 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-018","argv":["BEGIN { print (getline x < \"nl\"), x; print (getline x < \"nl\"), x; print (getline x < \"nl\"), x }"],"section":"streams","files":{"nl":{"text":"a b\nc"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-019","argv":["{ print NR, $0; r = getline; print r, NR, FNR, NF, $0 } END { print NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-020","argv":["{ print NR, $0; r = getline x; print r, NR, FNR, $0, x } END { print NR, $0, x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-021","argv":["BEGIN { while ((getline) > 0) n++; print n, NR, $0; print getline, NR } { print \"no\" } END { print \"e\", NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-022","argv":["BEGIN { getline; print $0, NR } { print NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-023","argv":["BEGIN { getline x; print x, NR, $0 \"|\" } { print NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-024","argv":["END { print getline, $0; print (getline x), x \"|\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-025","argv":["{ getline; } NR == 2 { print \"two\", $0 } { print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-026","argv":["{ getline $2; print; print NF, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-027","argv":["{ getline $5; print; print NF, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-028","argv":["{ getline NF; print; print NF, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-029","argv":["{ getline a[NR]; print NR; for (k in a) print k, a[k] }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-030","argv":["BEGIN { \"echo hi; echo there\" | getline; print $0, NR, NF; \"echo hi; echo there\" | getline x; print x; print (\"echo hi; echo there\" | getline x), x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-032","argv":["BEGIN { \"echo 10\" | getline x; print (x < 9), (x == 10.0); getline y < \"in\"; $0 = y; print $2 + 1 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-033","argv":["BEGIN { \"exit 3\" | getline x; print close(\"exit 3\"); print close(\"exit 3\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-034","argv":["BEGIN { print \"x\" | \"cat; exit 4\"; print close(\"cat; exit 4\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-035","argv":["BEGIN { print \"x\" | \"cat\"; print \"y\" | \"cat\"; close(\"cat\"); print \"z\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-036","argv":["BEGIN { print \"x\" | \"cat 1>&2\"; print \"z\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-037","argv":["BEGIN { print \"b\" | \"sort\"; print \"a\" | \"sort\"; print \"before\" }"],"section":"streams"}
+{"name":"o-fact-038","argv":["BEGIN { print \"b\" | \"sort\"; print \"a\" | \"sort\"; close(\"sort\"); print \"after\" }"],"section":"streams"}
+{"name":"o-fact-039","argv":["BEGIN { print \"one\"; print \"two\" | \"cat\"; close(\"cat\"); print \"three\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-040","argv":["BEGIN { print \"one\"; system(\"echo two\"); print \"three\" }"],"section":"streams"}
+{"name":"o-fact-041","argv":["BEGIN { printf \"one \"; system(\"printf two\"); print \" three\" }"],"section":"streams"}
+{"name":"o-fact-042","argv":["BEGIN { print system(\"exit 3\"), system(\"exit 0\"), system(\"exit 300\"), system(\"true\") }"],"section":"streams"}
+{"name":"o-fact-045","argv":["BEGIN { print system(\"\"), system(\" \") }"],"section":"streams"}
+{"name":"o-fact-047","argv":["BEGIN { print system(\"cat; echo done\"); getline; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-048","argv":["BEGIN { getline; print; system(\"cat\"); print getline }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-049","argv":["{ print $0 | \"sort -r\" } END { print \"end\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-050","argv":["{ print $1 > \"f\" $2 } END { close(\"fa\"); getline x < \"fa\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-051","argv":["{ print > \"o\" } END { while ((getline l < \"o\") > 0) n++; print n }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-052","argv":["{ print > \"o\" } END { print fflush(\"o\"); while ((getline l < \"o\") > 0) n++; print n }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-053","argv":["BEGIN { print fflush(), fflush(\"nope\"), fflush(\"in\"); getline x < \"in\"; print fflush(\"in\") }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-054","argv":["BEGIN { print \"x\" | \"cat\"; print fflush(\"cat\"); print fflush(\"\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-055","argv":["BEGIN { print \"x\" > \"/dev/stdout\"; print \"y\" > \"/dev/stderr\"; print \"z\"; print close(\"/dev/stdout\"); print \"w\" > \"/dev/stdout\" }"],"section":"streams","tree":true}
+{"name":"o-fact-056","argv":["BEGIN { print \"x\" > \"/dev/fd/1\"; print \"y\" > \"/dev/fd/2\"; print \"a\" > \"/dev/fd/7\"; print \"after\" }"],"section":"streams","tree":true}
+{"name":"o-fact-057","argv":["BEGIN { getline x < \"/dev/stdin\"; print x, NR; getline; print $0, NR; getline x < \"-\"; print x, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-058","argv":["BEGIN { getline x < \"-\"; print x; getline y < \"/dev/stdin\"; print y }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-059","argv":["BEGIN { print \"x\" > \"-\"; close(\"-\"); getline x < \"-\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-060","argv":["BEGIN { print > \"o\" \"p\"; print \"a\" \"b\" > \"o\" \"p\"; print \"c\", \"d\" > \"o\" }"],"section":"streams","tree":true}
+{"name":"o-fact-061","argv":["BEGIN { print \"x\" > \"o\"; print (getline x < \"o\"), x \"|\"; print \"y\" > \"o\"; close(\"o\"); print (getline x < \"o\"), x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-062","argv":["BEGIN { getline x < \"in\"; print \"new\" > \"in\"; close(\"in\"); getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-063","argv":["BEGIN { getline x < \"in\"; print close(\"in\"); getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-065","argv":["BEGIN { RS = \"e\"; while ((getline x < \"in\") > 0) printf \"[%s]\", x; print \"\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-066","argv":["BEGIN { RS = \"\"; while ((getline x < \"in\") > 0) printf \"[%s]\", x; print \"\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-067","argv":["BEGIN { RS = \"[0-9]\\n\"; while ((getline < \"in\") > 0) printf \"[%s:%d]\", $0, NF; print \"\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-068","argv":["BEGIN { FS = \"e\"; getline < \"in\"; print NF, $2; getline < \"in\"; print NF }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-069","argv":["BEGIN { getline x < \"in\"; RS = \"t\"; getline x < \"in\"; print x; getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-070","argv":["BEGIN { cmd = \"cat in\"; while ((cmd | getline l) > 0) n++; print n, close(cmd), close(cmd) }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-071","argv":["BEGIN { while ((\"cat in\" | getline) > 0) s = s $1; print s, NR, $0 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-072","argv":["BEGIN { \"echo a b c\" | getline a[1]; print a[1], NF; \"echo a b c\" | getline $0; print NF; \"echo 1 2\" | getline $3; print $0, NF }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-073","argv":["BEGIN { \"echo q\" | getline NR; print NR; \"echo 7\" | getline NR; print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-074","argv":["BEGIN { i = 0; while ((getline a[++i] < \"in\") > 0) ; print i, length(a), a[3], a[4] \"|\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-075","argv":["BEGIN { x = \"keep\"; r = (getline x < \"no\"); print r, x; $0 = \"keep it\"; r = (getline < \"no\"); print r, $0, NF }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-076","argv":["BEGIN { x = 5; getline x < \"empty\"; print x; print (x == 5) }"],"section":"streams","files":{"empty":{"text":""}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-077","argv":["BEGIN { print length() | \"cat\"; print 1, 2 | \"cat\"; printf \"%s\\n\", \"p\" | \"cat\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-078","argv":["BEGIN { print \"a\" > \"o\"; print \"b\" | \"cat >> o\"; close(\"cat >> o\"); close(\"o\"); while ((getline l < \"o\") > 0) print l }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-079","argv":["BEGIN { for (i = 0; i < 3; i++) print i > \"o\" i; close(\"o1\"); getline x < \"o1\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-080","argv":["BEGIN { for (i = 0; i < 300; i++) { print i > (\"o\" i); close(\"o\" i) } getline x < \"o299\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-081","argv":["BEGIN { print \"x\" > \"o\"; exit 3 }"],"section":"streams","tree":true}
+{"name":"o-fact-082","argv":["BEGIN { print \"x\" | \"cat; exit 5\"; exit }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-083","argv":["BEGIN { print \"x\" | \"cat\"; exit 3 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-084","argv":["BEGIN { print \"x\"; system(\"exit 5\"); print \"y\" | \"cat 1>&2\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-085","argv":["BEGIN { print \"a\" | \"read x; echo got $x\"; print \"b\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-086","argv":["BEGIN { print toupper(\"a\") > \"/dev/stderr\"; print \"b\" > \"/dev/stderr\"; print \"c\" }"],"section":"streams","tree":true}
+{"name":"o-fact-087","argv":["BEGIN { \"pwd >/dev/null; echo ok\" | getline; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-088","argv":["BEGIN { getline line < \"in\" \".x\"; print line \"|\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-089","argv":["BEGIN { \"echo \" \"x\" | getline; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-090","argv":["BEGIN { print \"x\" \"y\" | \"cat\" \"; echo z\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-091","argv":["BEGIN { \"date\" | getline d; close(\"date\"); print length(d) > 5 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-092","argv":["BEGIN { print 1, 2 > \"o\"; close(\"o\"); getline x < \"o\"; print x; print(1, 2) > \"o\"; print (1)(2) > \"o\"; close(\"o\"); getline x < \"o\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-093","argv":["BEGIN { print -1 \" \" -1 | \"cat\"; print 1 > 2 ; print (1 > 2) }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-094","argv":["BEGIN { printf \"a\" > \"o\"; printf \"b\" >> \"o\"; close(\"o\"); printf \"c\" >> \"o\"; close(\"o\"); getline x < \"o\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-095","argv":["{ system(\"echo s\" NR); print \"p\" NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-096","argv":["{ \"echo c\" NR | getline x; print x, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-097","argv":["{ \"cat in\" | getline x; print x, $0 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-098","argv":["{ print | \"cat -n\" } NR == 2 { close(\"cat -n\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-099","argv":["{ if ((getline tmp) > 0) { print tmp; print $0 } else print $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-100","argv":["{ nextfile } END { print getline, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-101","argv":["{ exit } END { print getline, $0, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-102","argv":["BEGIN { print \"x\" > 5; close(5); getline y < 5; print y }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-103","argv":["BEGIN { print \"to in\" > \"in\"; getline x < \"in\"; print x \"|\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-104","argv":["BEGIN { print \"x\" | \"cat\"; \"cat\" | getline y; print y \"|\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-105","argv":["BEGIN { getline < \"in\"; $2 = \"z\"; print; print getline < \"in\"; print }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-106","argv":["BEGIN { while ((\"echo a; echo b\" | getline x) > 0) print x; close(\"echo a; echo b\"); \"echo a; echo b\" | getline x; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-107","argv":["BEGIN { print \"a\\0b\" > \"o\"; close(\"o\"); getline x < \"o\"; print length(x) }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-108","argv":["BEGIN { ORS = \"-\"; OFS = \"+\"; print 1, 2 > \"o\"; print 3 > \"o\"; close(\"o\"); getline x < \"o\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-109","argv":["BEGIN { \"echo x\" | getline y z; print y }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-110","argv":["BEGIN { print getline + 1; print $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-111","argv":["BEGIN { print getline x + 1; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-112","argv":["BEGIN { print getline < \"in\" + 1 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-fact-118","argv":["BEGIN { fflush() ; print 3 }"],"section":"streams"}
+{"name":"o-fact-119","argv":["BEGIN { printf \"%s\\n\", \"x\" > \"o\" ; printf \"%s %d\\n\", \"y\", 5 >> \"o\"; close(\"o\"); while ((getline l < \"o\") > 0) print l }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-fact-120","argv":["BEGIN { printf > \"o\" }"],"section":"streams","tree":true}
+{"name":"o-more-001","argv":["BEGIN { printf \"%*k %d|\\n\", 5, 6 }"],"section":"streams"}
+{"name":"o-more-002","argv":["BEGIN { printf \"%5-d|%5+d|%5 d|%5#x|\\n\", 1, 2, 3, 4 }"],"section":"streams"}
+{"name":"o-more-003","argv":["BEGIN { printf \"%.3-d|%.3+d|\\n\", 1, 2 }"],"section":"streams"}
+{"name":"o-more-004","argv":["BEGIN { printf \"%5*d|\\n\", 6, 7 }"],"section":"streams"}
+{"name":"o-more-005","argv":["BEGIN { printf \"%**d|\\n\", 6, 7 }"],"section":"streams"}
+{"name":"o-more-006","argv":["BEGIN { printf \"%..3d|\\n\", 6, 7 }"],"section":"streams"}
+{"name":"o-more-007","argv":["BEGIN { printf \"%.3.4f|\\n\", 6, 7 }"],"section":"streams"}
+{"name":"o-more-008","argv":["BEGIN { printf \"%.-3d|\\n\", 6, 7 }"],"section":"streams"}
+{"name":"o-more-009","argv":["BEGIN { printf \"%0 5d|% 05d|%0-5d|%+05d|%+-5d|\\n\", 6, 7, 8, 9, 10 }"],"section":"streams"}
+{"name":"o-more-010","argv":["BEGIN { printf \"%*%|%d\\n\", 5, 6 }"],"section":"streams"}
+{"name":"o-more-011","argv":["BEGIN { printf \"%5l|%d\\n\", 5, 6 }"],"section":"streams"}
+{"name":"o-more-012","argv":["BEGIN { printf \"%l5d|%d\\n\", 5, 6 }"],"section":"streams"}
+{"name":"o-more-013","argv":["BEGIN { printf \"%hld|%d\\n\", 5, 6 }"],"section":"streams"}
+{"name":"o-more-014","argv":["BEGIN { printf \"%-l5d|%lu|%lx|%lo|%li|%le|%lg|%hf\\n\", 5, 6, 7, 8, 9, 10, 11, 12 }"],"section":"streams"}
+{"name":"o-more-015","argv":["BEGIN { printf \"%#.3o|%#5o|%#05o|%#08x|%#-8x|%#8x|%#.4x|%#10.4X|\\n\", 8, 8, 8, 255, 255, 255, 255, 255 }"],"section":"streams"}
+{"name":"o-more-016","argv":["BEGIN { printf \"%20x|%-20x|%020x|%.3x|%20u|%.2o\\n\", 1e30, 1e30, 1e30, 1e30, 1e30, 1e30 }"],"section":"streams"}
+{"name":"o-more-017","argv":["BEGIN { printf \"%x|%u|%o|%X\\n\", -1e30, -1e30, -1e30, -1e30 }"],"section":"streams"}
+{"name":"o-more-018","argv":["BEGIN { printf \"%30d|%-30d|%030d|%+d|%.25d|% d\\n\", 1e19, 1e19, 1e19, 1e19, 1e19, 1e19 }"],"section":"streams"}
+{"name":"o-more-019","argv":["BEGIN { printf \"%d|%d\\n\", -1e19, -1e30 }"],"section":"streams"}
+{"name":"o-more-020","argv":["BEGIN { printf \"%x|%x|%o\\n\", -255, -2^31, -8 }"],"section":"streams"}
+{"name":"o-more-021","argv":["BEGIN { printf \"%5.1d|%5.0x|%.0u|%.0o|%#.0o|%#.0x\\n\", 0, 0, 0, 0, 0, 0 }"],"section":"streams"}
+{"name":"o-more-022","argv":["BEGIN { printf \"%5.3d|%-5.3d|%05.3d|%+5.3d|% 5.3d\\n\", -4, -4, -4, 4, 4 }"],"section":"streams"}
+{"name":"o-more-023","argv":["BEGIN { printf \"%+e|% e|%#e|%020.3e|%-20.3e|%20.3E|\\n\", 1.5, 1.5, 1.5, 1.5, 1.5, 1.5 }"],"section":"streams"}
+{"name":"o-more-024","argv":["BEGIN { printf \"%+020f|% 020f|%-020f|%+g|% G|\\n\", 1.5, 1.5, 1.5, 1.5, 1.5 }"],"section":"streams"}
+{"name":"o-more-025","argv":["BEGIN { printf \"%5s|%.3s|%-7.3s|\\n\", 12345678, 1.23456, 1.23456 }"],"section":"streams"}
+{"name":"o-more-026","argv":["BEGIN { printf \"%c|%c|%c\\n\", 65 \"\", 65 + 0, \"65\" + 0 }"],"section":"streams"}
+{"name":"o-more-027","argv":["{ printf \"%c%c|%d%s\\n\", $1, $2, $1, $1 + 0.5 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-028","argv":["BEGIN { printf \"%s\\n\", 0.1 + 0.2 \"x\"; printf \"%d%%|%s\\n\", 50, \"%d\" }"],"section":"streams"}
+{"name":"o-more-029","argv":["BEGIN { printf \"a%db%sc\", 1, \"x\"; print \"\" }"],"section":"streams"}
+{"name":"o-more-030","argv":["BEGIN { printf \"%s\" \"\\n\", 5; printf \"%d\" 3 \"\\n\", 4 }"],"section":"streams"}
+{"name":"o-more-031","argv":["BEGIN { printf 5; printf 1.5 \"\\n\"; printf 1 2 \"\\n\" }"],"section":"streams"}
+{"name":"o-more-032","argv":["BEGIN { printf \"%5c|%-3c|%c|\\n\", 65, 66, 67.9 }"],"section":"streams"}
+{"name":"o-more-033","argv":["BEGIN { printf \"%c\", 128; printf \"%c\", 255; printf \"%c\", 256; print \"\" }"],"section":"streams"}
+{"name":"o-more-034","argv":["BEGIN { printf \"%s %s\\n\", 1e400, -1e400; printf \"%d\\n\", \"inf\"; printf \"%d %f\\n\", \"+inf\", \"+inf\" }"],"section":"streams"}
+{"name":"o-more-036","argv":["BEGIN { OFMT = \"%d\"; printf \"%s\\n\", 1.5; print 1.5 \"\", 2.5 }"],"section":"streams"}
+{"name":"o-more-037","argv":["BEGIN { OFMT = \"%s\"; CONVFMT = \"%.2f\"; print 1.239, 1.239 \"\" }"],"section":"streams"}
+{"name":"o-more-038","argv":["BEGIN { OFMT = \"%c\"; print 65.5; OFMT = \"%x\"; print 255.5, 16; OFMT = \"%5d|\"; print 2.5, -2.5; OFMT = \"%o\"; print 8.5 }"],"section":"streams"}
+{"name":"o-more-039","argv":["BEGIN { OFMT = \"x%dy%%\"; print 1.5; OFMT = \"%5s|\"; print 1.5; OFMT = \"%.3s|\"; print 1.23456 }"],"section":"streams"}
+{"name":"o-more-040","argv":["BEGIN { OFMT = \"%z\"; print 1.5; OFMT = \"%\"; print 1.5; OFMT = \"%5\"; print 1.5; OFMT = \"\"; print 1.5 \"|\", 1.5 }"],"section":"streams"}
+{"name":"o-more-041","argv":["BEGIN { OFMT = \"%*d\"; print 1.5 }"],"section":"streams"}
+{"name":"o-more-042","argv":["BEGIN { CONVFMT = \"%d\"; x = 1.9; a[x] = 1; print (1 in a), x \"\" == 1, x == 1.9; print index(12.7, 2) }"],"section":"streams"}
+{"name":"o-more-043","argv":["BEGIN { CONVFMT = \"%d\"; $1 = 1.9; $2 = 3; print; print $0 \"\" }"],"section":"streams"}
+{"name":"o-more-044","argv":["BEGIN { CONVFMT = \"%c\"; print 65.5 \"\" ; CONVFMT = \"%i\"; print -1.5 \"\" }"],"section":"streams"}
+{"name":"o-more-045","argv":["BEGIN { print \"x\" > \"o\"; system(\"cat o\"); print \"y\" > \"o\"; system(\"\"); getline x < \"o\"; print x; getline x < \"o\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-046","argv":["BEGIN { print \"x\" > \"o\"; \"cat o\" | getline x; print x \"|\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-047","argv":["BEGIN { print \"x\" > \"o\"; print \"q\" | \"cat o -\"; close(\"cat o -\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-048","argv":["BEGIN { print \"x\" > \"o\"; close(\"nothing\"); getline x < \"o\"; print x \"|\"; fflush(); getline x < \"o\"; print x \"|\"; close(\"o\"); getline y < \"o\"; print y }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-049","argv":["BEGIN { print \"x\" > \"o\"; fflush(\"o\"); getline x < \"o\"; print x \"|\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-050","argv":["BEGIN { print \"x\" > \"o\"; fflush(\"\"); getline x < \"o\"; print x \"|\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-051","argv":["BEGIN { print \"b\" | \"sort; echo 1\"; print \"a\" | \"sort; echo 2\"; print \"c\" | \"sort; echo 3\"; print \"end\" }"],"section":"streams"}
+{"name":"o-more-052","argv":["BEGIN { print \"x\"; print \"b\" | \"cat 1>&2; echo done\"; print \"y\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-053","argv":["BEGIN { print \"x\"; \"echo z 1>&2; echo w\" | getline q; print q }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-054","argv":["BEGIN { print \"one\", system(\"echo two\"), \"three\" }"],"section":"streams"}
+{"name":"o-more-055","argv":["BEGIN { print \"one\", (\"echo two 1>&2; echo three\" | getline x), x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-056","argv":["BEGIN { print \"a\"; print \"b\" | \"cat\"; print \"c\"; print \"d\" | \"cat\"; print \"e\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-057","argv":["BEGIN { print \"a\"; printf \"b\" | \"cat\"; fflush(); close(\"cat\"); print \"c\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-058","argv":["BEGIN { print \"a\"; fflush(\"/dev/stdout\"); print \"b\" > \"/dev/stdout\"; close(\"/dev/stdout\"); print \"c\" }"],"section":"streams","tree":true}
+{"name":"o-more-059","argv":["BEGIN { print \"x\" > \"/dev/stdout\"; print \"y\"; printf \"z\\n\" > \"/dev/stdout\"; print \"w\" | \"cat\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-060","argv":["BEGIN { print \"e\" > \"/dev/stderr\"; print close(\"/dev/stderr\"); print \"f\" > \"/dev/stderr\" }"],"section":"streams","tree":true}
+{"name":"o-more-061","argv":["BEGIN { print close(\"/dev/stdin\"); getline x < \"/dev/stdin\"; print close(\"/dev/stdin\"), x; getline; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-062","argv":["BEGIN { getline; print; print close(\"-\"); getline; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-063","argv":["{ print; getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-064","argv":["{ while ((\"echo \" $2 | getline x) > 0) print x; close(\"echo \" $2) }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-068","argv":["BEGIN { print system(\"exit 3\") + 1; x = system(\"exit 256\"); print x }"],"section":"streams"}
+{"name":"o-more-069","argv":["BEGIN { print system(\"echo out; echo err 1>&2; exit 9\") }"],"section":"streams"}
+{"name":"o-more-070","argv":["BEGIN { print system(\"cat >/dev/null; exit 1\"); print system(\"read a; echo $a; exit 2\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-072","argv":["BEGIN { r = system(\"echo x > o\"); getline y < \"o\"; print r, y; print \"z\" >> \"o\"; close(\"o\"); system(\"cat o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-073","argv":["BEGIN { print > \"o\"; print \"q\" > \"o\"; close(\"o\"); system(\"cat o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-074","argv":["BEGIN { $0 = \"a b\"; print > $1; print $2 > $1 $2; close(\"a\"); getline x < \"a\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-075","argv":["BEGIN { x = \"o\"; print 1 > x; print 2 > x \".x\"; print 3 > (x \".y\") }"],"section":"streams","tree":true}
+{"name":"o-more-076","argv":["BEGIN { print \"a\" > \"o\"; print \"b\" > \"./o\"; close(\"o\"); close(\"./o\"); while ((getline x < \"o\") > 0) print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-077","argv":["BEGIN { getline x < \"in\"; getline y < \"./in\"; print x, y; print close(\"in\"), close(\"./in\") }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-078","argv":["BEGIN { print \"x\" > \"nl\"; close(\"nl\"); print \"y\" > \"nl\"; close(\"nl\"); print \"z\" >> \"nl\"; close(\"nl\"); while ((getline x < \"nl\") > 0) print x }"],"section":"streams","files":{"nl":{"text":"a b\nc"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-079","argv":["BEGIN { \"cat in; exit 6\" | getline x; while ((\"cat in; exit 6\" | getline x) > 0); print x, close(\"cat in; exit 6\") }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-080","argv":["BEGIN { \"echo 1; exit 6\" | getline x; print (\"echo 1; exit 6\" | getline x), (\"echo 1; exit 6\" | getline x), close(\"echo 1; exit 6\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-081","argv":["BEGIN { \"exit 2\" | getline; print NR, $0 \"|\", close(\"exit 2\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-082","argv":["BEGIN { \"printf 'a b\\nc'\" | getline; print NF; \"printf 'a b\\nc'\" | getline; print $0, NF; print (\"printf 'a b\\nc'\" | getline), $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-083","argv":["BEGIN { RS = \"\"; \"printf 'a b\\nc\\n\\n\\nd'\" | getline; print NF, $3; \"printf 'a b\\nc\\n\\n\\nd'\" | getline; print $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-084","argv":["BEGIN { RS = \"x+\"; \"printf 'axxbxc'\" | getline; print; \"printf 'axxbxc'\" | getline v; print v; \"printf 'axxbxc'\" | getline v; print v }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-085","argv":["BEGIN { FS = \":\"; \"echo a:b:c\" | getline; FS = \" \"; print $2; \"echo a:b c\" | getline; print $2 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-086","argv":["{ getline x < \"in\"; $3 = x; print; print NR } END { getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-087","argv":["{ r = (getline line); print r, line, $0, NF, NR; if (r > 0) $2 = \"z\"; print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-088","argv":["{ $2 = \"q\"; getline x; print; $4 = \"e\"; print; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-089","argv":["{ n = NF; getline x; print n, NF, $1, $2; print $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-090","argv":["NR == 1 { getline; getline; print } END { print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-091","argv":["BEGIN { while ((getline x) > 0) s = s x \",\"; print s, NR } END { print $0 \"|\", NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-092","argv":["BEGIN { getline; getline x; print $0, x, NR } END { print $0, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-093","argv":["BEGIN { RS = \"\" ; getline x; print x, NR; print getline }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-094","argv":["BEGIN { RS = \"[ab]\" } { getline x; print NR, $0, x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-095","argv":["BEGIN { FS = \"\" ; getline; print $2, NF } NR == 2 { print $3 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-096","argv":["{ getline } { print }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-097","argv":["{ getline x } END { print x, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-098","argv":["END { while ((getline x < \"in\") > 0) print x; print NR }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-099","argv":["{ print getline x, x; NR = 10 } END { print NR, FNR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-100","argv":["{ print $1 | \"sort\"; print $2 > \"o\" } END { close(\"sort\"); close(\"o\"); while ((getline x < \"o\") > 0) print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-102","argv":["{ print $2, $1 > \"/dev/stderr\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-103","argv":["{ printf \"%s \", $2 } END { print \"\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-104","argv":["{ printf \"%-5s|%5.2f|%03d\\n\", $2, $1 / 3, $1 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-105","argv":["{ s = sprintf(\"%s%03d\", s, $1) } END { print s }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-106","argv":["{ cmd = \"echo \" $1; cmd | getline r; close(cmd); print r * 2 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-107","argv":["BEGIN { print length(sprintf(\"%c%c\", 0, 0)); printf \"%s\", \"no newline\" }"],"section":"streams"}
+{"name":"o-more-108","argv":["BEGIN { print system(\"echo $PPID > /dev/null\") ; print system(\"test -t 0\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-more-109","argv":["BEGIN { print 1 > \"/dev/null\"; print close(\"/dev/null\"); print (getline x < \"/dev/null\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-110","argv":["BEGIN { print \"a\" \"b\" > \"/dev/stdout\" ; print(\"p\", \"q\") | \"cat\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-more-111","argv":["BEGIN { print sprintf(\"%d\", 3) sprintf(\"%s\", 4) + 1 }"],"section":"streams"}
+{"name":"o-more-112","argv":["BEGIN { print substr(sprintf(\"%05.1f\", 3.14159), 2), toupper(sprintf(\"%x\", 255)) }"],"section":"streams"}
+{"name":"o-more-113","argv":["BEGIN { fflush(\"/dev/stdout\"); print fflush(\"/dev/stderr\"); print fflush(\"-\") }"],"section":"streams"}
+{"name":"o-more-114","argv":["BEGIN { print getline x < \"in\" \"x\"; print (getline x < \"in\") (getline x < \"in\"), x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-1","argv":["BEGIN { print \"x\" > \"/no/such/dir/f\" }"],"section":"streams","tree":true}
+{"name":"o-extra-2","argv":["BEGIN { print \"x\" >> \"no/such\" }"],"section":"streams","tree":true}
+{"name":"o-extra-3","argv":["BEGIN { print \"x\" > \"in/f\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"tree":true}
+{"name":"o-extra-4","argv":["BEGIN { getline x < \"in/f\"; print x \"|\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-5","argv":["BEGIN { print \"a\" > \"o\"; print \"b\" > \"o\"; print \"c\" >> \"o\"; close(\"o\"); print \"d\" >> \"o\" }"],"section":"streams","tree":true}
+{"name":"o-extra-6","argv":["BEGIN { print \"a\" \"b\", \"c\" > \"o\"; OFS = \"-\"; print \"a\", \"b\" > \"o\"; ORS = \"!\"; print \"z\" > \"o\" }"],"section":"streams","tree":true}
+{"name":"o-extra-7","argv":["BEGIN { printf \"%d,\", 1 > \"o\"; printf \"%d,\", 2 > \"o\"; close(\"o\"); getline x < \"o\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-extra-8","argv":["BEGIN { for (i = 0; i < 2000; i++) print i, \"some text to fill a line with\" > \"o\"; close(\"o\"); while ((getline x < \"o\") > 0) n++; print n, x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-extra-9","argv":["BEGIN { for (i = 0; i < 5000; i++) print i \"x\" | \"sort -n | tail -n 1\" }"],"section":"streams"}
+{"name":"o-extra-10","argv":["BEGIN { while ((getline x < \"in\") > 0) a[++n] = x; close(\"in\"); while (n) print a[n--] }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-11","argv":["BEGIN { c = \"sort\"; print \"b\" | c; print \"a\" | c; close(c); print \"d\" | c; print \"c\" | c }"],"section":"streams"}
+{"name":"o-extra-12","argv":["BEGIN { print \"x\" > \"o1\"; print \"y\" > \"o2\"; print close(\"o2\") close(\"o1\") close(\"o1\") }"],"section":"streams","tree":true}
+{"name":"o-extra-13","argv":["BEGIN { print substr(\"abc\", 2) > \"o\"; print toupper(\"q\"), length(\"abc\") > \"o\" }"],"section":"streams","tree":true}
+{"name":"o-extra-14","argv":["BEGIN { \"echo 1 2 3\" | getline; print $2; $2 = 9; print; print NF }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-15","argv":["BEGIN { \"echo 5\" | getline a[\"n\"]; print a[\"n\"] * 2, a[\"n\"] < 10 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-16","argv":["BEGIN { x = \"in\"; getline y < x; print y; getline y < x \"\"; print y }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-17","argv":["BEGIN { print length(getline < \"in\"), $1 }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-18","argv":["BEGIN { if ((getline < \"in\") > 0) print \"got\", $1; if ((getline < \"gone\") < 0) print \"none\" }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-19","argv":["BEGIN { while ((getline x < \"in\") > 0) if (x ~ /two/) break; print x; getline x < \"in\"; print x }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-20","argv":["BEGIN { print system(\"exit 1\") system(\"exit 2\") }"],"section":"streams"}
+{"name":"o-extra-21","argv":["BEGIN { if (system(\"true\")) print \"no\"; else print \"yes\"; if (!system(\"exit 1\")) print \"no\"; else print \"yes\" }"],"section":"streams"}
+{"name":"o-extra-22","argv":["BEGIN { print \"a\"; system(\"echo b 1>&2\"); print \"c\"; system(\"echo d\") }"],"section":"streams"}
+{"name":"o-extra-23","argv":["BEGIN { system(\"echo made > new\"); while ((getline x < \"new\") > 0) print x; system(\"rm new\"); print (getline x < \"new\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-24","argv":["BEGIN { print \"one\\ntwo\" > \"o\"; close(\"o\"); getline x < \"o\"; getline y < \"o\"; print y, x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-extra-25","argv":["BEGIN { print \"k\" > \"o\"; print \"x\" | \"cat - o\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-extra-26","argv":["BEGIN { getline; print \"got \" $0; getline x; print x; print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-extra-27","argv":["BEGIN { printf \"\" > \"o\"; close(\"o\"); print (getline x < \"o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-extra-28","argv":["BEGIN { print > \"o\"; close(\"o\"); getline x < \"o\"; print \"[\" x \"]\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-rule-1","argv":["{ print > (\"f\" NR % 2) } END { close(\"f0\"); while ((getline x < \"f0\") > 0) print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-rule-2","argv":["{ print $2 | \"sort -r\"; n++ } END { close(\"sort -r\"); print n }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-3","argv":["{ $2 = \"x\"; print | \"cat\"; next } END { print \"no order here\" > \"/dev/stderr\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-rule-4","argv":["{ if (NR == 2) while ((getline x < \"in\") > 0) print x; print }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-5","argv":["{ sum += $1; print sum > \"o\" } END { close(\"o\"); while ((getline x < \"o\") > 0) y = y x \" \"; print y }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-rule-6","argv":["NR == 1 { while ((getline line < \"in\") > 0) { split(line, p); m[p[2]] = p[1] } } { print $1, m[$1] }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-7","argv":["{ getline nxt; print $0 \"+\" nxt }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-8","argv":["BEGIN { while ((getline line) > 0) n++; print n } END { print NR, $0 }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-9","argv":["{ \"echo \" $1 \" | cat\" | getline v; w = w v } END { print w }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-rule-10","argv":["{ print; if (NR == 2) exit 4 } END { print \"x\" > \"o\"; close(\"o\"); getline < \"o\"; print $0, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
