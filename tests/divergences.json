@@ -175,6 +175,54 @@
   ],
   "rule": "shortest-match"
  },
+ "q-rule-6": {
+  "case_sha256": "c94898e914403de5fccbc594eba49ad6776f4a95c78a4050b77cdc03f485c476",
+  "gnu": [
+   "3120330a332030200a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120330a3120322061610a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-7": {
+  "case_sha256": "5f9728ffcd1f8e38f072f8a3e6b552f9b50a4afdaefc6586ee5907a965e7bd12",
+  "gnu": [
+   "3120350a34203120610a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120350a3320322061610a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-8": {
+  "case_sha256": "192d8c796b86326c659e0ac22c0c933ee64fe9e78255a0ec200fe18e6720ceef",
+  "gnu": [
+   "3120350a31203420616261610a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120370a31203420616261610a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
  "v-infinite-1": {
   "case_sha256": "c805a3141f12e4cf05601f1f5a080e625c65d92117d51b4c106122c7495d4845",
   "gnu": [

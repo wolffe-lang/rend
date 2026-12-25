@@ -58,3 +58,6 @@
 {"name":"q-rule-3","argv":["BEGIN { print match(\"a\", /(.??)?(.??)*?/), RLENGTH }"],"section":"shortest"}
 {"name":"q-rule-4","argv":["BEGIN { print match(\"aaba\", /(a*?){2}(a|b){2}?/), RLENGTH }"],"section":"shortest"}
 {"name":"q-rule-5","argv":["BEGIN { print match(\"baaaa\", /(a(.{0,2}){1,2}?)+/), RLENGTH }"],"section":"shortest"}
+{"name":"q-rule-6","argv":["BEGIN { print match(\"aabaa\", /(.*?){2}?b/, m), RLENGTH; print m[1, \"start\"], m[1, \"length\"], m[1] }"],"section":"shortest"}
+{"name":"q-rule-7","argv":["BEGIN { print match(\"aaaab\", /((aa)??|.)*?b/, m), RLENGTH; print m[1, \"start\"], m[1, \"length\"], m[1] }"],"section":"shortest"}
+{"name":"q-rule-8","argv":["BEGIN { print match(\"abaabaa\", /(((ab|aa)+)*?)(b*)(bb|b)(a*)/, m), RLENGTH; print m[1, \"start\"], m[1, \"length\"], m[1] }"],"section":"shortest"}

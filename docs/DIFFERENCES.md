@@ -114,6 +114,19 @@ some and stops short of it in others. No second rule was found that explains the
 rend does not copy five answers that a sixth pattern might not follow. All five are in
 `tests/divergences.json`.
 
+The same goes for what the groups of such a match hold, for `match` with an array and for
+`gensub`. The rule for groups, in CONTRACT.md too, gives all that gawk gives for 18,000
+patterns without such repeats. Of 26,000 patterns with them 34 differ, the five above among
+them. In most of the others the match is the same and one group is not; in two the match
+itself ends elsewhere. rend keeps to the rule for all of them. Three are in
+`tests/divergences.json` as well:
+
+| pattern | text | gawk | rend |
+| --- | --- | --- | --- |
+| `(.*?){2}?b` | `aabaa` | group 1 is empty, after `aa` | group 1 is `aa` |
+| `((aa)??\|.)*?b` | `aaaab` | group 1 is the last `a` | group 1 is the last `aa` |
+| `(((ab\|aa)+)*?)(b*)(bb\|b)(a*)` | `abaabaa` | the match is `abaab` | the match is `abaabaa` |
+
 ## `refused-options`
 
 gawk's options for debugging, profiling, loading extensions and arbitrary

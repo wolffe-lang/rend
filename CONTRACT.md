@@ -55,7 +55,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$`; a separator of fields that can match nothing at the start | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
-| `shortest-match` | which text a pattern takes when repeats like `a*?` stand beside or in others: `(a((a?)+){1,2}?)*`, `(a{2}?)+a{0,2}?a`, `(.??)?(.??)*?`, `(a*?){2}(a\|b){2}?`, `(a(.{0,2}){1,2}?)+` | gawk leaves the rule it follows for all others; rend keeps to it, see M10 |
+| `shortest-match` | which text a pattern takes when repeats like `a*?` stand beside or in others: `(a((a?)+){1,2}?)*`, `(a{2}?)+a{0,2}?a`, `(.??)?(.??)*?`, `(a*?){2}(a\|b){2}?`, `(a(.{0,2}){1,2}?)+` ; and what the groups of a match hold when it has such repeats, for 34 patterns of 26,000 | gawk leaves the rule it follows for all others; rend keeps to it, see M10 |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
 
@@ -374,8 +374,8 @@ found by asking it 18,000 patterns without short repeats, all of which follow it
   and is unset when that turn did not come by it.
 - Of alternatives for the same text it is the first.
 - In a repeat that is to be short there are as few turns as will do, each as short as can
-  be, the first one first. Here the rule gives gawk's groups for all but 34 of 26,000
-  patterns.
+  be, the first one first. Here the rule gives gawk's match and groups for all but 34 of 26,000
+  patterns, which are the reviewed difference `shortest-match`; eight of them are rows.
 
 `src/short/short.lu` takes the pattern apart from the outside in, for the match is known by
 then from its start to its end. `gensub` with a number counts an empty match right behind
