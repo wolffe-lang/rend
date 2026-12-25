@@ -78,9 +78,9 @@ The case in `tests/divergences.json` is the first kind.
 `sin`, `cos`, `exp` and `atan2` can differ from gawk's in the last of 17 digits.
 gawk takes them from the C library of the machine it runs on, so its own last digit
 changes from one system to another. rend works them out itself and gives the double
-nearest to the true value. Of 2,400 values compared on macOS, 39 differed, and rend's
-was the nearer one each time. No case pins that digit, since the reference
-itself is not steady there; the cases print fifteen.
+nearest to the true value, the same on every system. Of 2,400 values compared on
+macOS, 39 differed, and rend's was the nearer one each time. No case pins that digit,
+since the reference itself is not steady there; the cases print fifteen.
 
 ## `own-text`
 

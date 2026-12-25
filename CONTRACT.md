@@ -54,7 +54,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read yet |
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
-| `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double |
+| `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
@@ -172,6 +172,12 @@ and without a value and inside `END`; `length`, `substr` with fractional and
 out-of-range arguments, `index`, `match` with `RSTART` and `RLENGTH`, `sub` and
 `gsub` with `&`, backslashes and empty matches, `tolower`, `toupper`, and the
 arithmetic functions. `split` comes with arrays, M6, and `sprintf` with `printf`, M7.
+
+It is decided that `sin`, `cos`, `exp` and `atan2` give the double nearest to the
+true value on every system, the named difference `last-digit`. A case that prints one
+of the four prints at most fifteen digits, and `src/num_test.lu` holds rend's own
+seventeen. A known gap: `sin` and `cos` of a number of 1e27 or more are refused with a
+message.
 
 `rand()`: gawk's sequence cannot be derived from its documentation, so the
 sequence is a named difference. What is checked is what POSIX promises: a value
