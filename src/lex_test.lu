@@ -1,0 +1,90 @@
+//! member: false
+
+use lex
+
+fn same(a: List[byte], text: str) -> bool {
+    lex.spells(a, 0, a.len, text)
+}
+
+// The kinds of a text's tokens, as the parser would ask for them outside any
+// place where an operand belongs; -fault at the end when the lexer stops.
+fn kinds_are(text: str, want: List[int]) -> bool {
+    var s = lex.scan_new()
+    var p = lex.pools_new()
+    var i = 0
+    while true {
+        lex.next(mut s, text.bytes(), mut p) else |_| {
+            return i == want.len - 1 && want[i] == -s.fault
+        }
+        if s.kind == lex.END_OF_TEXT { return i == want.len }
+        if i >= want.len || s.kind != want[i] { return false }
+        i += 1
+    }
+    false
+}
+
+// The string a constant stands for, or a note that the text is no constant.
+fn constant(text: str) -> List[byte] {
+    var s = lex.scan_new()
+    var p = lex.pools_new()
+    lex.next(mut s, text.bytes(), mut p) else |_| { return "REFUSED".bytes() }
+    if s.kind != lex.STRING || s.at != text.len { return "NOT ONE CONSTANT".bytes() }
+    copy p.strings[s.value]
+}
+
+// The regular expression at the start of a text, or a note that there is none.
+fn pattern(text: str) -> List[byte] {
+    var s = lex.scan_new()
+    var p = lex.pools_new()
+    lex.next(mut s, text.bytes(), mut p) else |_| { return "REFUSED".bytes() }
+    lex.regex(mut s, text.bytes(), mut p) else |_| { return "REFUSED".bytes() }
+    copy p.raws[s.value]
+}
+
+// The first number of a text, as it is spelled.
+fn number(text: str) -> List[byte] {
+    var s = lex.scan_new()
+    var p = lex.pools_new()
+    lex.next(mut s, text.bytes(), mut p) else |_| { return "REFUSED".bytes() }
+    if s.kind != lex.NUMBER { return "NO NUMBER".bytes() }
+    copy p.raws[s.value]
+}
+
+fn main() {
+    assert(kinds_are("BEGIN {{ f(x) }}", [40, 3, 27, 6, 26, 7, 4]))
+    // Only a name joined to its `(` is a call.
+    assert(kinds_are("f (x)", [lex.NAME, lex.LEFT, lex.NAME, lex.RIGHT]))
+    assert(kinds_are("a+++b", [lex.NAME, lex.STEP, lex.ARITHMETIC, lex.NAME]))
+    assert(kinds_are("**= ** *= * >> >= > !~ !=", [14, 12, 14, 12, 22, 15, 15, 16, 15]))
+    assert(kinds_are("func function", [lex.FUNCTION, lex.FUNCTION]))
+    // A comment runs to its newline, which still ends the statement.
+    assert(kinds_are("# x {{\n;", [lex.NEWLINE, lex.SEMICOLON]))
+    assert(kinds_are("a \\\n b", [lex.NAME, lex.NAME]))
+    assert(kinds_are("a \\ b", [lex.NAME, -lex.SYNTAX]))
+    assert(kinds_are("a |& b", [lex.NAME, -lex.LATER]))
+    assert(kinds_are("switch", [-lex.LATER]))
+    assert(kinds_are("a & b", [lex.NAME, -lex.SYNTAX]))
+
+    assert(constant("\"\"").len == 0)
+    assert(same(constant("\"a\\tb\\n\\\"\\\\\\/\""), "a\tb\n\"\\/"))
+    // Octal escapes take one to three digits; a fourth is text.
+    assert(same(constant("\"\\1011\\60x\""), "A10x"))
+    assert(same(constant("\"a\\\nb\""), "ab"))
+    assert(same(constant("\"a\nb\""), "REFUSED"))
+    assert(same(constant("\"open"), "REFUSED"))
+
+    assert(same(pattern("/a[/]b/"), "a[/]b"))
+    assert(same(pattern("/[]/]/ x"), "[]/]"))
+    assert(same(pattern("/[^]/]/"), "[^]/]"))
+    assert(same(pattern("/[[:alpha:]/]/"), "[[:alpha:]/]"))
+    assert(same(pattern("/=\\//"), "=\\/"))
+    assert(same(pattern("/[/"), "REFUSED"))
+    assert(same(pattern("/a\nb/"), "REFUSED"))
+
+    assert(same(number("1e5x"), "1e5"))
+    assert(same(number("1e+y"), "1"))
+    assert(same(number("1.2.3"), "1.2"))
+    assert(same(number(".5.5"), ".5"))
+    assert(same(number("0x1Fg"), "0x1F"))
+    assert(same(number("0xg"), "0"))
+}

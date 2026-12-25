@@ -1,0 +1,100 @@
+//! member: false
+
+use lex
+use parse
+use show
+
+fn is(a: List[byte], text: str) -> bool {
+    lex.spells(a, 0, a.len, text)
+}
+
+// A program is read as `want`, which is read as itself.
+fn reads(text: str, want: str) -> bool {
+    let p = parse.program(text.bytes())
+    if p.fault != lex.FINE { return false }
+    let back = show.program(p)
+    if !is(back, want) { return false }
+    let again = parse.program(back)
+    again.fault == lex.FINE && is(show.program(again), want)
+}
+
+fn fault(text: str) -> int {
+    parse.program(text.bytes()).fault
+}
+
+fn main() {
+    assert(reads("", ""))
+    assert(reads("\n# only\n", ""))
+    assert(reads("a;b", "a\nb\n"))
+    assert(reads("/a/,/b/", "/a/, /b/\n"))
+    assert(reads("function f(a, b) {{ return a }}", "function f(a, b) {{ return a; }}\n"))
+    // Precedence and associativity.
+    assert(reads("BEGIN {{ -x ^ y ^ -z }}", "BEGIN {{ (-(x ^ (y ^ (-z)))); }}\n"))
+    assert(reads("BEGIN {{ !x ~ y }}", "BEGIN {{ ((!x) ~ y); }}\n"))
+    assert(reads("BEGIN {{ a b -1 }}", "BEGIN {{ (a (b - 1)); }}\n"))
+    assert(reads("BEGIN {{ a in m == b }}", "BEGIN {{ ((a in m) == b); }}\n"))
+    assert(reads("BEGIN {{ a = b = c ? d : e }}", "BEGIN {{ (a = (b = (c ? d : e))); }}\n"))
+    assert(reads("BEGIN {{ $x++ ^ 2 }}", "BEGIN {{ (($x++) ^ 2); }}\n"))
+    assert(reads("BEGIN {{ x ~ (/r/) }}", "BEGIN {{ (x ~ (/r/)); }}\n"))
+    // What `getline` takes, and what is left outside it.
+    assert(
+        reads(
+            "BEGIN {{ \"a\" \"b\" | getline x y }}",
+            "BEGIN {{ (((\"a\" \"b\") | getline x) y); }}\n",
+        ),
+    )
+    assert(
+        reads("BEGIN {{ getline x < \"f\" \"g\" }}", "BEGIN {{ ((getline x < \"f\") \"g\"); }}\n"),
+    )
+    assert(reads("BEGIN {{ getline < \"f\" + 1 }}", "BEGIN {{ (getline < (\"f\" + 1)); }}\n"))
+    // `>` in a print list, and in parentheses.
+    assert(reads("BEGIN {{ print a, b > \"f\" }}", "BEGIN {{ print(a, b) > \"f\"; }}\n"))
+    assert(reads("BEGIN {{ print (a > b) c }}", "BEGIN {{ print(((a > b) c)); }}\n"))
+    assert(reads("BEGIN {{ print (a, b) in m }}", "BEGIN {{ print(((a, b) in m)); }}\n"))
+    // Statements and where they end.
+    assert(
+        reads(
+            "{{ if (x) if (y) a; else b\nelse c }}",
+            "{{ if (x) {{ if (y) {{ a; }} else {{ b; }} }} else {{ c; }} }}\n",
+        ),
+    )
+    assert(reads("{{ do x; while (y) z }}", "{{ do {{ x; }} while (y); z; }}\n"))
+    assert(reads("{{ for (;;) break }}", "{{ for (; ; ) {{ break; }} }}\n"))
+    assert(reads("{{ for (k in m) delete m[k, 1] }}", "{{ for (k in m) {{ delete m[k, 1]; }} }}\n"))
+    // A program neither awk takes.
+    for text in [
+        "BEGIN",
+        "BEGIN\n{{ }}",
+        "{{ x",
+        "{{ a < b < c }}",
+        "{{ a in m + 1 }}",
+        "{{ (a, b) }}",
+        "{{ x + y = 1 }}",
+        "{{ (x) = 1 }}",
+        "{{ print a, }}",
+        "{{ if (x) {{ y }}; else z }}",
+        "{{ break }}",
+        "BEGIN {{ next }}",
+        "BEGIN {{ return }}",
+        "function f(f) {{ }}",
+        "function f(a, a) {{ }}",
+        "function f(NR) {{ }}",
+        "function f() {{ }} function f() {{ }}",
+        "function f() {{ }} BEGIN {{ f = 1 }}",
+        "function f(g) {{ g() }}",
+        "{{ substr(x) }}",
+        "{{ sub(/a/, \"b\", x y) }}",
+        ";{{ x }}",
+    ] { assert(fault(text) == lex.SYNTAX, text) }
+    // A program gawk takes and this build refuses by name.
+    for text in [
+        "{{ x |& getline }}",
+        "{{ a[1][2] }}",
+        "{{ gensub(a, b, c) }}",
+        "{{ match(a, b, c) }}",
+    ] {
+        assert(fault(text) == lex.LATER, text)
+    }
+    let p = parse.program("\n\n{{ x = }}".bytes())
+    assert(p.fault_line == 3 && is(p.fault_text, "}}"))
+}
