@@ -1,0 +1,24 @@
+//! member: false
+
+use cli
+
+fn args(xs: List[str]) -> List[List[byte]] {
+    var out = List[List[byte]]()
+    for x in xs { (mut out).push(x.bytes()) }
+    out
+}
+
+fn main() {
+    assert(cli.parse(args([])).action == "usage")
+    assert(cli.parse(args(["--version"])).action == "version")
+    assert(cli.parse(args(["--help", "x"])).action == "help")
+    let run = cli.parse(args(["BEGIN"]))
+    assert(run.action == "run" && run.program.len == 5)
+    // `--` ends the options, so a program may start with a minus sign.
+    let ended = cli.parse(args(["--", "-x"]))
+    assert(ended.action == "run" && ended.program.len == 2)
+    assert(cli.parse(args(["--"])).action == "usage")
+    // What this build cannot do yet is refused, never ignored.
+    assert(cli.parse(args(["-F:", "x"])).action == "refused")
+    assert(cli.parse(args(["x", "file"])).action == "refused")
+}

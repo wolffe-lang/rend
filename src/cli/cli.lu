@@ -1,0 +1,67 @@
+//! The command line: the program text as the first operand, `--version` and
+//! `--help`. Every option of awk (`-F`, `-v`, `-f`) and every operand after
+//! the program is refused by name until its milestone (CONTRACT.md, M9). The
+//! version and help texts are rend's own.
+
+/// What the command line asks for.
+pub struct Options {
+    /// "run", "version", "help", "usage" (no program) or "refused".
+    action: str,
+    /// The program text, for "run".
+    program: List[byte],
+    /// What is refused, for "refused".
+    problem: str,
+}
+
+/// The version text: rend's own, not gawk's.
+pub fn version_lines() -> List[str] {
+    ["rend 0.0.1", "GPL-3.0-or-later with the wolf Training Data Permission."]
+}
+
+/// The usage text for an invocation named `name`.
+pub fn usage_lines(name: str) -> List[str] {
+    [
+        "Usage: {name} 'program'",
+        "",
+        "      --help     display this help and exit",
+        "      --version  output version information and exit",
+        "",
+        "This build of rend runs BEGIN actions that print string constants.",
+        "The rest of awk is listed, not yet done, in CONTRACT.md.",
+        "rend home page: <https://github.com/wolffe-lang/rend>.",
+    ]
+}
+
+fn is(arg: List[byte], text: str) -> bool {
+    if arg.len != text.len { return false }
+    var i = 0
+    for b in text.bytes() {
+        if arg[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+fn plain(action: str) -> Options {
+    Options { action: action, program: List[byte](), problem: "" }
+}
+
+fn refused(problem: str) -> Options {
+    Options { action: "refused", program: List[byte](), problem: problem }
+}
+
+/// Read the arguments after argv[0].
+pub fn parse(args: List[List[byte]]) -> Options {
+    if args.len == 0 { return plain("usage") }
+    if is(args[0], "--version") { return plain("version") }
+    if is(args[0], "--help") { return plain("help") }
+    var at = 0
+    if is(args[0], "--") {
+        at = 1
+        if args.len == 1 { return plain("usage") }
+    } else if args[0].len > 1 && args[0][0] == 45 as byte {
+        return refused("this build takes no options yet")
+    }
+    if args.len > at + 1 { return refused("this build takes no operand after the program yet") }
+    Options { action: "run", program: copy args[at], problem: "" }
+}

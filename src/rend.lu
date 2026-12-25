@@ -1,0 +1,31 @@
+//! member: false
+
+// rend: awk in wolf, compared byte for byte with gawk 5.4.2.
+// Clean room: POSIX.1-2024 awk, gawk's manual, NEWS and --help, and black-box
+// runs of the pinned build. No implementation's source is read (docs/SOURCES.md).
+use cli
+
+fn main() -> int {
+    let name = env_arg0()
+    let argv = env_args_bytes()
+    let args = if argv.len > 0 then argv[1..argv.len] else List[List[byte]]()
+    let o = cli.parse(args)
+    if o.action == "version" {
+        for line in cli.version_lines() { print(line) }
+        return 0
+    }
+    if o.action == "help" {
+        for line in cli.usage_lines(name) { print(line) }
+        return 0
+    }
+    if o.action == "usage" {
+        for line in cli.usage_lines(name) { eprint(line) }
+        return 1
+    }
+    if o.action == "refused" {
+        eprint("{name}: {o.problem}")
+        return 2
+    }
+    eprint("{name}: this build runs no program yet")
+    2
+}
