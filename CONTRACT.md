@@ -51,7 +51,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `array-order` | the order of `for (k in a)` over sparse integer keys and string keys | see M6 |
 | `random-sequence` | the numbers `rand()` gives | see M5 |
 | `lost-field` | a field changed after `$0` is assigned a number | gawk loses the change; POSIX keeps it |
-| `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read |
+| `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read yet |
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | `+?`, `*?` and `??` after an atom | new in gawk 5.4; POSIX leaves it undefined |

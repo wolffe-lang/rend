@@ -40,8 +40,12 @@ is read before any field. The cases are in `tests/divergences.json`.
 rend writes every value that is not a number as `+nan`. gawk writes `+nan` or
 `-nan`, by the sign bit of the value. For the result of an operation, such as
 infinity less infinity, that bit is the processor's choice, so gawk itself prints
-different signs on different machines. wolf has no way to read the bit. Such a
-value compares as gawk's does.
+different signs on different machines. Such a value compares as gawk's does.
+
+This is a present limit of the language, not a choice: wolf's library reads a
+double's bits by arithmetic, which cannot see the sign of a not-a-number
+([wolf-std#103](https://github.com/wolffe-lang/wolf-std/issues/103)). When it can,
+rend will print the sign and this entry will go.
 
 ## `infinite-text`
 
