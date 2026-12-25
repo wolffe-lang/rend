@@ -451,10 +451,17 @@ fn append_bytes(mut out: List[byte], bytes: List[byte]) {
     for b in bytes { (mut out).push(b) }
 }
 
-// Make `place` hold `bytes`, in the space it has.
+// Make `place` hold `bytes`, in the space it has. Stores by index over what is
+// there become one block copy; only the difference in length costs a step a byte.
 fn keep(mut place: List[byte], bytes: List[byte]) {
-    (mut place).reset()
-    append_bytes(mut place, bytes)
+    if bytes.len == 0 {
+        (mut place).reset()
+        return
+    }
+    while place.len > bytes.len { let _gone = (mut place).pop() else 0 as byte }
+    let same = place.len
+    for i in 0..same { place[i] = bytes[i] }
+    for i in same..bytes.len { (mut place).push(bytes[i]) }
 }
 
 // Add a number's text, by OFMT when it is printed and CONVFMT otherwise.
@@ -597,6 +604,35 @@ fn operands(
         (mut values).push(value(program, mut m, mut s, left)?)
     }
     (mut values).push(value(program, mut m, mut s, child(program, at, 1))?)
+}
+
+// The first operand of a chain of joins.
+fn leftmost(program: parse.Program, at: int) -> int {
+    var first = child(program, at, 0)
+    while program.nodes[first].kind == parse.CONCAT { first = child(program, first, 0) }
+    first
+}
+
+// Whether an expression is sure to be a number, so that no text need be looked at.
+fn surely_number(program: parse.Program, roles: List[int], kinds: List[int], at: int) -> bool {
+    let kind = program.nodes[at].kind
+    if kind == parse.NAME {
+        let slot = program.nodes[at].value
+        return roles[slot] == PLAIN && kinds[slot] == record.NUMBER
+    }
+    kind == parse.NUMBER || kind == parse.BINARY || kind == parse.AFTER || kind == parse.BEFORE
+}
+
+// Assign a number, and nothing else, to a place.
+fn assign_number(mut m: Machine, mut s: pattern.Spaces, place: int, x: f64, line: int) -> () ! {
+    halt,
+} {
+    if place < 0 && m.roles[-place - 1] == PLAIN {
+        m.kinds[-place - 1] = record.NUMBER
+        m.numbers[-place - 1] = x
+        return
+    }
+    assign(mut m, mut s, place, Value { kind: record.NUMBER, number: x, text: List[byte]() }, line)?
 }
 
 fn variable_number(mut m: Machine, mut s: pattern.Spaces, slot: int) -> f64 {
@@ -806,25 +842,36 @@ fn order(a: List[byte], b: List[byte]) -> int {
     a.len - b.len
 }
 
+fn numbers_compare(op: int, x: f64, y: f64) -> bool {
+    if op == lex.LESS { return x < y }
+    if op == lex.LESS_EQUAL { return x <= y }
+    if op == lex.EQUAL { return x == y }
+    if op == lex.NOT_EQUAL { return x != y }
+    if op == lex.GREATER then x > y else x >= y
+}
+
 fn compare(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {
     halt,
 } {
     let op = program.nodes[at].value
-    let a = value(program, mut m, mut s, child(program, at, 0))?
-    let b = value(program, mut m, mut s, child(program, at, 1))?
+    let left = child(program, at, 0)
+    let right = child(program, at, 1)
+    if surely_number(program, m.roles, m.kinds, left) &&
+        surely_number(program, m.roles, m.kinds, right) {
+        let x = number(program, mut m, mut s, left)?
+        let y = number(program, mut m, mut s, right)?
+        return numbers_compare(op, x, y)
+    }
+    let a = value(program, mut m, mut s, left)?
+    let b = value(program, mut m, mut s, right)?
     if numeric(a) && numeric(b) {
         let x = number_of(a)
         let y = number_of(b)
-        if op == lex.LESS { return x < y }
-        if op == lex.LESS_EQUAL { return x <= y }
-        if op == lex.EQUAL { return x == y }
-        if op == lex.NOT_EQUAL { return x != y }
-        if op == lex.GREATER { return x > y }
-        return x >= y
+        return numbers_compare(op, x, y)
     }
-    let left = text_of(mut m, a)?
-    let right = text_of(mut m, b)?
-    let c = order(left, right)
+    let one = text_of(mut m, a)?
+    let two = text_of(mut m, b)?
+    let c = order(one, two)
     if op == lex.LESS { return c < 0 }
     if op == lex.LESS_EQUAL { return c <= 0 }
     if op == lex.EQUAL { return c == 0 }
@@ -874,13 +921,7 @@ fn number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
             field_worth(mut m, mut s, i)?
         }
         let new = if op == 43 then old + 1.0 else old - 1.0
-        assign(
-            mut m,
-            mut s,
-            i,
-            Value { kind: record.NUMBER, number: new, text: List[byte]() },
-            program.nodes[at].line,
-        )?
+        assign_number(mut m, mut s, i, new, program.nodes[at].line)?
         return if kind == parse.BEFORE then new else old
     }
     let v = value(program, mut m, mut s, at)?
@@ -898,7 +939,14 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
     if kind == parse.NAME && (m.roles[op] != NF || nf_kept(mut m, mut s)) {
-        return Value { kind: m.kinds[op], number: m.numbers[op], text: copy m.texts[op] }
+        // A number's old text may still lie there.
+        let kind = m.kinds[op]
+        let worded = kind == record.TEXT || kind == record.INPUT
+        return Value {
+            kind: kind,
+            number: m.numbers[op],
+            text: if worded then copy m.texts[op] else List[byte](),
+        }
     }
     if kind == parse.PAREN { return value(program, mut m, mut s, child(program, at, 0))? }
     if kind == parse.ASSIGN {
@@ -918,13 +966,7 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
             field_worth(mut m, mut s, i)?
         }
         let x = calculate(mut m, op, a, b, program.nodes[at].line, true)?
-        assign(
-            mut m,
-            mut s,
-            i,
-            Value { kind: record.NUMBER, number: x, text: List[byte]() },
-            program.nodes[at].line,
-        )?
+        assign_number(mut m, mut s, i, x, program.nodes[at].line)?
         return Value { kind: record.NUMBER, number: x, text: List[byte]() }
     }
     if kind == parse.CONDITION {
@@ -934,6 +976,19 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
     if kind == parse.FIELD {
         let i = field_number(program, mut m, mut s, at)?
         return field_value(mut m, mut s, i)?
+    }
+    if kind == parse.CONCAT && !m.late[at] {
+        let first = leftmost(program, at)
+        if program.nodes[first].kind == parse.NAME {
+            let slot = program.nodes[first].value
+            if m.roles[slot] == PLAIN && m.kinds[slot] == record.TEXT {
+                // The longest part is often the first: one block copy.
+                var text = copy m.texts[slot]
+                join_added(program, mut m, mut s, at, mut text)?
+                s.bytes += text.len
+                return Value { kind: record.TEXT, number: 0.0, text: text }
+            }
+        }
     }
     if kind == parse.STRING || kind == parse.CONCAT {
         var text = List[byte]()
@@ -1235,8 +1290,9 @@ fn exit_status(x: f64) -> int {
 // costs no region of its own.
 const SHORT_LOOP: int = 16
 
-// What one time round a loop is counted as having made, whatever it did.
-const ROUND_BYTES: int = 64
+// What one time round a loop is counted as having made, whatever it did: about
+// what a small body was measured to make.
+const ROUND_BYTES: int = 1024
 
 // Run a loop. After the first few times round, what it makes is held in turns of
 // its own (CONTRACT.md, "Memory while a program runs"): nothing outside a turn
