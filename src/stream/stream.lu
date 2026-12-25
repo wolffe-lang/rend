@@ -350,7 +350,8 @@ fn close_in(mut t: Streams, k: int) -> int {
 /// Close the stream of that name that was opened last: how the command ended, 0 for a
 /// file, or -1 when there is none.
 pub fn close(mut t: Streams, mut output: List[byte], name: List[byte]) -> int {
-    close_last(mut t, mut output, name, false)
+    let how = close_last(mut t, mut output, name, false)
+    if how > 0 then 0 else how
 }
 
 /// The stream of that name that was opened last: its place among the outputs, or -1 -
