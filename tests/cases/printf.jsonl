@@ -67,6 +67,7 @@
 {"name":"s-fact-077","argv":["BEGIN { printf \"%l|%d\\n\", 5 }"],"section":"printf"}
 {"name":"s-fact-078","argv":["BEGIN { printf \"% %|\\n\" }"],"section":"printf"}
 {"name":"s-fact-079","argv":["BEGIN { printf \"%-3%|%3%|\\n\" }"],"section":"printf"}
+{"name":"s-oversize-1","argv":["BEGIN { printf \"<%+08.2x><%#u><%#x><%#o><%+u><% u><%+x><%08x><%-+8x|><%#08.2X><%#.3o><%08u><%+.2u>\\n\", 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30, 1e30 }"],"section":"printf"}
 {"name":"s-extra-1","argv":["BEGIN { printf \"%c|%c|%c|%c\\n\", 200, 300, 65.99, 1e6 }"],"section":"printf"}
 {"name":"s-extra-2","argv":["BEGIN { printf \"%a|%A|%a|%+a|%20a|%-20a|%020a|\\n\", 1, 255.5, 0.1, 1.5, 1.5, 1.5, 1.5 }"],"section":"printf"}
 {"name":"s-extra-3","argv":["BEGIN { printf \"%x|%o|%X\\n\", 2^63, 2^63, 1e19 }"],"section":"printf"}
