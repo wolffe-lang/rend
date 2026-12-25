@@ -22,6 +22,12 @@ replacements and 8 texts.
 m6-arrays.jsonl: seeded programs that store, read, count, delete, split and go through two arrays,
 printed whole at the end and compared as sorted lines. An array has at most a few dozen keys, a
 stored text at most 12 bytes, and what a `for (k in a)` does here is the same in any order.
+m7-printf.jsonl: 14 conversions x 12 forms x 12 values. `%c` has values of its own: what it makes
+of a number below 0 or past a machine's integers is the processor's.
+m7-streams.jsonl: seeded programs that write files and commands, read them back, close, flush and
+call system; the files they leave are compared too. No outcome hangs on a race: a command writes
+to a file of its own that is read only once it is closed, a command that is read is read to its
+end before its status is asked for, and nothing is printed that two processes could write first.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -391,6 +397,73 @@ def arrays():
                    stdin={'text': rng.of(['1 b\na 2\n\n3 c,d\na 1\n', 'x y\n2 1.5\nx 01\n1 1\n', '10 9\n9 10\nb,c 1\nb a\n'])}, section='m6-arrays', order='free')
 
 
+CONVERSIONS = 'dioxXuceEfFgGs'
+FORMS = ['%', '%8', '%-8', '%08', '%.3', '%8.3', '%-8.3', '%+', '% ', '%#', '%.0', '%+08.2']
+NUMBERS = ['0', '1', '-1', '42', '3.7', '-3.7', '1e6', '123456789', '1e30', '"abc"', '""', '"12x"']
+CHARACTERS = ['0', '1', '65', '42', '3.7', '66.2', '1e6', '123456789', '255', '"abc"', '""', '"12x"']
+PRINTF_FLOOR = 14 * 12 * 12
+
+
+def printf():
+    for c, letter in enumerate(CONVERSIONS):
+        for f, form in enumerate(FORMS):
+            for v, value in enumerate(CHARACTERS if letter == 'c' else NUMBERS):
+                yield dict(name='m7-p-%02d-%02d-%02d' % (c, f, v), argv=['BEGIN { printf "<%s%s>\\n", %s }' % (form, letter, value)], section='m7-printf')
+
+
+STREAMS_FLOOR = 984
+
+
+def streams():
+    rng = Seeded(0x73747265)
+
+    def item():
+        return rng.of(['NR', '$1', '$2', '"t"', 'n', 'x', 'n "-" $1', 'NF', '1.5'])
+
+    def out():
+        return rng.of(['"o1"', '"o1"', '"o2"', '"o" n % 3', '("o" $1)'])
+
+    def command():
+        return rng.of(['"cat > p1"', '"sort > p2"', '"sort -r | cat -n > p3"'])
+
+    def statement(depth):
+        kind = rng.below(19)
+        if kind < 4:
+            return 'print %s, %s > %s' % (item(), item(), out())
+        if kind == 4:
+            return 'printf "%%s%s", %s >> %s' % (rng.of(['', '\\n', ',']), item(), out())
+        if kind == 5:
+            return 'print %s | %s' % (item(), command())
+        if kind == 6:
+            return 'print "c", close(%s)' % rng.of([out(), out(), '"in"', '"gone"', '"cat in"'])
+        if kind == 7:
+            k = rng.below(3)
+            name = ['cat > p1', 'sort > p2', 'sort -r | cat -n > p3'][k]
+            return 'print "p", close("%s"); while ((getline x < "p%d") > 0) print "p", x; close("p%d")' % (name, k + 1, k + 1)
+        if kind == 8:
+            return 'print "f", fflush(%s)' % rng.of(['', '"o1"', '"o2"', '"in"', '""'])
+        if kind == 9:
+            return 'r = (getline x < %s); print "r", r, x' % rng.of(['"in"', '"in"', '"o1"', '"o2"', '"gone"'])
+        if kind == 10:
+            return 'r = (getline < "in"); print "g", r, $0, NF, NR'
+        if kind == 11:
+            return rng.of(['r = getline; print "m", r, $0, NF, NR', 'r = (getline x); print "m", r, x, $0, NR'])
+        if kind == 12:
+            return 'while (("echo a " $1 "; echo b; exit " NR % 3 | getline x) > 0) print "q", x; print "q", close("echo a " $1 "; echo b; exit " NR % 3)'
+        if kind == 13:
+            return '"cat in" | getline %s; print "i", x, $1' % rng.of(['x', '', '$2'])
+        if kind == 14:
+            return 'print "s", system(%s)' % rng.of(['"echo y; exit " NR', '"cat o1 2>/dev/null"', '"test -s o2"', '""', '"echo z >> o3"'])
+        if kind == 15:
+            return rng.of(['n++', '$2 = n', 'print', 'print n, $0', 'x = $1', 'printf "%d %s\\n", n, x', 'print > "/dev/stdout"', 'print "e" n > "/dev/stderr"'])
+        if depth == 0:
+            return 'n++'
+        return 'if (%s) { %s }' % (rng.of(['NR == 1', 'NR % 2', 'n > 2', 'x', '$1 > 1', 'NF > 1']), statement(depth - 1)) + (' else { %s }' % statement(depth - 1) if rng.below(2) else '')
+    for k in range(1, STREAMS_FLOOR + 1):
+        yield dict(name='m7-s-%04d' % k, argv=['{ %s } END { print "e", NR, n; %s }' % ('; '.join(statement(2) for _ in range(2 + rng.below(3))), statement(1))],
+                   stdin={'text': rng.of(['1 b\na 2\n3\n', 'x y\n2 1.5\n0 7\nq\n', '2 9\n1 10\n'])}, files={'in': {'text': 'one 1\ntwo 2\n\nthree 3\n'}}, section='m7-streams', tree=True)
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -406,6 +479,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm5-flow.jsonl', flow, FLOW_FLOOR), (CASES / 'm5-substr.jsonl', substrings, SUBSTR_FLOOR),
           (CASES / 'm5-gsub.jsonl', replacements, GSUB_FLOOR),
           (CASES / 'm6-arrays.jsonl', arrays, ARRAYS_FLOOR),
+          (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
