@@ -244,6 +244,9 @@
 {"name":"o-extra-26","argv":["BEGIN { getline; print \"got \" $0; getline x; print x; print NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-extra-27","argv":["BEGIN { printf \"\" > \"o\"; close(\"o\"); print (getline x < \"o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
 {"name":"o-extra-28","argv":["BEGIN { print > \"o\"; close(\"o\"); getline x < \"o\"; print \"[\" x \"]\" }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-newest-1","argv":["BEGIN { print \"a\" > \"o\"; r = (getline x < \"o\"); print r, fflush(\"o\"); r = (getline x < \"o\"); print r, x \"|\"; print close(\"o\"), fflush(\"o\"); print close(\"o\") }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
+{"name":"o-newest-2","argv":["BEGIN { print \"b\" | \"cat > q\"; print fflush(\"cat > q\"), close(\"cat > q\"), fflush(\"cat > q\"); getline x < \"q\"; print x }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
+{"name":"o-newest-3","argv":["BEGIN { \"cat in\" | getline x; print fflush(\"cat in\"), close(\"cat in\") }"],"section":"streams","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
 {"name":"o-escape-1","argv":["BEGIN { print \"a\\/b\" \"c\\qd\" \"\\q\\q\" }"],"section":"streams"}
 {"name":"o-escape-2","argv":["BEGIN { x = \"\\q\"; print \"\\8\", \"\\z\" }\nEND { print \"\\q\\/\" }"],"section":"streams"}
 {"name":"o-escape-3","argv":["BEGIN { print \"\\x\", \"\\xg\", \"\\u\", \"\\400\", \"\\052\" }"],"section":"streams"}
