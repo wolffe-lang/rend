@@ -82,5 +82,26 @@ fn main() {
     assert(num.power(0.0, -1.0) == num.infinity() && num.power(-1.0, num.infinity()) == 1.0)
     let root = num.power(-8.0, 0.5)
     assert(root != root)
+    // The functions, to every digit.
+    for pair in [
+        (num.root(2.0), "1.4142135623730951"),
+        (num.exp(1.0), "2.7182818284590451"),
+        (num.exp(0.5), "1.6487212707001282"),
+        (num.ln(10.0), "2.3025850929940459"),
+        (num.ln(2.0), "0.69314718055994529"),
+        (num.sine(1.0), "0.8414709848078965"),
+        (num.cosine(1.0), "0.54030230586813977"),
+        (num.sine(1e6), "-0.34999350217129294"),
+        (num.cosine(1e10), "0.87311962267685606"),
+        (num.sine(1e22), "-0.85220084976718879"),
+        (num.angle(1.0, 2.0), "0.46364760900080609"),
+        (num.angle(-1.0, -2.0), "-2.677945044588987"),
+        (num.angle(0.0, -1.0), "3.1415926535897931"),
+    ] {
+        let (x, want) = pair
+        assert(written(x, "%.17g", want), want)
+    }
+    assert(num.root(16.0) == 4.0 && num.root(1e-320) > 0.0 && num.ln(1.0) == 0.0)
+    assert(num.sine(0.0) == 0.0 && num.cosine(0.0) == 1.0 && num.exp(0.0) == 1.0)
     print("num: ok")
 }

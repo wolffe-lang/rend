@@ -4,6 +4,7 @@
 
 use digits
 use std.fmt.decimal
+use std.math.float
 
 fn is_digit(b: byte) -> bool {
     let c = b as int
@@ -308,9 +309,8 @@ fn ln2() -> Pair {
     Pair { hi: 0.6931471805599453, lo: 2.3190468138462996e-17 }
 }
 
-// x^y for x above 0 and finite and y finite: e to the y ln x, each to some 100
-// bits, so that the last step is all but always the only rounding.
-fn raised(x: f64, y: f64) -> f64 {
+// The natural logarithm of a finite number above 0.
+fn logarithm(x: f64) -> Pair {
     var m = x
     var k = 0
     while m >= 1.4142135623730951 {
@@ -330,20 +330,23 @@ fn raised(x: f64, y: f64) -> f64 {
         sum = plus(times(sum, square), over(single(1.0), single(n as f64)))
         n -= 2
     }
-    let log = plus(times(times(sum, s), single(2.0)), times(ln2(), single(k as f64)))
-    if log.hi * y > 710.0 { return infinity() }
-    if log.hi * y < -746.0 { return 0.0 }
-    let whole = times(log, single(y))
-    let half = if whole.hi < 0.0 then -0.5 else 0.5
-    var twos = (whole.hi / 0.6931471805599453 + half) as int
-    let rest = plus(whole, times(ln2(), single(-(twos as f64))))
-    var sum_of_powers = single(1.0)
-    n = 28
+    plus(times(times(sum, s), single(2.0)), times(ln2(), single(k as f64)))
+}
+
+// e to the power p, rounded once.
+fn exponential(p: Pair) -> f64 {
+    if p.hi > 710.0 { return infinity() }
+    if p.hi < -746.0 { return 0.0 }
+    let half = if p.hi < 0.0 then -0.5 else 0.5
+    var twos = (p.hi / 0.6931471805599453 + half) as int
+    let rest = plus(p, times(ln2(), single(-(twos as f64))))
+    var sum = single(1.0)
+    var n = 28
     while n > 0 {
-        sum_of_powers = plus(single(1.0), over(times(sum_of_powers, rest), single(n as f64)))
+        sum = plus(single(1.0), over(times(sum, rest), single(n as f64)))
         n -= 1
     }
-    var out = sum_of_powers.hi
+    var out = sum.hi
     while twos > 0 {
         out = out * 2.0
         twos -= 1
@@ -355,6 +358,165 @@ fn raised(x: f64, y: f64) -> f64 {
         twos += 1
     }
     out * scale
+}
+
+// x^y for x above 0 and finite and y finite: each step has some 100 bits, so that
+// the last is all but always the only rounding.
+fn raised(x: f64, y: f64) -> f64 {
+    let log = logarithm(x)
+    if log.hi * y > 710.0 { return infinity() }
+    if log.hi * y < -746.0 { return 0.0 }
+    exponential(times(log, single(y)))
+}
+
+/// The natural logarithm; not a number below 0.
+pub fn ln(x: f64) -> f64 {
+    if x != x || x < 0.0 { return nan() }
+    if x == 0.0 { return -infinity() }
+    if x == infinity() { return x }
+    let p = logarithm(x)
+    p.hi
+}
+
+/// e to the power x.
+pub fn exp(x: f64) -> f64 {
+    if x != x { return x }
+    if x > 710.0 { return infinity() }
+    if x < -746.0 { return 0.0 }
+    exponential(single(x))
+}
+
+/// The square root; not a number below 0.
+pub fn root(x: f64) -> f64 {
+    if x != x || x < 0.0 { return nan() }
+    if x == 0.0 || x == infinity() { return x }
+    // Into 1 to 4 by powers of four, which are exact.
+    var m = x
+    var scale = 1.0
+    while m >= 4.0 {
+        m = m * 0.25
+        scale = scale * 2.0
+    }
+    while m < 1.0 {
+        m = m * 4.0
+        scale = scale * 0.5
+    }
+    var y = 0.5 * m + 0.5
+    for _ in 0..5 { y = 0.5 * (y + m / y) }
+    // One more step with what is left of m - y * y known exactly.
+    let left = plus(single(m), times(single(-y), single(y)))
+    let better = plus(single(y), single(left.hi / (2.0 * y)))
+    better.hi * scale
+}
+
+// Half of pi, in four doubles that add up to it.
+fn half_pi(x: f64) -> List[f64] {
+    [
+        x * 1.5707963267948966,
+        x * 6.123233995736766e-17,
+        x * -1.4973849048591833e-33,
+        x * 5.562271104316826e-50,
+    ]
+}
+
+struct Turned {
+    rest: Pair,
+    /// Which quarter of the circle, 0 to 3.
+    quarter: int,
+}
+
+fn less_quarters(p: Pair, n: f64) -> Pair {
+    var out = p
+    for part in half_pi(1.0) { out = plus(out, times(single(-n), single(part))) }
+    out
+}
+
+fn nearest(x: f64) -> f64 {
+    let half = if x < 0.0 then -0.5 else 0.5
+    (x + half) as int as f64
+}
+
+/// Numbers from here on are too large for their place on the circle to be found
+/// with the digits kept here.
+pub const TOO_FAR: f64 = 1e27
+
+// An angle less whole quarters, for a size below TOO_FAR.
+fn turned(x: f64) -> Turned {
+    var m = x
+    var doublings = 0
+    while m >= 9007199254740992.0 || m <= -9007199254740992.0 {
+        m = m * 0.5
+        doublings += 1
+    }
+    var n = nearest(m / 1.5707963267948966)
+    var rest = less_quarters(single(m), n)
+    var quarter = (n as int % 4 + 4) % 4
+    for _ in 0..doublings {
+        rest = plus(rest, rest)
+        n = nearest(rest.hi / 1.5707963267948966)
+        rest = less_quarters(rest, n)
+        quarter = ((quarter * 2 + n as int) % 4 + 4) % 4
+    }
+    Turned { rest: rest, quarter: quarter }
+}
+
+// The sine (from 0) or cosine (from 1) of a small angle, by its series.
+fn series(p: Pair, cosine: bool) -> Pair {
+    let square = times(p, p)
+    var sum = single(1.0)
+    var n = if cosine then 26 else 27
+    while n > 1 {
+        let below = over(times(sum, square), single(-(n * (n - 1)) as f64))
+        sum = plus(single(1.0), below)
+        n -= 2
+    }
+    if cosine then sum else times(sum, p)
+}
+
+fn circle(x: f64, quarters: int) -> Pair {
+    let t = turned(x)
+    let q = (t.quarter + quarters) % 4
+    let part = series(t.rest, q % 2 == 1)
+    if q >= 2 then times(part, single(-1.0)) else part
+}
+
+/// The sine of an angle whose size is below TOO_FAR.
+pub fn sine(x: f64) -> f64 {
+    if x != x || x - x != 0.0 { return nan() }
+    if x == 0.0 { return x }
+    let p = circle(x, 0)
+    p.hi
+}
+
+/// The cosine of an angle whose size is below TOO_FAR.
+pub fn cosine(x: f64) -> f64 {
+    if x != x || x - x != 0.0 { return nan() }
+    let p = circle(x, 1)
+    p.hi
+}
+
+/// The angle of the point (x, y), from -pi to pi.
+pub fn angle(y: f64, x: f64) -> f64 {
+    let near = float.atan2(y, x)
+    if x != x || y != y || x - x != 0.0 || y - y != 0.0 || y == 0.0 || x == 0.0 { return near }
+    // Turn the point back by the angle found, and add what little is left. The two
+    // are brought to a size where their products are exact.
+    var a = y
+    var b = x
+    while a * a > 1e200 || b * b > 1e200 {
+        a = a * 0.0000152587890625
+        b = b * 0.0000152587890625
+    }
+    while a * a < 1e-200 && b * b < 1e-200 {
+        a = a * 65536.0
+        b = b * 65536.0
+    }
+    let sin = circle(near, 0)
+    let cos = circle(near, 1)
+    let up = plus(times(single(a), cos), times(single(-b), sin))
+    let along = plus(times(single(b), cos), times(single(a), sin))
+    let p = plus(single(near), over(up, along))
+    p.hi
 }
 
 /// `x ^ y`. A whole power is repeated multiplication, as gawk does it: that shows
