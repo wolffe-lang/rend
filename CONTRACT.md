@@ -231,10 +231,30 @@ Controls: an `in` that creates its element; integer keys in insertion order.
 `printf` with every conversion, flag, width, precision and `*`; `>`, `>>`, `|`,
 `close` and its values, `fflush`, `system` and the flush before it; `getline` in
 all its forms and what each one sets.
-Cases: 300 tables, 3,000 generated (`printf` over 14 conversions x 12 forms x 12
-values, 2,016; 984 seeded redirection programs).
-Controls: a `getline < file` that counts `NR`; a `close` that does not wait; a
-`system` that does not flush first.
+
+What waits and what does not is measured, and rend does the same. Output is held until
+its buffer is full, or `fflush`, `close` or the end of the run. `system` and
+`print | command` write everything held first; `command | getline` writes nothing. At the
+end the stream opened last is closed first, each command is waited for, and standard
+output is written after them all. `close` and `fflush` take a name to mean the stream
+of that name opened last. A command a signal ends gives 256 and the signal's number.
+
+A format's text that is no conversion stays as it is written: `%z` and `%lld` are text,
+`%ld` is `%d`. `OFMT` and `CONVFMT` take any format `printf` does. `count$` is refused by
+name, being gawk's own.
+
+Not asked, since gawk's answer is the machine's or the C library's: `%c` of a number
+below 0 or past 64 bits, `%x` of exactly 2^64, `%a` with a precision, and `%a` of a
+number too small to have a leading 1. rend rounds `%a` to the even digit. With
+`CONVFMT = "%s"` gawk 5.4.2 crashes; rend writes the number by `%.6g`. A name or a
+command that is not UTF-8 is refused.
+
+Cases: 365 by hand (`printf` 95, streams 270), 3,000 generated (`printf` over 14 conversions
+x 12 forms x 12 values, 2,016; 984 seeded redirection programs, whose files are compared
+too).
+Controls: a `getline < file` that counts `NR`; a `close` that loses the command's status;
+a `system` that does not flush first. The second was to be a `close` that does not wait,
+but what that changes is a race, red in other rows each time.
 
 ### M8, functions
 

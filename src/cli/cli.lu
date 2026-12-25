@@ -35,9 +35,9 @@ pub fn usage_lines(name: str) -> List[str] {
         "                 parentheses, and do not run it",
         "      --version  output version information and exit",
         "",
-        "This build of rend reads the whole language and runs a part of it: rules",
-        "without patterns, fields, records, print, and whole-number arithmetic.",
-        "The rest of awk is listed, not yet done, in CONTRACT.md.",
+        "This build of rend reads the whole language and runs all of it but functions",
+        "of the program's own and some of awk's variables. What is still to come is",
+        "listed in CONTRACT.md.",
         "rend home page: <https://github.com/wolffe-lang/rend>.",
     ]
 }

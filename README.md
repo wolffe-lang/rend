@@ -8,8 +8,8 @@ for byte with gawk 5.4.2.
 **Not an awk yet.** rend reads the whole language and runs much of it:
 `BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
 expressions, with `~` and `!~`; the functions on texts and numbers, and `split`;
-arrays, with `in` and `delete`; `print`; records
-and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
+arrays, with `in` and `delete`; `print`, `printf` and `sprintf`; files and commands,
+written and read, with `getline`, `close`, `fflush` and `system`; records and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
 `NF`, `NR` and `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`,
 `||` and `?:`, with numbers written by `OFMT` and `CONVFMT`.
 
@@ -17,7 +17,7 @@ and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
 rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/passwd
 ```
 
-There are no redirections or functions of your own yet, and no `printf` or `sprintf`.
+There are no functions of your own yet.
 The shortest-match operators, `a*?` and the like, are refused. Input is standard
 input only, and `-F` is the only option.
 
