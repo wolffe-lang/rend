@@ -14,10 +14,11 @@ output lines compared in any order says so in the case itself.
 `for (k in a)` visits string keys in the order they were first added, then
 non-negative integer keys in ascending order.
 
-gawk 5.4.2 gives dense integer keys, 1 to n, in ascending order too, and rend is
-held to that. For sparse integer keys and for string keys gawk uses an order of
-its own, which its manual says not to rely on; there the two differ. POSIX leaves
-the order unspecified. A script that needs an order should sort.
+gawk 5.4.2 gives the keys 1 to n in ascending order too when they were added in order,
+as `split` adds them, and rend is held to that. Added out of order, gawk still gives a
+thousand so, and not five thousand. For sparse integer keys and for string keys gawk uses an order of
+its own, which its manual says not to rely on. In all of these the two differ. POSIX
+leaves the order unspecified. A script that needs an order should sort.
 
 ## `random-sequence`
 

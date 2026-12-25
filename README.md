@@ -7,17 +7,17 @@ for byte with gawk 5.4.2.
 
 **Not an awk yet.** rend reads the whole language and runs much of it:
 `BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
-expressions, with `~` and `!~`; the functions on texts and numbers; `print`; records
+expressions, with `~` and `!~`; the functions on texts and numbers, and `split`;
+arrays, with `in` and `delete`; `print`; records
 and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
 `NF`, `NR` and `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`,
 `||` and `?:`, with numbers written by `OFMT` and `CONVFMT`.
 
 ```sh
-rend -F: '{ n += $3 > 99; s += $3 } END { print n, s / NR }' < /etc/passwd
+rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/passwd
 ```
 
-There are no arrays, redirections or functions of your own yet, and no `printf`,
-`sprintf` or `split`.
+There are no redirections or functions of your own yet, and no `printf` or `sprintf`.
 The shortest-match operators, `a*?` and the like, are refused. Input is standard
 input only, and `-F` is the only option.
 

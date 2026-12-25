@@ -201,17 +201,25 @@ Elements made by reference and not by `in`; `delete` of an element and of an
 array; `SUBSEP`; `split` into an array; keys made from numbers.
 
 Iteration order. POSIX leaves it unspecified and gawk's manual says it cannot be
-relied on. Measured on 5.4.2: the keys 1 to 40 come in ascending order whichever
-way they were added, and so do 1 to 100,000 added in order. Sparse integer keys
-do not. String keys come in an order of gawk's own (`x`, `y`, `z`, `here`, `is`
-come back as `here x y z is`), and came before the integers in the mixed array
-measured. Scripts do lean on the first of these, after `split`. So rend gives
-string keys in insertion order, then non-negative integer keys ascending. Exact
-cases hold it to gawk on dense integers; for the rest rend's order is stable and
-documented. A case whose output follows any other order says `"order": "free"`
-and is compared as sorted lines.
+relied on. Measured on 5.4.2: the keys 1 to n, added in order, come back ascending,
+to 100,000 at least; added out of order they do up to 1,024, and no longer at 5,000.
+Sparse integer keys and string keys come in an order of gawk's own (`x`, `y`, `z`,
+`here`, `is` come back as `here x y z is`). Scripts do lean on the first of these,
+after `split`. So rend gives string keys in the order they were made, then
+non-negative integer keys ascending. Exact cases hold it to gawk on dense integers;
+for the rest rend's order is stable and documented. A case whose output follows any
+other order says `"order": "free"` and is compared as sorted lines.
 
-Cases: 150 tables, 2,000 generated, all seeded.
+A loop goes through the keys the array had when it began, one deleted since too, as
+gawk's does. A name is an array or a scalar for good from its first use, and reading
+one that was never assigned makes it a scalar; the messages are gawk's.
+
+A table is flat lists, so nothing a turn makes is in one: entries in the order they
+were made, a deleted one marked until the table next grows. Text added to the end of
+an element, `a[k] = a[k] "," x`, is added where it lies when the subscripts and the
+added part only read.
+
+Cases: 361 by hand, 2,000 generated, all seeded.
 Controls: an `in` that creates its element; integer keys in insertion order.
 
 ### M7, output, pipes and input
