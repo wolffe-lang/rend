@@ -57,6 +57,11 @@ fn main() -> int {
         return 2
     }
     var machine = run.new(program, name)
+    let wrong = run.prepare(program, mut machine)
+    if wrong > 0 {
+        eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
+        return wrong
+    }
     var out = List[byte]()
     var status = 0
     if o.separated {

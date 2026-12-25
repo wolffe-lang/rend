@@ -577,8 +577,25 @@ fn first_empty(p: Pattern, text: List[byte], lo: int, hi: int, from: int, stop: 
     -1
 }
 
+/// Make sure `list` has buffers for pattern `k` of `all`.
+pub fn ready(mut list: List[re.Workspace], all: List[Pattern], k: int) {
+    while list.len <= k { (mut list).push(re.workspace_new(all[list.len].regex)) }
+}
+
+fn crosses(p: Pattern, text: List[byte], lo: int, hi: int) -> bool {
+    let place = bytes_find(text, p.terminator, lo) else { return false }
+    place < hi
+}
+
+/// Whether bytes lo..hi hold a match that is not empty, before `solid_next`
+/// finds them one after another.
+pub fn solid_begin(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
+    if crosses(p, text, lo, hi) { return true }
+    re.line_matches(p.regex, mut w, text, lo, hi)
+}
+
 /// The leftmost, longest match in bytes lo..hi that is not empty, from `from` on.
-pub fn solid(
+pub fn solid_next(
     p: Pattern,
     mut w: re.Workspace,
     text: List[byte],
@@ -586,10 +603,20 @@ pub fn solid(
     hi: int,
     from: int,
 ) -> re.Span ! {none} {
-    let place = bytes_find(text, p.terminator, lo) else hi
-    if place < hi { return crossing(p, text, lo, hi, from)? }
-    if !re.line_matches(p.regex, mut w, text, lo, hi) { return none }
+    if crosses(p, text, lo, hi) { return crossing(p, text, lo, hi, from)? }
     re.next_span(p.regex, mut w, text, lo, hi, from)?
+}
+
+fn solid(
+    p: Pattern,
+    mut w: re.Workspace,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    if !solid_begin(p, mut w, text, lo, hi) { return none }
+    solid_next(p, mut w, text, lo, hi, from)?
 }
 
 // The same when the text holds the byte the engine will not cross: with another
@@ -610,8 +637,7 @@ fn crossing(p: Pattern, text: List[byte], lo: int, hi: int, from: int) -> re.Spa
 /// Whether the pattern matches anywhere in bytes lo..hi.
 pub fn matches(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
     if p.empties == ALWAYS { return true }
-    let place = bytes_find(text, p.terminator, lo) else hi
-    if place < hi {
+    if crosses(p, text, lo, hi) {
         let _span = crossing(p, text, lo, hi, lo) else {
             return first_empty(p, text, lo, hi, lo, hi) >= 0
         }

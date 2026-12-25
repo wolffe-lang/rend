@@ -539,6 +539,11 @@ pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     halt
 }
 
+/// The name of the built-in function a BUILTIN's `value` is.
+pub fn builtin(value: int) -> str {
+    builtins()[value]
+}
+
 fn digits(text: List[byte], from: int) -> int {
     var i = from
     while i < text.len && is_digit(text[i]) { i += 1 }

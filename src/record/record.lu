@@ -10,6 +10,8 @@
 
 use digits
 use num
+use pattern
+use re
 
 /// What a value is. Never assigned: both "" and 0.
 pub const UNSET: int = 0
@@ -31,6 +33,9 @@ pub const BYTE: int = 1
 
 /// Every byte is a field.
 pub const EACH: int = 2
+
+/// Fields, or records, end at what a pattern matches.
+pub const PATTERN: int = 3
 
 /// Records are paragraphs, and a newline ends a field too.
 pub const PARAGRAPHS: int = 2
@@ -72,9 +77,17 @@ pub struct Record {
     field_mode: int,
     field_byte: byte,
     lines_too: bool,
-    /// BYTE or PARAGRAPHS, and the byte.
+    /// BYTE, PARAGRAPHS or PATTERN, and the byte.
     record_mode: int,
     record_byte: byte,
+    /// The separators that are patterns, and which of them each kind is now. Their
+    /// search buffers are a turn's, in Spaces, at the same places.
+    patterns: List[pattern.Pattern],
+    field_pattern: int,
+    record_pattern: int,
+    /// The byte before the next record, or -1 at the start of the input, where
+    /// alone a `^` in RS holds.
+    previous: int,
     /// Whether the last record was a paragraph: the empty lines after it are its
     /// own, whatever RS has become.
     after_paragraph: bool,
@@ -107,6 +120,10 @@ pub fn new() -> Record {
         lines_too: false,
         record_mode: BYTE,
         record_byte: 10 as byte,
+        patterns: List[pattern.Pattern](),
+        field_pattern: 0,
+        record_pattern: 0,
+        previous: -1,
         after_paragraph: false,
     }
 }
@@ -191,9 +208,80 @@ fn find_each(from: int, hi: int, want: int, mut starts: List[int], mut ends: Lis
     i
 }
 
+/// The place among `patterns` of the one `text` spells, compiled when it is new.
+pub fn separator(mut r: Record, text: List[byte], mut n: pattern.Notes) -> int ! {invalid} {
+    for i in 0..r.patterns.len {
+        if same(r.patterns[i].text, text) { return i }
+    }
+    let p = pattern.compile(text, mut n)?
+    (mut r.patterns).push(copy p)
+    r.patterns.len - 1
+}
+
+fn same(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+// All the fields between a pattern's matches, one that is empty counting for
+// nothing. A newline ends no field here, even in a paragraph.
+fn find_matches(
+    bytes: List[byte],
+    lo: int,
+    hi: int,
+    p: pattern.Pattern,
+    mut w: re.Workspace,
+    mut starts: List[int],
+    mut ends: List[int],
+) {
+    var i = lo
+    var more = pattern.solid_begin(p, mut w, bytes, lo, hi)
+    while more {
+        let span = pattern.solid_next(p, mut w, bytes, lo, hi, i) else {
+            more = false
+            continue
+        }
+        (mut starts).push(i)
+        (mut ends).push(span.lo)
+        i = span.hi
+    }
+    (mut starts).push(i)
+    (mut ends).push(hi)
+}
+
 // Find fields until `want` are known or there are no more.
-fn find(mut r: Record, want: int) {
+fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
     if r.next < 0 || r.starts.len >= want { return }
+    if r.field_mode == PATTERN {
+        let k = r.field_pattern
+        pattern.ready(mut s.separators, r.patterns, k)
+        if r.apart {
+            find_matches(
+                r.text,
+                r.lo,
+                r.hi,
+                r.patterns[k],
+                mut s.separators[k],
+                mut r.starts,
+                mut r.ends,
+            )
+        } else {
+            find_matches(
+                r.chunk,
+                r.lo,
+                r.hi,
+                r.patterns[k],
+                mut s.separators[k],
+                mut r.starts,
+                mut r.ends,
+            )
+        }
+        r.next = -1
+        return
+    }
     if r.field_mode == EACH {
         r.next = find_each(r.next, r.hi, want, mut r.starts, mut r.ends)
     } else if r.field_mode == BLANKS {
@@ -228,14 +316,14 @@ fn find(mut r: Record, want: int) {
 }
 
 /// Find every field, by the separators as they stand.
-pub fn split_all(mut r: Record) {
+pub fn split_all(mut r: Record, mut s: pattern.Spaces) {
     // No record has this many fields.
-    find(mut r, 1 << 60)
+    find(mut r, 1 << 60, mut s)
 }
 
 /// NF: how many fields there are.
-pub fn count(mut r: Record) -> int {
-    if r.next >= 0 { split_all(mut r) }
+pub fn count(mut r: Record, mut s: pattern.Spaces) -> int {
+    if r.next >= 0 { split_all(mut r, mut s) }
     r.starts.len
 }
 
@@ -309,9 +397,22 @@ pub fn put_whole(r: Record, mut out: List[byte]) {
 }
 
 /// Find field `i` (1 on); false when the record has no such field.
-pub fn has(mut r: Record, i: int) -> bool {
-    if r.starts.len < i { find(mut r, i) }
+pub fn has(mut r: Record, i: int, mut s: pattern.Spaces) -> bool {
+    if r.starts.len < i { find(mut r, i, mut s) }
     i <= r.starts.len
+}
+
+/// Whether the pattern matches field `i`, which is no NUMBER, or the whole record
+/// for 0, where it lies; `has` or `whole` has made it ready.
+pub fn matched(r: Record, i: int, p: pattern.Pattern, mut w: re.Workspace) -> bool {
+    let start = if i == 0 then r.lo else r.starts[i - 1]
+    let end = if i == 0 then r.hi else r.ends[i - 1]
+    if start < 0 { return pattern.matches(p, mut w, r.pool, -start - 1, end) }
+    if r.apart {
+        pattern.matches(p, mut w, r.text, start, end)
+    } else {
+        pattern.matches(p, mut w, r.chunk, start, end)
+    }
 }
 
 /// What field `i` is; `has` has found it.
@@ -333,8 +434,8 @@ pub fn put_field(r: Record, i: int, mut out: List[byte]) {
 }
 
 /// What field `i` is worth as a number; 0 when there is no such field.
-pub fn number(mut r: Record, i: int) -> f64 {
-    if !has(mut r, i) { return 0.0 }
+pub fn number(mut r: Record, i: int, mut s: pattern.Spaces) -> f64 {
+    if !has(mut r, i, mut s) { return 0.0 }
     if r.kinds.len >= i && r.kinds[i - 1] == NUMBER { return r.numbers[i - 1] }
     let start = r.starts[i - 1]
     let end = r.ends[i - 1]
@@ -343,8 +444,8 @@ pub fn number(mut r: Record, i: int) -> f64 {
 }
 
 /// Give the record `n` fields, dropping the last ones or adding empty ones.
-pub fn resize(mut r: Record, n: int) {
-    split_all(mut r)
+pub fn resize(mut r: Record, n: int, mut s: pattern.Spaces) {
+    split_all(mut r, mut s)
     while r.starts.len > n {
         drop_last(mut r.starts)
         drop_last(mut r.ends)
@@ -377,9 +478,16 @@ fn drop_last(mut list: List[int]) {
 
 /// Make field `i` (1 on) a value of that kind, adding empty fields before it when
 /// needed. A NUMBER's text is not wanted.
-pub fn set_field(mut r: Record, i: int, bytes: List[byte], kind: int, number: f64) {
-    split_all(mut r)
-    if r.starts.len < i { resize(mut r, i) }
+pub fn set_field(
+    mut r: Record,
+    i: int,
+    bytes: List[byte],
+    kind: int,
+    number: f64,
+    mut s: pattern.Spaces,
+) {
+    split_all(mut r, mut s)
+    if r.starts.len < i { resize(mut r, i, mut s) }
     let from = r.pool.len
     copy_range(mut r.pool, bytes, 0, bytes.len)
     r.starts[i - 1] = -from - 1
@@ -424,6 +532,7 @@ fn next_ended(mut r: Record) -> bool ! {io} {
         let end = bytes_find(r.chunk, r.record_byte, from) else r.filled
         if end < r.filled {
             r.at = end + 1
+            r.previous = r.record_byte as int
             if carried {
                 copy_range(mut r.text, r.chunk, from, end)
                 let hi = r.text.len
@@ -464,6 +573,7 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
             if b as int == 10 {
                 if pending {
                     r.after_paragraph = true
+                    r.previous = 10
                     let hi = r.text.len
                     begin(mut r, true, 0, hi)
                     return true
@@ -492,13 +602,115 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
     false
 }
 
+// Where the separator is that ends a record starting at `from`: its bytes, in
+// `bytes`, whose first `hi` count.
+fn separated(
+    bytes: List[byte],
+    from: int,
+    hi: int,
+    first: bool,
+    p: pattern.Pattern,
+    mut w: re.Workspace,
+) -> re.Span ! {none} {
+    // The byte before the record is in view, so that `^` does not hold.
+    let lo = if first then from else from - 1
+    if !pattern.solid_begin(p, mut w, bytes, lo, hi) { return none }
+    pattern.solid_next(p, mut w, bytes, lo, hi, from)?
+}
+
+// Read a record that ends at a match of a pattern. A match that reaches the end
+// of what is read may be longer, or none, with more; so more is read first.
+fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
+    let k = r.record_pattern
+    pattern.ready(mut s.separators, r.patterns, k)
+    if r.at == r.filled && !refill(mut r)? { return false }
+    let first = r.previous < 0
+    if r.at > 0 || first {
+        let from = r.at
+        var span = re.Span { lo: -1, hi: -1 }
+        let found = separated(
+            r.chunk,
+            from,
+            r.filled,
+            first,
+            r.patterns[k],
+            mut s.separators[k],
+        ) else re.Span { lo: -1, hi: -1 }
+        span = found
+        if span.lo >= 0 && span.hi < r.filled {
+            r.at = span.hi
+            r.previous = r.chunk[span.hi - 1] as int
+            begin(mut r, false, from, span.lo)
+            return true
+        }
+    }
+    // The record goes on past this chunk, or starts one: gather it in `text`,
+    // after the byte before it.
+    (mut r.text).reset()
+    let skip = if first then 0 else 1
+    if !first { (mut r.text).push(r.previous as byte) }
+    copy_range(mut r.text, r.chunk, r.at, r.filled)
+    r.at = r.filled
+    var searched = 0
+    while true {
+        // Twice as much each time, so that a long record is not searched again
+        // for every chunk.
+        let ended = !refill(mut r)?
+        if !ended {
+            copy_range(mut r.text, r.chunk, 0, r.filled)
+            r.at = r.filled
+            if r.text.len < 2 * searched { continue }
+        }
+        searched = r.text.len
+        let found = separated(
+            r.text,
+            skip,
+            r.text.len,
+            first,
+            r.patterns[k],
+            mut s.separators[k],
+        ) else re.Span { lo: -1, hi: -1 }
+        if found.lo >= 0 && (found.hi < r.text.len || ended) {
+            // What follows it is still in the last chunk, or is kept.
+            let rest = r.text.len - found.hi
+            r.previous = r.text[found.hi - 1] as int
+            if rest <= r.filled {
+                r.at = r.filled - rest
+            } else {
+                give_back(mut r, found.hi)
+            }
+            begin(mut r, true, skip, found.lo)
+            return true
+        }
+        if ended {
+            let hi = r.text.len
+            if hi == skip { return false }
+            r.previous = r.text[hi - 1] as int
+            begin(mut r, true, skip, hi)
+            return true
+        }
+    }
+    false
+}
+
+// Make the bytes of `text` from `from` on the chunk again: more than one chunk
+// was read to find a separator.
+fn give_back(mut r: Record, from: int) {
+    let n = r.text.len - from
+    while r.chunk.len < n { (mut r.chunk).push(0 as byte) }
+    for i in 0..n { r.chunk[i] = r.text[from + i] }
+    r.at = 0
+    r.filled = n
+}
+
 /// Read the next record; false at the end of the input, with the last record
 /// left as it is.
-pub fn next(mut r: Record) -> bool ! {io} {
+pub fn next(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
     while r.after_paragraph {
         while r.at < r.filled && r.chunk[r.at] as int == 10 { r.at += 1 }
         if r.at < r.filled || !refill(mut r)? { r.after_paragraph = false }
     }
     if r.record_mode == PARAGRAPHS { return next_paragraph(mut r)? }
+    if r.record_mode == PATTERN { return next_matched(mut r, mut s)? }
     next_ended(mut r)?
 }

@@ -3,6 +3,7 @@
 use digits
 use lex
 use parse
+use pattern
 use record
 use run
 
@@ -17,8 +18,9 @@ fn beyond(text: str) -> int {
 }
 
 fn field(mut r: record.Record, i: int) -> List[byte] {
+    var s = pattern.spaces()
     var out = List[byte]()
-    if record.has(mut r, i) { record.put_field(r, i, mut out) }
+    if record.has(mut r, i, mut s) { record.put_field(r, i, mut out) }
     out
 }
 
@@ -33,38 +35,43 @@ fn whole(mut r: record.Record, ofs: str) -> List[byte] {
 fn main() {
     // What this build reads and cannot run is found before anything runs.
     assert(beyond("BEGIN {{ print }}\n{{ $1 = NF; print }}\nEND {{ print NR }}") == 0)
-    assert(beyond("BEGIN {{ }}\nBEGIN {{ x = y ~ 2 }}") == 2)
+    assert(beyond("BEGIN {{ }}\nBEGIN {{ x = y in z }}") == 2)
     assert(
-        beyond("/x/") == 1 && beyond("{{ if (x) y }}") == 1 && beyond("{{ print > \"f\" }}") == 1,
+        beyond("/x/, $1 !~ 2 {{ print match($0, /y/) }}") == 0 &&
+            beyond("{{ if (x) y }}") == 1 &&
+            beyond("{{ print > \"f\" }}") == 1,
     )
     assert(beyond("{{ print \"\\q\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
     assert(beyond("{{ print 0x10 % 010 ^ 2 / 3, !a && b || c ? d : e < f }}") == 0)
     assert(run.unfinished(parse.program("BEGIN {{ x\ny = 0x1.8 }}".bytes())) == 2)
     assert(run.unfinished(parse.program("BEGIN {{ y = 0x1.8p1 1.8 }}".bytes())) == 0)
 
+    var s = pattern.spaces()
     var r = record.new()
-    assert(record.count(mut r) == 0)
+    assert(record.count(mut r, mut s) == 0)
     record.set_whole(mut r, " a  b\tc ".bytes(), record.INPUT, 0.0)
     // Only the fields asked for are looked for.
     assert(is(field(mut r, 1), "a") && r.starts.len == 1)
-    assert(record.count(mut r) == 3 && is(field(mut r, 3), "c") && !record.has(mut r, 4))
+    assert(
+        record.count(mut r, mut s) == 3 && is(field(mut r, 3), "c") && !record.has(mut r, 4, mut s),
+    )
     assert(is(whole(mut r, "-"), " a  b\tc "), "an unchanged record keeps its text")
-    record.set_field(mut r, 2, "X Y".bytes(), record.TEXT, 0.0)
-    assert(is(whole(mut r, "-"), "a-X Y-c") && record.count(mut r) == 3)
-    record.set_field(mut r, 5, "e".bytes(), record.TEXT, 0.0)
+    record.set_field(mut r, 2, "X Y".bytes(), record.TEXT, 0.0, mut s)
+    assert(is(whole(mut r, "-"), "a-X Y-c") && record.count(mut r, mut s) == 3)
+    record.set_field(mut r, 5, "e".bytes(), record.TEXT, 0.0, mut s)
     assert(is(whole(mut r, "-"), "a-X Y-c--e"))
-    record.resize(mut r, 1)
+    record.resize(mut r, 1, mut s)
     assert(is(whole(mut r, "-"), "a") && field(mut r, 2).len == 0)
     r.field_mode = record.BYTE
     r.field_byte = 58 as byte
     record.set_whole(mut r, ":a:".bytes(), record.INPUT, 0.0)
-    assert(record.count(mut r) == 3 && field(mut r, 3).len == 0 && is(field(mut r, 2), "a"))
+    assert(record.count(mut r, mut s) == 3 && field(mut r, 3).len == 0 && is(field(mut r, 2), "a"))
 
     // A field that was assigned a number is written by the format in force.
     record.set_whole(mut r, "a:b:c".bytes(), record.INPUT, 0.0)
-    record.set_field(mut r, 2, List[byte](), record.NUMBER, 2.25)
+    record.set_field(mut r, 2, List[byte](), record.NUMBER, 2.25, mut s)
     assert(record.kind_of(r, 1) == record.INPUT && record.kind_of(r, 2) == record.NUMBER)
-    assert(record.number(mut r, 2) == 2.25)
+    assert(record.number(mut r, 2, mut s) == 2.25)
     assert(is(whole(mut r, ":"), "a:2.2:c") && r.kind == record.TEXT)
     record.set_whole(mut r, "7".bytes(), record.NUMBER, 7.0)
     assert(record.kind_of(r, 1) == record.INPUT && r.kind == record.NUMBER)
