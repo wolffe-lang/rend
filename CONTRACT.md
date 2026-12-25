@@ -399,7 +399,7 @@ Then sorting, the bit functions and `strtonum`.
   `or(2 ^ 60, 1)` is 1.
 - `strtonum` reads `011` as octal in a text, and as 11 in input that looks like a number.
 
-Cases: 151 by hand, written before the code.
+Cases: 151 by hand, 109 of them written before the code.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
