@@ -53,8 +53,8 @@ decided for later, are explained in
 `tests/parse/`: whether it takes each one, and whether a program and rend's fully
 parenthesised copy of it do the same thing.
 
-Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. All of them run.
+Nineteen workloads are frozen in `tests/workloads.json`, with bounds on memory
+beside gawk's. All of them run but `call-deep`, a recursion a million calls deep.
 
 ## Clean room
 

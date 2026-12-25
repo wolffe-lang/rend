@@ -297,16 +297,22 @@ which are there already.
   between steps, so nothing a frame keeps lies in a turn's region.
 - The guard of M8 is deleted, with what reads the system's limit, and `call-depth` goes
   from `docs/DIFFERENCES.md`.
-- What nests in the program's own text is measured too: parentheses, blocks and long
-  chains of joins, thousands deep, which the parser and the preparation still walk by
-  calling themselves. Where one fails before gawk does, it is mended here.
+- The program's own text may be as deep as gawk takes it. Measured on gawk 5.4.2: its
+  parser gives up at about 9,980 nested parentheses, 4,990 nested subscripts, calls,
+  assignments or blocks, and 1,980 nested `if`; a chain of joins or of sums has no limit.
+  Before this milestone a release build fails sooner only at parentheses, 7,744, and at
+  chains past some 32,000; a development build fails sooner at parentheses, subscripts,
+  calls, assignments and both chains. A chain is walked by a loop, and what nests must
+  hold to gawk's limits in both builds.
+- A chain of 40,000 joins takes a release build 21 seconds and gawk a tenth of one: each
+  join looks through the whole chain below it again. That is mended here too.
 
-Cases: 12 tables. Six are recursions, three shapes at 100,000 and at 1,000,000 calls
-deep, and pass in the development build and the release build alike; six nest in the
-program's text. gawk is measured at these depths first, under a cap on memory.
+Cases: 12 by hand. Six are recursions, three shapes at 100,000 and at 1,000,000 calls
+deep; gawk takes 445 to 593 MiB for the deepest. Four nest in the program's text to just
+under gawk's limit, and two are chains of 40,000. All pass in both builds.
 Speed: the rule for the frozen workloads holds. Three more are frozen before the change:
-a call in a loop, a call that passes text, and the recursion 1,000,000 deep, which also
-records the memory a frame takes.
+`call-loop`, `call-text`, and `call-deep`, the recursion 1,000,000 deep, which may take
+no more than twice gawk's memory.
 Control: a call run as one of the evaluator's own again, which fails the six recursions
 and nothing else.
 
@@ -360,9 +366,9 @@ a new commit in `vendor.toml`.
 
 ## Speed and memory
 
-Sixteen workloads are frozen now, before the code that will run them
-(`tests/workloads.json`, `tools/workloads.py`): the programs, the inputs by
-digest, and the milestone that first runs each. A milestone that can run a row
+Nineteen workloads are frozen, each before the code that runs it: sixteen at the start
+and three for M8b (`tests/workloads.json`, `tools/workloads.py`): the programs, the inputs
+by digest, and the milestone that first runs each. A milestone that can run a row
 turns it on in the same change, with gawk's numbers beside rend's.
 
 - **Memory** is gated on every run: at most 2 to 4 times gawk's peak, by row,
