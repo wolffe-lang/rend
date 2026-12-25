@@ -213,22 +213,20 @@ pub fn beyond(program: parse.Program) -> int {
     0
 }
 
-// Whether running an expression changes no variable, field or file: then it can
-// run before what stands to its left is read.
-fn harmless(program: parse.Program, at: int) -> bool {
+// Whether running an expression leaves variable `name` as it is: then it can run
+// before the variable is read. A call or a read of input might change anything.
+fn leaves(program: parse.Program, at: int, name: int) -> bool {
     let kind = program.nodes[at].kind
-    let calm = kind == parse.NUMBER ||
-        kind == parse.STRING ||
-        kind == parse.NAME ||
-        kind == parse.FIELD ||
-        kind == parse.CONCAT ||
-        kind == parse.PAREN ||
-        kind == parse.BINARY ||
-        kind == parse.UNARY ||
-        kind == parse.COMPARE
-    if !calm { return false }
+    if kind == parse.CALL || kind == parse.GETLINE || kind == parse.PIPE_GETLINE { return false }
+    if kind == parse.BUILTIN && lex.builtin(program.nodes[at].value) != "match" { return false }
+    if kind == parse.ASSIGN || kind == parse.BEFORE || kind == parse.AFTER {
+        let place = child(program, at, 0)
+        if program.nodes[place].kind == parse.NAME && program.nodes[place].value == name {
+            return false
+        }
+    }
     for i in 0..program.nodes[at].count {
-        if !harmless(program, child(program, at, i)) { return false }
+        if !leaves(program, child(program, at, i), name) { return false }
     }
     true
 }
@@ -242,7 +240,7 @@ fn adds_to_itself(program: parse.Program, at: int) -> bool {
         return false
     }
     while program.nodes[joined].kind == parse.CONCAT {
-        if !harmless(program, child(program, joined, 1)) { return false }
+        if !leaves(program, child(program, joined, 1), program.nodes[place].value) { return false }
         joined = child(program, joined, 0)
     }
     program.nodes[joined].kind == parse.NAME &&
