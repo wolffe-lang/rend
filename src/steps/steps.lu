@@ -1,0 +1,543 @@
+//! Turning what calls the program's own functions into steps, so that a call is a
+//! place to come back to in a list, not a call of the evaluator by itself, and may go as
+//! deep as memory lets it.
+//!
+//! A function's body, and a rule with a call in it, becomes a flat list of steps over
+//! nodes that hold no call. Such a node is made again with a hidden local variable where
+//! a call was: the call has run before, and left its answer there. What stands before a
+//! call in the same expression is worked out before it, and kept in a hidden variable
+//! too. So the evaluator runs each piece as it runs any other, and what an operator does
+//! is written once.
+//!
+//! A hidden variable is a NAME whose `value` is below 0: -1 for the first place of the
+//! running function's, where its parameters are, and so on down.
+
+use lex
+use parse
+
+/// Run statement `a`; `b` and `c` are where `break` and `continue` go.
+pub const DO: int = 0
+
+/// Give the place `b` of the running function what `a` is worth.
+pub const SET: int = 1
+
+/// Give the place `b` the number `a`, 0 or 1.
+pub const FLAG: int = 2
+
+/// Bind what `a` is to parameter `b` of the function that item `c` is; `b` is -1 for one
+/// argument too many.
+pub const ARGUMENT: int = 3
+
+/// Make the call `a` of the function that item `b` is, or -1 when there is none; its
+/// answer goes to the place `c`, or nowhere for -1.
+pub const CALL: int = 4
+
+/// Go to step `b`.
+pub const JUMP: int = 5
+
+/// Go to step `b` when `a` is true.
+pub const WHEN: int = 6
+
+/// Go to step `b` when `a` is false.
+pub const UNLESS: int = 7
+
+/// Go back with what `a` is worth, or with nothing for -1.
+pub const RETURN: int = 8
+
+/// List the keys the array of the loop `a` has.
+pub const KEYS: int = 9
+
+/// Give the variable of the loop `a` its next key, or forget them all and go to step `b`.
+pub const KEY: int = 10
+
+/// Forget the keys, on the way out by `break`.
+pub const FORGET: int = 11
+
+/// The end of a rule's action.
+pub const END: int = 12
+
+struct Maker {
+    out: parse.Program,
+    /// For each node as it was read, whether a call is it or under it.
+    holds: List[bool],
+    /// For each name, which item is the function of that name, or -1.
+    defined: List[int],
+    /// How many parameters the function has, how many hidden variables are in use, and
+    /// how many ever were.
+    takes: int,
+    height: int,
+    most: int,
+    /// Where each label is, by number; and those of `break` and `continue`, or -1.
+    labels: List[int],
+    leave: int,
+    again: int,
+}
+
+fn kind_of(k: Maker, at: int) -> int {
+    k.out.nodes[at].kind
+}
+
+fn child(k: Maker, at: int, i: int) -> int {
+    k.out.children[k.out.nodes[at].first + i]
+}
+
+fn holds(k: Maker, at: int) -> bool {
+    at < k.holds.len && k.holds[at]
+}
+
+fn emit(mut k: Maker, op: int, a: int, b: int, c: int) {
+    (mut k.out.steps).push(parse.Step { op: op, a: a, b: b, c: c })
+}
+
+fn label(mut k: Maker) -> int {
+    (mut k.labels).push(-1)
+    k.labels.len - 1
+}
+
+fn here(mut k: Maker, l: int) {
+    k.labels[l] = k.out.steps.len
+}
+
+// A node like `at` over other children.
+fn made(mut k: Maker, at: int, kids: List[int]) -> int {
+    let first = k.out.children.len
+    for kid in kids { (mut k.out.children).push(kid) }
+    let node = parse.Node {
+        kind: k.out.nodes[at].kind,
+        value: k.out.nodes[at].value,
+        first: first,
+        count: kids.len,
+        line: k.out.nodes[at].line,
+    }
+    (mut k.out.nodes).push(node)
+    (mut k.out.origins).push(at)
+    k.out.nodes.len - 1
+}
+
+// The node that names hidden variable `i`.
+fn hidden(mut k: Maker, i: int, line: int) -> int {
+    let node = parse.Node {
+        kind: parse.NAME,
+        value: -1 - k.takes - i,
+        first: 0,
+        count: 0,
+        line: line,
+    }
+    (mut k.out.nodes).push(node)
+    (mut k.out.origins).push(-1)
+    k.out.nodes.len - 1
+}
+
+fn is_hidden(k: Maker, at: int, i: int) -> bool {
+    k.out.nodes[at].kind == parse.NAME && k.out.nodes[at].value == -1 - k.takes - i
+}
+
+// Hidden variable `i` and those before it are in use, and no other.
+fn uses(mut k: Maker, i: int) {
+    k.height = i + 1
+    if k.height > k.most { k.most = k.height }
+}
+
+// Keep what a node is worth in hidden variable `i`: the node that names it.
+fn keep(mut k: Maker, at: int, i: int) -> int {
+    let line = k.out.nodes[at].line
+    if !is_hidden(k, at, i) { emit(mut k, SET, at, k.takes + i, 0) }
+    uses(mut k, i)
+    hidden(mut k, i, line)
+}
+
+// Work an expression out before what comes next. A constant can wait.
+fn stored(mut k: Maker, at: int) -> int {
+    let i = k.height
+    let n = lower(mut k, at)
+    if kind_of(k, n) == parse.NUMBER || kind_of(k, n) == parse.STRING {
+        k.height = i
+        return n
+    }
+    keep(mut k, n, i)
+}
+
+// The children of a node in the order they are worked out: only `getline < file` has
+// another than they are written in.
+fn turn(k: Maker, at: int, i: int) -> int {
+    let count = k.out.nodes[at].count
+    if kind_of(k, at) == parse.GETLINE then count - 1 - i else i
+}
+
+// Whether child `i` of a node is not a value there but a place to change, whose
+// subscripts alone are values.
+fn is_place(k: Maker, at: int, i: int) -> bool {
+    let kind = kind_of(k, at)
+    if kind == parse.BEFORE || kind == parse.AFTER { return true }
+    if kind == parse.PIPE_GETLINE { return i == 1 }
+    if kind == parse.GETLINE { return i == 0 && k.out.nodes[at].value & parse.VARIABLE != 0 }
+    if kind != parse.BUILTIN { return false }
+    let name = lex.builtin(k.out.nodes[at].value)
+    if name == "split" { return i == 1 }
+    let under = kind_of(k, child(k, at, i))
+    (name == "sub" || name == "gsub") &&
+        i == 2 &&
+        (under == parse.NAME || under == parse.FIELD || under == parse.INDEX)
+}
+
+// Whether child `i` of a node is a pattern written as one, to be searched with. Anywhere
+// else such a pattern is a value: whether it matches the record.
+fn is_pattern(k: Maker, at: int, i: int) -> bool {
+    if kind_of(k, child(k, at, i)) != parse.REGEX { return false }
+    if kind_of(k, at) == parse.MATCH { return i == 1 }
+    if kind_of(k, at) != parse.BUILTIN { return false }
+    let name = lex.builtin(k.out.nodes[at].value)
+    name == "match" && i == 1 ||
+        name == "split" && i == 2 ||
+        (name == "sub" || name == "gsub") && i == 0
+}
+
+// A node made again over children that hold no call, each worked out in its turn.
+fn over(mut k: Maker, at: int) -> int {
+    let count = k.out.nodes[at].count
+    var kids = List[int]()
+    var last = -1
+    for i in 0..count {
+        (mut kids).push(child(k, at, i))
+        if holds(k, child(k, at, turn(k, at, i))) { last = i }
+    }
+    for i in 0..last + 1 {
+        let which = turn(k, at, i)
+        let kid = kids[which]
+        if is_place(k, at, which) {
+            // A place is its array or its field, and what says which one.
+            if holds(k, kid) { kids[which] = over(mut k, kid) }
+        } else if i < last {
+            if !is_pattern(k, at, which) { kids[which] = stored(mut k, kid) }
+        } else {
+            kids[which] = lower(mut k, kid)
+        }
+    }
+    made(mut k, at, kids)
+}
+
+// A chain of one kind of operator from its end at `at` down to its first link.
+fn links(k: Maker, at: int) -> List[int] {
+    let kind = kind_of(k, at)
+    var all = List[int]()
+    (mut all).push(at)
+    var left = child(k, at, 0)
+    // A join in parentheses is one text by the time the next is joined to it.
+    while kind_of(k, left) == kind && (kind != parse.CONCAT || k.out.nodes[left].value == 0) {
+        (mut all).push(left)
+        left = child(k, left, 0)
+    }
+    all
+}
+
+fn sum(mut k: Maker, at: int) -> int {
+    let i = k.height
+    let all = links(k, at)
+    var j = all.len
+    var n = child(k, all[j - 1], 0)
+    if holds(k, n) { n = lower(mut k, n) }
+    while j > 0 {
+        j -= 1
+        let link = all[j]
+        if !holds(k, link) {
+            n = link
+            continue
+        }
+        let right = child(k, link, 1)
+        if holds(k, right) {
+            // The left is worked out whole before the call: it may divide by zero.
+            n = keep(mut k, n, i)
+            let r = lower(mut k, right)
+            n = made(mut k, link, [n, r])
+        } else {
+            n = made(mut k, link, [n, right])
+        }
+    }
+    n
+}
+
+fn join(mut k: Maker, at: int) -> int {
+    let all = links(k, at)
+    var parts = List[int]()
+    (mut parts).push(child(k, all[all.len - 1], 0))
+    var j = all.len
+    while j > 0 {
+        j -= 1
+        (mut parts).push(child(k, all[j], 1))
+    }
+    var last = 0
+    for i in 0..parts.len { if holds(k, parts[i]) { last = i } }
+    // Each part is kept as it is, and becomes text when they are all there.
+    for i in 0..last { parts[i] = stored(mut k, parts[i]) }
+    parts[last] = lower(mut k, parts[last])
+    var n = parts[0]
+    for i in 1..parts.len { n = made(mut k, all[all.len - i], [n, parts[i]]) }
+    n
+}
+
+fn call(mut k: Maker, at: int, answer: int) {
+    let item = k.defined[k.out.nodes[at].value]
+    let takes = if item < 0 then 0 else k.out.nodes[k.out.items[item]].count - 1
+    for i in 0..k.out.nodes[at].count {
+        let height = k.height
+        let n = lower(mut k, child(k, at, i))
+        emit(mut k, ARGUMENT, n, if i < takes then i else -1, item)
+        k.height = height
+    }
+    emit(mut k, CALL, at, item, answer)
+}
+
+// Leave what an expression is worth in hidden variable `i`.
+fn into(mut k: Maker, at: int, i: int) {
+    let n = lower(mut k, at)
+    let _kept = keep(mut k, n, i)
+}
+
+/// The node to run in an expression's place, once the steps this adds have run.
+fn lower(mut k: Maker, at: int) -> int {
+    if !holds(k, at) { return at }
+    let kind = kind_of(k, at)
+    let i = k.height
+    if kind == parse.CALL {
+        call(mut k, at, k.takes + i)
+        uses(mut k, i)
+        return hidden(mut k, i, k.out.nodes[at].line)
+    }
+    if kind == parse.CONDITION {
+        let other = label(mut k)
+        let end = label(mut k)
+        test(mut k, child(k, at, 0), false, other)
+        into(mut k, child(k, at, 1), i)
+        emit(mut k, JUMP, -1, end, 0)
+        here(mut k, other)
+        k.height = i
+        into(mut k, child(k, at, 2), i)
+        here(mut k, end)
+        return hidden(mut k, i, k.out.nodes[at].line)
+    }
+    if kind == parse.AND || kind == parse.OR {
+        let no = label(mut k)
+        let end = label(mut k)
+        test(mut k, at, false, no)
+        emit(mut k, FLAG, 1, k.takes + i, 0)
+        emit(mut k, JUMP, -1, end, 0)
+        here(mut k, no)
+        emit(mut k, FLAG, 0, k.takes + i, 0)
+        here(mut k, end)
+        uses(mut k, i)
+        return hidden(mut k, i, k.out.nodes[at].line)
+    }
+    if kind == parse.BINARY { return sum(mut k, at) }
+    if kind == parse.CONCAT { return join(mut k, at) }
+    if kind == parse.ASSIGN {
+        // The value first, then the place.
+        let place = child(k, at, 0)
+        let given = child(k, at, 1)
+        if !holds(k, place) {
+            let n = lower(mut k, given)
+            return made(mut k, at, [place, n])
+        }
+        let n = stored(mut k, given)
+        let p = over(mut k, place)
+        return made(mut k, at, [p, n])
+    }
+    over(mut k, at)
+}
+
+// Go to `to` when an expression is as `wanted`, true or false.
+fn test(mut k: Maker, at: int, wanted: bool, to: int) {
+    let kind = kind_of(k, at)
+    let height = k.height
+    if holds(k, at) && kind == parse.PAREN { return test(mut k, child(k, at, 0), wanted, to) }
+    if holds(k, at) && kind == parse.UNARY && k.out.nodes[at].value == 33 {
+        return test(mut k, child(k, at, 0), !wanted, to)
+    }
+    if holds(k, at) && (kind == parse.AND || kind == parse.OR) {
+        // The first false ends a chain of `&&`, and the first true one of `||`.
+        let ends = kind == parse.OR
+        let all = links(k, at)
+        let past = if wanted == ends then to else label(mut k)
+        test(mut k, child(k, all[all.len - 1], 0), ends, past)
+        var j = all.len
+        while j > 1 {
+            j -= 1
+            test(mut k, child(k, all[j], 1), ends, past)
+        }
+        test(mut k, child(k, at, 1), wanted, to)
+        if past != to { here(mut k, past) }
+        return
+    }
+    let n = lower(mut k, at)
+    emit(mut k, if wanted then WHEN else UNLESS, n, to, 0)
+    k.height = height
+}
+
+// `return` with an expression.
+fn answer(mut k: Maker, at: int) {
+    let kind = kind_of(k, at)
+    if kind == parse.PAREN { return answer(mut k, child(k, at, 0)) }
+    if kind == parse.CONDITION {
+        let other = label(mut k)
+        test(mut k, child(k, at, 0), false, other)
+        answer(mut k, child(k, at, 1))
+        here(mut k, other)
+        return answer(mut k, child(k, at, 2))
+    }
+    let height = k.height
+    let n = lower(mut k, at)
+    emit(mut k, RETURN, n, 0, 0)
+    k.height = height
+}
+
+fn repeat(mut k: Maker, at: int) {
+    let kind = kind_of(k, at)
+    let (leave, again) = (k.leave, k.again)
+    let top = label(mut k)
+    let next = label(mut k)
+    let end = label(mut k)
+    k.leave = end
+    k.again = next
+    if kind == parse.WHILE {
+        k.again = top
+        here(mut k, top)
+        test(mut k, child(k, at, 0), false, end)
+        statement(mut k, child(k, at, 1))
+        emit(mut k, JUMP, -1, top, 0)
+    } else if kind == parse.DO {
+        here(mut k, top)
+        statement(mut k, child(k, at, 0))
+        here(mut k, next)
+        test(mut k, child(k, at, 1), true, top)
+    } else if kind == parse.FOR {
+        statement(mut k, child(k, at, 0))
+        here(mut k, top)
+        if kind_of(k, child(k, at, 1)) != parse.EMPTY {
+            test(mut k, child(k, at, 1), false, end)
+        }
+        statement(mut k, child(k, at, 3))
+        here(mut k, next)
+        statement(mut k, child(k, at, 2))
+        emit(mut k, JUMP, -1, top, 0)
+    } else {
+        let done = label(mut k)
+        k.again = top
+        emit(mut k, KEYS, at, 0, 0)
+        here(mut k, top)
+        emit(mut k, KEY, at, done, 0)
+        statement(mut k, child(k, at, 2))
+        emit(mut k, JUMP, -1, top, 0)
+        here(mut k, end)
+        emit(mut k, FORGET, -1, 0, 0)
+        here(mut k, done)
+    }
+    if kind != parse.FOR_IN { here(mut k, end) }
+    k.leave = leave
+    k.again = again
+}
+
+fn statement(mut k: Maker, at: int) {
+    let kind = kind_of(k, at)
+    if kind == parse.EMPTY { return }
+    if kind == parse.BREAK { return emit(mut k, JUMP, -1, k.leave, 0) }
+    if kind == parse.CONTINUE { return emit(mut k, JUMP, -1, k.again, 0) }
+    if kind == parse.RETURN {
+        if k.out.nodes[at].count == 0 || kind_of(k, child(k, at, 0)) == parse.EMPTY {
+            return emit(mut k, RETURN, -1, 0, 0)
+        }
+        return answer(mut k, child(k, at, 0))
+    }
+    if !holds(k, at) { return emit(mut k, DO, at, k.leave, k.again) }
+    if kind == parse.BLOCK {
+        for i in 0..k.out.nodes[at].count { statement(mut k, child(k, at, i)) }
+        return
+    }
+    if kind == parse.IF {
+        let other = label(mut k)
+        test(mut k, child(k, at, 0), false, other)
+        statement(mut k, child(k, at, 1))
+        if k.out.nodes[at].count < 3 { return here(mut k, other) }
+        let end = label(mut k)
+        emit(mut k, JUMP, -1, end, 0)
+        here(mut k, other)
+        statement(mut k, child(k, at, 2))
+        return here(mut k, end)
+    }
+    if kind == parse.WHILE || kind == parse.DO || kind == parse.FOR || kind == parse.FOR_IN {
+        return repeat(mut k, at)
+    }
+    k.height = 0
+    if kind == parse.EXPRESSION && kind_of(k, child(k, at, 0)) == parse.CALL {
+        return call(mut k, child(k, at, 0), -1)
+    }
+    let n = over(mut k, at)
+    emit(mut k, DO, n, -1, -1)
+    k.height = 0
+}
+
+/// The same program with its steps. For item `i` they begin at `starts[3 * i]` for its
+/// action or body, and at the two after that for its patterns, or are -1 when it runs as
+/// it was read; and it has `hidden[i]` hidden variables.
+pub fn lower_program(take program: parse.Program) -> parse.Program {
+    var k = Maker {
+        out: program,
+        holds: List[bool](),
+        defined: List[int](),
+        takes: 0,
+        height: 0,
+        most: 0,
+        labels: List[int](),
+        leave: -1,
+        again: -1,
+    }
+    // A node is made after everything under it.
+    for at in 0..k.out.nodes.len {
+        var some = k.out.nodes[at].kind == parse.CALL
+        for i in 0..k.out.nodes[at].count { if k.holds[child(k, at, i)] { some = true } }
+        (mut k.holds).push(some)
+        (mut k.out.origins).push(at)
+    }
+    for _ in k.out.pools.names { (mut k.defined).push(-1) }
+    for i in 0..k.out.items.len {
+        let item = k.out.items[i]
+        if kind_of(k, item) == parse.FUNCTION { k.defined[k.out.nodes[item].value] = i }
+    }
+    for i in 0..k.out.items.len {
+        let item = k.out.items[i]
+        let function = kind_of(k, item) == parse.FUNCTION
+        let last = k.out.nodes[item].count - 1
+        let body = child(k, item, last)
+        k.takes = if function then last else 0
+        k.most = 0
+        k.height = 0
+        if function || holds(k, body) {
+            (mut k.out.starts).push(k.out.steps.len)
+            statement(mut k, body)
+            if function { emit(mut k, RETURN, -1, 0, 0) } else { emit(mut k, END, -1, 0, 0) }
+        } else {
+            (mut k.out.starts).push(-1)
+        }
+        for j in 0..2 {
+            if !function && j < last && holds(k, child(k, item, j)) {
+                (mut k.out.starts).push(k.out.steps.len)
+                k.height = 0
+                answer(mut k, child(k, item, j))
+            } else {
+                (mut k.out.starts).push(-1)
+            }
+        }
+        (mut k.out.hidden).push(k.most)
+    }
+    for i in 0..k.out.steps.len {
+        let op = k.out.steps[i].op
+        if op == JUMP || op == WHEN || op == UNLESS || op == KEY || op == DO {
+            let l = k.out.steps[i].b
+            if l >= 0 { k.out.steps[i].b = k.labels[l] }
+        }
+        if op == DO {
+            let l = k.out.steps[i].c
+            if l >= 0 { k.out.steps[i].c = k.labels[l] }
+        }
+    }
+    let Maker { out, .. } = k
+    out
+}

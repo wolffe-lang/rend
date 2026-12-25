@@ -13,12 +13,12 @@
 use digits
 use form
 use lex
-use limit
 use num
 use parse
 use pattern
 use re
 use record
+use steps
 use stream
 use table
 
@@ -72,6 +72,9 @@ pub struct Machine {
     /// are running follow the program's own variables in all of these.
     names: List[int],
     origins: List[int],
+    /// And the first of all it came from, itself when it came from none: that none of
+    /// them is a scalar or an array yet is known there, for all of them.
+    roots: List[int],
     /// Whether a variable's array goes when it does.
     owned: List[bool],
     /// The arrays no variable has.
@@ -82,27 +85,27 @@ pub struct Machine {
     /// For the left operand of a node of its own kind, that node: the next one up a chain
     /// such as `a + b + c`. Else -1.
     above: List[int],
-    /// Each name's function, as its node, or -1.
-    defined: List[int],
-    /// What a call of it takes of the stack.
-    takes: List[int],
     /// How many variables are the program's own; where the running function's are, and
     /// where the next one's go.
     globals: int,
     frame: int,
     top: int,
-    /// What the calls that are running take of the stack, what they may, and whether
-    /// that is by the system's limit yet.
-    stack: int,
-    room: int,
-    asked: bool,
+    /// The step that runs next; and for each call that is running, five places: the step
+    /// to go back to, where its function's variables begin, where its caller's do, where
+    /// the answer goes, or -1, and how many loops over keys were on.
+    at: int,
+    calls: List[int],
+    /// The keys of each loop over an array that calls stand in, where each key ends, and
+    /// which is next.
+    keys: List[List[byte]],
+    ends: List[List[int]],
+    next: List[int],
     /// What the last function returned.
     returned: int,
     returned_number: f64,
     returned_text: List[byte],
-    /// The kind of item that is running, and what is on its way out of a function to it.
+    /// The kind of item that is running.
     section: int,
-    leaving: int,
     /// Each numeric constant's value, beside the program's constants.
     constants: List[f64],
     /// Where NR and FNR are among the variables, or -1.
@@ -548,23 +551,23 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         table_of: List[int](),
         names: List[int](),
         origins: List[int](),
+        roots: List[int](),
         owned: List[bool](),
         spare: List[int](),
         slots: List[int](),
         above: List[int](),
-        defined: List[int](),
-        takes: List[int](),
         globals: program.pools.names.len,
         frame: 0,
         top: program.pools.names.len,
-        stack: 0,
-        room: limit.UNASKED,
-        asked: false,
+        at: 0,
+        calls: List[int](),
+        keys: List[List[byte]](),
+        ends: List[List[int]](),
+        next: List[int](),
         returned: record.UNSET,
         returned_number: 0.0,
         returned_text: List[byte](),
         section: 0,
-        leaving: GO,
         constants: List[f64](),
         nr_at: -1,
         fnr_at: -1,
@@ -632,21 +635,18 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     }
     for at in 0..program.nodes.len {
         (mut m.slots).push(
-            if names_variable(program.nodes[at].kind) then program.nodes[at].value else 0,
+            if !names_variable(program.nodes[at].kind) then 0 else program.nodes[at].value,
         )
-    }
-    for _ in program.pools.names {
-        (mut m.defined).push(-1)
-        (mut m.takes).push(0)
     }
     for item in program.items {
         if program.nodes[item].kind != parse.FUNCTION { continue }
-        m.defined[program.nodes[item].value] = item
         let inside = child(program, item, program.nodes[item].count - 1)
         localize(program, mut m.slots, begins[inside], inside, item)
-        let depth = call_depth(program, inside)
-        m.takes[program.nodes[item].value] = CALL_TAKES +
-            LEVEL_TAKES * (if depth < 0 then 0 else depth)
+    }
+    // A node that was made from another names the same variable.
+    for at in 0..program.nodes.len {
+        let from = program.origins[at]
+        if from >= 0 && from != at { m.slots[at] = m.slots[from] }
     }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i])
@@ -676,6 +676,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         (mut m.table_of).push(-1)
         (mut m.names).push(i)
         (mut m.origins).push(-1)
+        (mut m.roots).push(i)
         (mut m.owned).push(false)
         (mut m.texts).push(if role == SUBSEP then [28 as byte] else first.bytes())
         (mut m.numbers).push(0.0)
@@ -835,10 +836,9 @@ fn scalar(program: parse.Program, mut m: Machine, slot: int, line: int) -> () ! 
         fatal(mut m, line, "attempt to use array `{name}' in a scalar context")?
     }
     // So is a variable it was given as, which nothing had used.
-    var place = slot
-    while place >= 0 && m.kinds[place] == record.UNSET {
-        m.read[place] = true
-        place = m.origins[place]
+    if m.kinds[slot] == record.UNSET {
+        m.read[slot] = true
+        m.read[m.roots[slot]] = true
     }
 }
 
@@ -866,24 +866,17 @@ fn named(
 // A parameter given a variable that nothing had used is an array as soon as that one
 // is.
 fn settle(mut m: Machine, slot: int) {
-    let from = m.origins[slot]
-    if from < 0 || m.kinds[slot] != record.UNSET { return }
-    settle(mut m, from)
-    if m.kinds[from] == ARRAY {
-        m.kinds[slot] = ARRAY
-        m.table_of[slot] = m.table_of[from]
-    }
+    let root = m.roots[slot]
+    if m.kinds[slot] != record.UNSET || m.kinds[root] != ARRAY { return }
+    m.kinds[slot] = ARRAY
+    m.table_of[slot] = m.table_of[root]
 }
 
 // Whether a variable could still become an array.
 fn untouched(mut m: Machine, slot: int) -> bool {
     settle(mut m, slot)
-    var place = slot
-    while place >= 0 {
-        if m.kinds[place] != record.UNSET || m.read[place] { return false }
-        place = m.origins[place]
-    }
-    true
+    let root = m.roots[slot]
+    m.kinds[slot] == record.UNSET && !m.read[slot] && m.kinds[root] == record.UNSET && !m.read[root]
 }
 
 // The table of a variable used as an array: a new one when it was never used.
@@ -903,16 +896,13 @@ fn array_of(program: parse.Program, mut m: Machine, slot: int, line: int) -> int
         let empty = table.new()
         (mut m.tables).push(copy empty)
     }
-    // It belongs to the variable the parameter came from, and to all between.
-    var place = slot
-    var last = slot
-    while place >= 0 {
+    // It belongs to the variable the parameter came from; those between see it there.
+    let root = m.roots[slot]
+    for place in [slot, root] {
         m.kinds[place] = ARRAY
         m.table_of[place] = k
-        last = place
-        place = m.origins[place]
     }
-    m.owned[last] = true
+    m.owned[root] = true
     k
 }
 
@@ -952,6 +942,7 @@ fn new_slot(mut m: Machine, name: int) -> int {
         (mut m.table_of).push(-1)
         (mut m.names).push(name)
         (mut m.origins).push(-1)
+        (mut m.roots).push(slot)
         (mut m.owned).push(false)
         return slot
     }
@@ -961,173 +952,303 @@ fn new_slot(mut m: Machine, name: int) -> int {
     m.read[slot] = false
     m.names[slot] = name
     m.origins[slot] = -1
+    m.roots[slot] = slot
     m.owned[slot] = false
     slot
 }
 
-// A call takes some of the one stack there is, more the deeper in its function it
-// stands. Measured for a call in each kind of place, a release build takes at most four
-// fifths of what these say: a run that would pass the end stops with a message, not a
-// fault. A development build takes several times as much and is not covered. This goes
-// with M8b (CONTRACT.md).
-const CALL_TAKES: int = 1000
-
-const LEVEL_TAKES: int = 450
-
-// How deep under a node the deepest call stands, or -1 when there is none. What is run
-// in another's place takes nothing.
-fn call_depth(program: parse.Program, at: int) -> int {
-    let kind = program.nodes[at].kind
-    var most = if kind == parse.CALL then 0 else -1
-    for i in 0..program.nodes[at].count {
-        let inner = call_depth(program, child(program, at, i))
-        if inner < 0 { continue }
-        let passes = kind == parse.IF ||
-            kind == parse.PAREN ||
-            kind == parse.CONDITION ||
-            kind == parse.BLOCK && program.nodes[at].count == 1
-        let here = if passes then inner else inner + 1
-        if here > most { most = here }
-    }
-    most
+// Give a place of the running function's a value; it is a scalar from now on, whatever
+// the value.
+fn keep(mut m: Machine, slot: int, v: form.Value) {
+    m.kinds[slot] = v.kind
+    m.numbers[slot] = v.number
+    m.read[slot] = true
+    if v.kind == record.TEXT || v.kind == record.INPUT { table.keep(mut m.texts[slot], v.text) }
 }
 
-// Whether a call that takes so much still fits. The system's limit is asked for once,
-// by the first calls to go so deep that it matters.
-fn has_room(mut m: Machine, takes: int) -> bool {
-    if !m.asked {
-        m.asked = true
-        m.room = limit.for_calls(limit.of_stack())
-    }
-    m.stack + takes <= m.room
-}
-
-// Call a function of the program's; what it returns is left in the machine. A
-// scalar is given by its value, an array or a variable never used by its place.
-fn call(
+// Make the next parameter of a function that is about to be called from what is given.
+// A scalar is given by its value, an array or a variable never used by its place.
+fn bind(
     program: parse.Program,
     mut m: Machine,
     mut output: List[byte],
     mut s: pattern.Spaces,
-    at: int,
+    given: int,
+    parameter: int,
 ) -> () ! {halt} {
-    let base = m.top
-    let item = give(program, mut m, mut output, mut s, at)?
-    let takes = m.takes[program.nodes[at].value]
-    if m.stack + takes > m.room && !has_room(mut m, takes) {
-        stop(mut m, "this build has no room for function calls this deep")?
-    }
-    let before = m.frame
-    m.frame = base
-    m.stack += takes
-    m.returned = record.UNSET
-    m.returned_number = 0.0
-    s.bytes += ROUND_BYTES
-    let inside = child(program, item, program.nodes[item].count - 1)
-    let code = if s.bytes < TURN_BYTES {
-        statement(program, mut m, mut s, inside, mut output)?
-    } else {
-        apart(program, mut m, mut output, inside)?
-    }
-    m.stack -= takes
-    m.frame = before
-    unwind(mut m, base)
-    if code != RETURN { without_value(mut m, code)? }
-}
-
-// Run a function's body in a turn of its own. Calls outside any loop hold what they
-// make until they are over, so after so many each has its own, whose calls share it in
-// the same way.
-fn apart(program: parse.Program, mut m: Machine, mut output: List[byte], inside: int) -> int ! {
-    halt,
-} {
-    var code = GO
-    region turn {
-        var inner = pattern.spaces()
-        code = statement(program, mut m, mut inner, inside, mut output)?
-        sound(mut m, inner.others.stuck)?
-    }
-    code
-}
-
-// A function's body ended without `return`: at its end, or because something is on its
-// way out through the expression, which has no other way to say so.
-fn without_value(mut m: Machine, code: int) -> () ! {halt} {
-    m.returned = record.UNSET
-    m.returned_number = 0.0
-    if code == GO { return }
-    if (code == NEXT || code == NEXTFILE) && m.section != parse.RULE {
-        let word = if code == NEXT then "next" else "nextfile"
-        let rule = if m.section == parse.BEGIN then "BEGIN" else "END"
-        fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
-    }
-    m.leaving = code
-    halt
-}
-
-// Make a call's parameters, in the places after those in use; the function's node.
-fn give(
-    program: parse.Program,
-    mut m: Machine,
-    mut output: List[byte],
-    mut s: pattern.Spaces,
-    at: int,
-) -> int ! {halt} {
-    let line = program.nodes[at].line
-    let item = m.defined[program.nodes[at].value]
-    let count = program.nodes[at].count
-    let most = if item < 0 then 0 else program.nodes[item].count - 1
-    for i in 0..count {
-        let given = child(program, at, i)
-        if i < most && program.nodes[given].kind == parse.NAME {
-            let from = slot_at(m.slots, m.frame, given)
-            if m.kinds[from] == ARRAY || untouched(mut m, from) || m.kinds[from] == ARRAY {
-                let slot = new_slot(mut m, program.nodes[child(program, item, i)].value)
-                m.origins[slot] = from
-                m.kinds[slot] = m.kinds[from]
-                m.table_of[slot] = m.table_of[from]
-                continue
-            }
+    let name = program.nodes[parameter].value
+    if program.nodes[given].kind == parse.NAME {
+        let from = slot_at(m.slots, m.frame, given)
+        if surely_number(program, m.roles, m.kinds, m.slots, m.frame, given) {
+            let x = m.numbers[from]
+            let slot = new_slot(mut m, name)
+            m.kinds[slot] = record.NUMBER
+            m.numbers[slot] = x
+            return
         }
-        let v = value(program, mut m, mut output, mut s, given)?
-        if i >= most { continue }
-        let slot = new_slot(mut m, program.nodes[child(program, item, i)].value)
-        m.kinds[slot] = v.kind
-        m.numbers[slot] = v.number
-        // Given a value, it is a scalar whatever the value.
-        m.read[slot] = true
-        if v.kind == record.TEXT || v.kind == record.INPUT { table.keep(mut m.texts[slot], v.text) }
+        if m.kinds[from] == ARRAY || untouched(mut m, from) || m.kinds[from] == ARRAY {
+            let slot = new_slot(mut m, name)
+            m.origins[slot] = from
+            m.roots[slot] = m.roots[from]
+            m.kinds[slot] = m.kinds[from]
+            m.table_of[slot] = m.table_of[from]
+            return
+        }
     }
+    let v = value(program, mut m, mut output, mut s, given)?
+    let slot = new_slot(mut m, name)
+    keep(mut m, slot, v)
+}
+
+// The places a call takes in `calls`.
+const CALL_TAKES: int = 5
+
+// Begin a call of the function that item `item` is. Its arguments are in the last places
+// there are; the parameters nothing was given for and its hidden variables come after.
+fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int) -> () ! {halt} {
+    let line = program.nodes[at].line
+    let given = program.nodes[at].count
     if item < 0 {
         let name = str_from_utf8(program.pools.names[program.nodes[at].value]) else "?"
         fatal(mut m, line, "function `{name}' not defined")?
+        return
     }
-    if count > most {
+    let function = program.items[item]
+    let most = program.nodes[function].count - 1
+    if given > most {
         let name = str_from_utf8(program.pools.names[program.nodes[at].value]) else "?"
         let where = place(m, line)
         eprint(
             "{m.name}: {where} warning: function `{name}' called with more arguments than declared",
         )
     }
-    for i in count..most {
-        let _slot = new_slot(mut m, program.nodes[child(program, item, i)].value)
+    let base = m.top - (if given < most then given else most)
+    for i in given..most {
+        let _slot = new_slot(mut m, program.nodes[child(program, function, i)].value)
     }
-    item
+    for _ in 0..program.hidden[item] { let _slot = new_slot(mut m, 0) }
+    (mut m.calls).push(m.at)
+    (mut m.calls).push(base)
+    (mut m.calls).push(m.frame)
+    (mut m.calls).push(answer)
+    (mut m.calls).push(m.next.len)
+    m.frame = base
+    m.at = program.starts[3 * item]
 }
 
-// What was on its way out when an expression stopped, now that nothing of the
-// functions it was in is left; or the run stops here too.
-fn left(mut m: Machine) -> int ! {halt} {
-    if m.leaving == GO { return halt }
-    let code = m.leaving
-    m.leaving = GO
+// Go back from the call that was begun last, whose answer is in the machine. False when
+// none was: the steps are a rule's.
+fn back(mut m: Machine) -> bool {
+    let last = m.calls.len - CALL_TAKES
+    if last < 0 { return false }
+    while m.next.len > m.calls[last + 4] { forget(mut m) }
+    let answer = m.calls[last + 3]
+    m.at = m.calls[last]
+    unwind(mut m, m.calls[last + 1])
+    m.frame = m.calls[last + 2]
+    for _ in 0..CALL_TAKES { let _gone = (mut m.calls).pop() else 0 }
+    if answer >= 0 {
+        let slot = m.frame + answer
+        m.kinds[slot] = m.returned
+        m.numbers[slot] = m.returned_number
+        m.read[slot] = true
+        if m.returned == record.TEXT || m.returned == record.INPUT {
+            table.keep(mut m.texts[slot], m.returned_text)
+        }
+    }
+    true
+}
+
+// Forget the keys of the loop over an array that was begun last.
+fn forget(mut m: Machine) {
+    let _keys = (mut m.keys).pop() else List[byte]()
+    let _ends = (mut m.ends).pop() else List[int]()
+    let _next = (mut m.next).pop() else 0
+}
+
+// Leave the answer of the function that is running in the machine.
+fn leave_answer(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> () ! {halt} {
+    m.returned = record.UNSET
+    m.returned_number = 0.0
+    if at < 0 { return }
+    if surely_number(program, m.roles, m.kinds, m.slots, m.frame, at) {
+        m.returned_number = number(program, mut m, mut output, mut s, at)?
+        m.returned = record.NUMBER
+        return
+    }
+    let v = value(program, mut m, mut output, mut s, at)?
+    m.returned = v.kind
+    m.returned_number = v.number
+    if v.kind == record.TEXT || v.kind == record.INPUT { table.keep(mut m.returned_text, v.text) }
+}
+
+// There are steps left: only time to free what they made.
+const MORE: int = -1
+
+// Run steps from where the machine is until the rule's are over, or until they have made
+// so much that its turn is: MORE, or what a statement leaves to do.
+fn follow(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    mut out: List[byte],
+) -> int ! {halt} {
+    while s.bytes < TURN_BYTES {
+        let op = program.steps[m.at].op
+        let a = program.steps[m.at].a
+        let b = program.steps[m.at].b
+        let c = program.steps[m.at].c
+        m.at += 1
+        if op == steps.DO {
+            let code = statement(program, mut m, mut s, a, mut out)?
+            if code == GO { continue }
+            if code == BREAK {
+                m.at = b
+            } else if code == CONTINUE {
+                m.at = c
+            } else if code != RETURN {
+                if (code == NEXT || code == NEXTFILE) && m.section != parse.RULE {
+                    let word = if code == NEXT then "next" else "nextfile"
+                    let rule = if m.section == parse.BEGIN then "BEGIN" else "END"
+                    fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
+                }
+                return code
+            } else if !back(mut m) {
+                return RETURN
+            }
+            continue
+        }
+        if op == steps.JUMP {
+            // Going round a loop is counted, as `repeat` counts it.
+            if b < m.at { s.bytes += ROUND_BYTES }
+            m.at = b
+            continue
+        }
+        if op == steps.FLAG {
+            m.kinds[m.frame + b] = record.NUMBER
+            m.numbers[m.frame + b] = a as f64
+            continue
+        }
+        if op == steps.END { return GO }
+        if op == steps.FORGET {
+            forget(mut m)
+            continue
+        }
+        if a >= 0 { m.line = program.nodes[a].line }
+        if op == steps.WHEN || op == steps.UNLESS {
+            if truth(program, mut m, mut out, mut s, a)? == (op == steps.WHEN) {
+                if b < m.at { s.bytes += ROUND_BYTES }
+                m.at = b
+            }
+        } else if op == steps.CALL {
+            s.bytes += ROUND_BYTES
+            begin(program, mut m, a, b, c)?
+        } else if op == steps.RETURN {
+            leave_answer(program, mut m, mut out, mut s, a)?
+            if !back(mut m) { return RETURN }
+        } else if op == steps.ARGUMENT {
+            if b < 0 {
+                let _dropped = value(program, mut m, mut out, mut s, a)?
+            } else {
+                bind(program, mut m, mut out, mut s, a, child(program, program.items[c], b))?
+            }
+        } else if op == steps.SET {
+            let slot = m.frame + b
+            if surely_number(program, m.roles, m.kinds, m.slots, m.frame, a) {
+                let x = number(program, mut m, mut out, mut s, a)?
+                m.kinds[slot] = record.NUMBER
+                m.numbers[slot] = x
+            } else {
+                let v = value(program, mut m, mut out, mut s, a)?
+                keep(mut m, slot, v)
+            }
+        } else if op == steps.KEYS {
+            list_keys(program, mut m, mut s, a)?
+        } else {
+            next_key(program, mut m, mut s, a, b)?
+        }
+    }
+    MORE
+}
+
+// List the keys an array has as a loop over it begins.
+fn list_keys(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> () ! {
+    halt,
+} {
+    let slot = slot_at(m.slots, m.frame, child(program, at, 1))
+    let k = array_of(program, mut m, slot, program.nodes[at].line)?
+    // Its variable is no array from now on, even when no key is given to it.
+    let name = slot_at(m.slots, m.frame, child(program, at, 0))
+    if untouched(mut m, name) { scalar(program, mut m, name, program.nodes[at].line)? }
+    var keys = List[byte]()
+    var ends = List[int]()
+    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    s.bytes += keys.len + 8 * ends.len
+    (mut m.keys).push(copy keys)
+    (mut m.ends).push(copy ends)
+    (mut m.next).push(0)
+}
+
+// Give the variable of a loop its next key, or go to step `done` when there is none.
+fn next_key(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    done: int,
+) -> () ! {halt} {
+    let last = m.next.len - 1
+    let i = m.next[last]
+    if i == m.ends[last].len {
+        forget(mut m)
+        m.at = done
+        return
+    }
+    m.next[last] = i + 1
+    var key = List[byte]()
+    for j in (if i == 0 then 0 else m.ends[last][i - 1])..m.ends[last][i] {
+        (mut key).push(m.keys[last][j])
+    }
+    let name = slot_at(m.slots, m.frame, child(program, at, 0))
+    let v = form.Value { kind: record.TEXT, number: 0.0, text: key }
+    assign(program, mut m, mut s, -1 - name, v, program.nodes[at].line)?
+}
+
+// Run the steps of item `k` from `start`: what they leave to do, or RETURN for a
+// pattern's, whose worth is then in the machine.
+fn stepwise(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    k: int,
+    start: int,
+    mut out: List[byte],
+) -> int ! {halt} {
+    let base = m.top
+    m.frame = base
+    for _ in 0..program.hidden[k] { let _slot = new_slot(mut m, 0) }
+    m.at = start
+    var code = follow(program, mut m, mut s, mut out)?
+    while code == MORE {
+        region turn {
+            var inner = pattern.spaces()
+            code = follow(program, mut m, mut inner, mut out)?
+            sound(mut m, inner.others.stuck)?
+        }
+    }
+    (mut m.calls).reset()
+    while m.next.len > 0 { forget(mut m) }
+    unwind(mut m, base)
     m.frame = 0
-    m.stack = 0
-    unwind(mut m, m.globals)
     code
 }
 
-// The key that `count` children of a node from `first` on spell, joined by SUBSEP.
 fn append_key(
     program: parse.Program,
     mut m: Machine,
@@ -1384,14 +1505,6 @@ fn append(
             mut out,
             printed,
         )?
-    } else if kind == parse.CALL {
-        call(program, mut m, mut output, mut s, at)?
-        if m.returned == record.NUMBER {
-            let x = m.returned_number
-            append_number(mut m, mut out, x, printed)?
-        } else if m.returned != record.UNSET {
-            append_bytes(mut out, m.returned_text)
-        }
     } else if kind == parse.INDEX {
         let place = element(program, mut m, mut output, mut s, at)?
         append_element(mut m, place, mut out, printed)?
@@ -2257,13 +2370,6 @@ fn number(
             program.nodes[at].line,
         )?
     }
-    if kind == parse.CALL {
-        call(program, mut m, mut output, mut s, at)?
-        if m.returned == record.TEXT || m.returned == record.INPUT {
-            return num.parse(m.returned_text, 0, m.returned_text.len)
-        }
-        return if m.returned == record.NUMBER then m.returned_number else 0.0
-    }
     if kind == parse.INDEX {
         let place = element(program, mut m, mut output, mut s, at)?
         return element_number(m.tables, place)
@@ -2392,15 +2498,6 @@ fn value(
             kind: kind,
             number: m.numbers[op],
             text: if worded then copy m.texts[op] else List[byte](),
-        }
-    }
-    if kind == parse.CALL {
-        call(program, mut m, mut output, mut s, at)?
-        let worded = m.returned == record.TEXT || m.returned == record.INPUT
-        return form.Value {
-            kind: m.returned,
-            number: m.returned_number,
-            text: if worded then copy m.returned_text else List[byte](),
         }
     }
     if kind == parse.INDEX {
@@ -3014,7 +3111,13 @@ fn statement(
         delete_statement(program, mut m, mut out, mut s, at)?
         return GO
     }
-    if kind == parse.RETURN { return give_back(program, mut m, mut out, mut s, at)? }
+    if kind == parse.RETURN {
+        let given = program.nodes[at].count > 0 &&
+            program.nodes[child(program, at, 0)].kind != parse.EMPTY
+        let what = if given then child(program, at, 0) else -1
+        leave_answer(program, mut m, mut out, mut s, what)?
+        return RETURN
+    }
     if kind == parse.BREAK { return BREAK }
     if kind == parse.CONTINUE { return CONTINUE }
     if kind == parse.NEXT { return NEXT }
@@ -3026,27 +3129,6 @@ fn statement(
         return EXIT
     }
     GO
-}
-
-// `return`: its value is left in the machine.
-fn give_back(
-    program: parse.Program,
-    mut m: Machine,
-    mut output: List[byte],
-    mut s: pattern.Spaces,
-    at: int,
-) -> int ! {halt} {
-    m.returned = record.UNSET
-    m.returned_number = 0.0
-    if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
-        let v = value(program, mut m, mut output, mut s, child(program, at, 0))?
-        m.returned = v.kind
-        m.returned_number = v.number
-        if v.kind == record.TEXT || v.kind == record.INPUT {
-            table.keep(mut m.returned_text, v.text)
-        }
-    }
-    return RETURN
 }
 
 // The low eight bits of a number as C's int holds it.
@@ -3192,6 +3274,27 @@ fn round(
     GO
 }
 
+// Whether pattern `i` of a rule is true of this record.
+fn is_true(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    k: int,
+    i: int,
+) -> bool ! {halt} {
+    let start = program.starts[3 * k + 1 + i]
+    if start < 0 {
+        return truth(program, mut m, mut output, mut s, child(program, program.items[k], i))?
+    }
+    let _code = stepwise(program, mut m, mut s, k, start, mut output)?
+    true_value(form.Value {
+        kind: m.returned,
+        number: m.returned_number,
+        text: copy m.returned_text,
+    })
+}
+
 // Whether a rule's patterns choose this record. A range opens at a record its
 // first pattern takes, holds the records after it, and closes with the one its
 // second takes, which may be the same.
@@ -3202,15 +3305,14 @@ fn chosen(
     mut s: pattern.Spaces,
     k: int,
 ) -> bool ! {halt} {
-    let item = program.items[k]
-    let patterns = program.nodes[item].value
+    let patterns = program.nodes[program.items[k]].value
     if patterns == 0 { return true }
-    if patterns == 1 { return truth(program, mut m, mut output, mut s, child(program, item, 0))? }
+    if patterns == 1 { return is_true(program, mut m, mut output, mut s, k, 0)? }
     if !m.open[k] {
-        if !truth(program, mut m, mut output, mut s, child(program, item, 0))? { return false }
+        if !is_true(program, mut m, mut output, mut s, k, 0)? { return false }
         m.open[k] = true
     }
-    if truth(program, mut m, mut output, mut s, child(program, item, 1))? { m.open[k] = false }
+    if is_true(program, mut m, mut output, mut s, k, 1)? { m.open[k] = false }
     true
 }
 
@@ -3224,7 +3326,7 @@ fn items(
     m.section = kind
     for k in 0..program.items.len {
         if program.nodes[program.items[k]].kind != kind { continue }
-        let code = one_item(program, mut m, mut s, k, mut out) else |_| { left(mut m)? }
+        let code = one_item(program, mut m, mut s, k, mut out)?
         if code != GO { return code }
     }
     GO
@@ -3243,6 +3345,8 @@ fn one_item(
     }
     let action = child(program, item, program.nodes[item].count - 1)
     if program.nodes[action].kind != parse.EMPTY {
+        let start = program.starts[3 * k]
+        if start >= 0 { return stepwise(program, mut m, mut s, k, start, mut out)? }
         return statement(program, mut m, mut s, action, mut out)?
     }
     // A pattern alone prints the record.

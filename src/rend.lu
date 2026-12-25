@@ -8,6 +8,7 @@ use lex
 use parse
 use run
 use show
+use steps
 
 fn main() -> int {
     let name = env_arg0()
@@ -56,6 +57,7 @@ fn main() -> int {
         eprint("{name}: line {line}: this build reads this and does not run it yet")
         return 2
     }
+    let program = steps.lower_program(take program)
     var machine = run.new(program, name)
     let wrong = run.prepare(program, mut machine)
     if wrong > 0 {
