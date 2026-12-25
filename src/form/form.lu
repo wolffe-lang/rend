@@ -351,8 +351,8 @@ fn convert(
     f.real.left = s.left
     f.real.plus = s.plus
     f.real.blank = s.blank
-    f.real.alternate = s.alternate
-    f.real.zeros = s.zeros
+    f.real.alternate = s.alternate && s.letter != 117
+    f.real.zeros = s.zeros && !(unsigned && s.precision >= 0)
     digits.put(mut w, mut out, f.real, x)
 }
 
