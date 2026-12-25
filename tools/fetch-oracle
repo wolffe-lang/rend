@@ -1,0 +1,9 @@
+#!/bin/sh
+# Adapted from wolffe-lang/scent bc3be25a tools/fetch-oracle. Clean room: build
+# only; nobody reads a source file, nor prints the configure or make logs.
+set -eu
+REND_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+export REND_ROOT
+cd "$REND_ROOT"
+if [ "${REND_IN_CONTAINER:-}" != 1 ]; then exec tools/in-container tools/fetch-oracle "$@"; fi
+exec python3 -I tools/fetch-oracle.py "$@"
