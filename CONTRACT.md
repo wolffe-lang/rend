@@ -380,7 +380,7 @@ found by asking it 18,000 patterns without short repeats, all of which follow it
 `src/short/short.lu` takes the pattern apart from the outside in, for the match is known by
 then from its start to its end. `gensub` with a number counts an empty match right behind
 another, which `g` passes over.
-Cases: 49 by hand, 1,500 generated from a seed.
+Cases: 50 by hand, 1,500 generated from a seed.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with

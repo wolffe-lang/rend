@@ -47,3 +47,4 @@
 {"name":"g-047","argv":["BEGIN { match(\"a\", /a/, NR); print length(b) }"],"section":"groups"}
 {"name":"g-048","argv":["BEGIN { match(\"a\", /a/, b c); print length(b) }"],"section":"groups"}
 {"name":"g-049","argv":["BEGIN { t = sprintf(\"%2000s\", \"x\"); gsub(/ /, \"ab\", t); print match(t, /^(ab)+(x)$/, a), a[1, \"start\"], a[2, \"start\"]; print match(t, /((a)(b))*/, a), a[3, \"start\"]; print length(gensub(/(a)(b)/, \"\\\\2\\\\1\", \"g\", t)), substr(gensub(/(ab)+x/, \"\\\\1\", 1, t), 1, 9); print match(t, /(a|b|ab)*x/, a), a[1], a[1, \"start\"] }"],"section":"groups"}
+{"name":"g-050","argv":["BEGIN { for (i = 0; i < 10000; i++) t = t \"ab\"; t = t \"z\"; print match(t, /^(ab|a+?|b)*z$/, p), RLENGTH, p[1, \"start\"]; print match(t, /^(ab|a|b)*z$/, p), p[1, \"start\"]; print match(t, /^(ab|a|b)*?z$/, p), p[1, \"start\"] }"],"section":"groups"}
