@@ -10,10 +10,15 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('parse_oracle', ROOT / 'tools/parse-oracle.py')
 tool = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(tool)
-# gawk: takes every program but `bad...`; running one prints it without its parentheses, and `file` makes a file
+# gawk: takes every program but `bad...`; running one prints it without its parentheses, and `file` makes a file.
+# `race` meets a broken pipe the first time it is run, `broken` every time
 GAWK = '''#!/bin/sh
 if [ "$1" = -o/dev/null ]; then case "$2" in bad*) exit 1 ;; esac; exit 0; fi
-case "$1" in file*) echo x > made ;; esac
+case "$1" in
+file*) echo x > made ;;
+race*) if [ ! -e "$0.raced" ]; then : > "$0.raced"; echo 'fatal: print to "0" failed: Broken pipe' >&2; exit 2; fi ;;
+broken*) echo 'fatal: print to "0" failed: Broken pipe' >&2; exit 2 ;;
+esac
 printf '%s' "$1" | tr -d '()\\n'
 '''
 # rend: refuses `bad...` and `strict...` (1) and `late...` (2); otherwise prints the program in parentheses once
@@ -46,6 +51,12 @@ class Verdicts(unittest.TestCase):
     def test_the_same_reading_agrees(self):
         self.assertEqual(self.ask('a')[0], 'agree')
         self.assertEqual(self.ask('file')[0], 'differ', 'a file one of them leaves is compared')
+
+    def test_a_pipe_that_breaks_once_is_run_again(self):
+        self.assertEqual(self.ask('race')[0], 'agree')
+
+    def test_a_pipe_that_breaks_every_time_still_differs(self):
+        self.assertEqual(self.ask('broken')[0], 'differ')
 
     def test_a_refusal_by_both_is_counted_apart(self):
         self.assertEqual(self.ask('bad')[0], 'refused')
