@@ -33,7 +33,7 @@
 {"name":"a-key-4","argv":["BEGIN { x = 1.239; y = x \"\"; CONVFMT = \"%.1f\"; a[x] = 5; print (x in a), (1.2 in a), (\"1.2\" in a), y }"],"section":"arrays"}
 {"name":"a-key-5","argv":["BEGIN { a[1.239, (CONVFMT = \"%.1f\")]; for (k in a) print k }"],"section":"arrays"}
 {"name":"a-key-6","argv":["BEGIN { x = 1.239; a[x (CONVFMT = \"%.1f\")]; for (k in a) print k }"],"section":"arrays"}
-{"name":"a-key-7","argv":["BEGIN { CONVFMT = \"%d\"; a[1.9]; a[2.9]; print (1 in a), (2 in a), length(a) }"],"section":"arrays"}
+{"name":"a-key-7","argv":["BEGIN { CONVFMT = \"%.0f\"; a[1.9]; a[3.1]; print (2 in a), (3 in a), length(a) }"],"section":"arrays"}
 {"name":"a-key-8","argv":["BEGIN { x = -0.0; a[x]; a[x * 1]; a[-x]; print length(a), (\"0\" in a), (\"-0\" in a) }"],"section":"arrays"}
 {"name":"a-key-9","argv":["BEGIN { a[0.1 + 0.2] = 1; print (0.3 in a), (\"0.3\" in a), a[0.3] }"],"section":"arrays"}
 {"name":"a-key-10","argv":["BEGIN { a[1e6] = 1; a[1e20] = 2; print a[1000000], a[\"100000000000000000000\"], (\"1e+20\" in a) }"],"section":"arrays"}
@@ -302,6 +302,14 @@
 {"name":"a-own-names-8","argv":["BEGIN { split(\"a b\", RLENGTH) }"],"section":"arrays"}
 {"name":"a-own-names-9","argv":["BEGIN { SUBSEP[1] = 1 }"],"section":"arrays"}
 {"name":"a-own-names-10","argv":["BEGIN { print (1, 2) in SUBSEP }"],"section":"arrays"}
+{"name":"a-loop-name-1","argv":["BEGIN { x[1]; for (x in b) ; print \"s\" }"],"section":"arrays"}
+{"name":"a-loop-name-2","argv":["BEGIN { x[1]; b[1]; for (x in b) ; print \"s\" }"],"section":"arrays"}
+{"name":"a-loop-name-3","argv":["BEGIN { b = 1; x[1]; for (x in b) ; print \"s\" }"],"section":"arrays"}
+{"name":"a-loop-name-4","argv":["BEGIN { for (x in x) ; print \"s\"; print length(x) }"],"section":"arrays"}
+{"name":"a-loop-name-5","argv":["BEGIN { for (x in b) ; print length(b), length(x); x = 1; print x }"],"section":"arrays"}
+{"name":"a-loop-name-6","argv":["BEGIN { for (k in b) ; print \"s\"; k[1] }"],"section":"arrays"}
+{"name":"a-loop-name-7","argv":["BEGIN { a[1]; for (k in a) k[1] }"],"section":"arrays"}
+{"name":"a-loop-name-8","argv":["BEGIN { a[1]; for (k in a) { delete a; a = 1 } }"],"section":"arrays"}
 {"name":"a-fault-line","argv":["BEGIN {\n x = 1\n\n x[1] = 2 }"],"section":"arrays"}
 {"name":"a-fault-record","argv":["BEGIN { a[1] }\n{\n print a\n}"],"section":"arrays","stdin":{"text":"x 10\ny 9\nx 3-4\n"}}
 {"name":"a-fault-pattern","argv":["a { print } BEGIN { a[1] }"],"section":"arrays","stdin":{"text":"x 10\ny 9\nx 3-4\n"}}
