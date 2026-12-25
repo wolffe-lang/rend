@@ -728,7 +728,9 @@ fn has_key(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: in
     var key = List[byte]()
     append_key(program, mut m, mut s, at, mut key)?
     let k = array_of(program, mut m, program.nodes[at].value, program.nodes[at].line)?
-    table.find(mut m.tables[k], key) >= 0
+    let there = table.find(mut m.tables[k], key) >= 0
+    let _made = table.make(mut m.tables[k], key)
+    there
 }
 
 // `delete a[key]`, or all of `a`.
