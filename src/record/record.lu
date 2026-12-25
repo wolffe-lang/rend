@@ -670,22 +670,27 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
             return true
         }
     }
-    // The record goes on past this chunk, or starts one: gather it in `text`,
-    // after the byte before it.
+    // The record goes on past this chunk, or starts where one does: gather it in
+    // `text`, after the byte before it. Then this chunk has not been searched yet.
+    let fresh = r.at == 0 && !first
     (mut r.text).reset()
     let skip = if first then 0 else 1
     if !first { (mut r.text).push(r.previous as byte) }
     copy_range(mut r.text, r.chunk, r.at, r.filled)
     r.at = r.filled
     var searched = 0
+    var ended = false
     while true {
-        // Twice as much each time, so that a long record is not searched again
-        // for every chunk.
-        let ended = !refill(mut r)?
-        if !ended {
-            copy_range(mut r.text, r.chunk, 0, r.filled)
-            r.at = r.filled
-            if r.text.len < 2 * searched { continue }
+        // More is read only once what is held has been searched, or the buffer
+        // would grow by what is given back each time. It is searched again at
+        // twice the size, not for every chunk.
+        if !fresh || searched > 0 {
+            ended = !refill(mut r)?
+            if !ended {
+                copy_range(mut r.text, r.chunk, 0, r.filled)
+                r.at = r.filled
+                if r.text.len < 2 * searched { continue }
+            }
         }
         searched = r.text.len
         let cross = pattern.holds_in(r.text, b, 0, r.text.len)
@@ -724,10 +729,11 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
 // Make the bytes of `text` from `from` on the chunk again: more than one chunk
 // was read to find a separator.
 fn give_back(mut r: Record, from: int) {
-    let n = r.text.len - from
+    // With the byte before them, so that the next record starts inside the chunk.
+    let n = r.text.len - from + 1
     while r.chunk.len < n { (mut r.chunk).push(0 as byte) }
-    for i in 0..n { r.chunk[i] = r.text[from + i] }
-    r.at = 0
+    for i in 0..n { r.chunk[i] = r.text[from - 1 + i] }
+    r.at = 1
     r.filled = n
     r.nul = -1
 }
