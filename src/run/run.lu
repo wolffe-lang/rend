@@ -986,15 +986,15 @@ fn bind(
     parameter: int,
 ) -> () ! {halt} {
     let name = program.nodes[parameter].value
+    if surely_number(program, m.roles, m.kinds, m.slots, m.frame, given) {
+        let x = number(program, mut m, mut output, mut s, given)?
+        let slot = new_slot(mut m, name)
+        m.kinds[slot] = record.NUMBER
+        m.numbers[slot] = x
+        return
+    }
     if program.nodes[given].kind == parse.NAME {
         let from = slot_at(m.slots, m.frame, given)
-        if surely_number(program, m.roles, m.kinds, m.slots, m.frame, given) {
-            let x = m.numbers[from]
-            let slot = new_slot(mut m, name)
-            m.kinds[slot] = record.NUMBER
-            m.numbers[slot] = x
-            return
-        }
         if m.kinds[from] == ARRAY || untouched(mut m, from) || m.kinds[from] == ARRAY {
             let slot = new_slot(mut m, name)
             m.origins[slot] = from
@@ -2379,7 +2379,12 @@ fn number(
     mut s: pattern.Spaces,
     whole: int,
 ) -> f64 ! {halt} {
-    let at = settled(program, mut m, mut output, mut s, whole)?
+    let outer = program.nodes[whole].kind
+    let at = if outer == parse.PAREN || outer == parse.CONDITION {
+        settled(program, mut m, mut output, mut s, whole)?
+    } else {
+        whole
+    }
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
     if kind == parse.NUMBER { return m.constants[op] }
@@ -2506,7 +2511,12 @@ fn value(
     mut s: pattern.Spaces,
     whole: int,
 ) -> form.Value ! {halt} {
-    let at = settled(program, mut m, mut output, mut s, whole)?
+    let outer = program.nodes[whole].kind
+    let at = if outer == parse.PAREN || outer == parse.CONDITION {
+        settled(program, mut m, mut output, mut s, whole)?
+    } else {
+        whole
+    }
     let kind = program.nodes[at].kind
     let op = if kind == parse.NAME then slot_at(m.slots, m.frame, at) else program.nodes[at].value
     if kind == parse.NAME && (m.roles[op] != NF || nf_kept(mut m, mut s)) {
