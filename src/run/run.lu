@@ -562,10 +562,15 @@ fn wanted(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
     -s.made.len
 }
 
-fn matches(m: Machine, mut s: pattern.Spaces, k: int, text: List[byte]) -> bool {
+fn matches(
+    patterns: List[pattern.Pattern],
+    mut s: pattern.Spaces,
+    k: int,
+    text: List[byte],
+) -> bool {
     if k >= 0 {
-        let cross = pattern.crosses(m.patterns[k], text, 0, text.len)
-        pattern.matches(m.patterns[k], mut s.constants[k], mut s.others, text, 0, text.len, cross)
+        let cross = pattern.crosses(patterns[k], text, 0, text.len)
+        pattern.matches(patterns[k], mut s.constants[k], mut s.others, text, 0, text.len, cross)
     } else {
         let cross = pattern.crosses(s.made[-1 - k], text, 0, text.len)
         pattern.matches(
@@ -589,12 +594,12 @@ fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool 
     } else if record.has(mut m.record, i, mut s) {
         number = record.kind_of(m.record, i) == record.NUMBER
     } else {
-        return matches(m, mut s, k, List[byte]())
+        return matches(m.patterns, mut s, k, List[byte]())
     }
     if number {
         var text = List[byte]()
         append_field(mut m, mut s, i, mut text, false)?
-        return matches(m, mut s, k, text)
+        return matches(m.patterns, mut s, k, text)
     }
     if k >= 0 {
         record.matched(mut m.record, i, m.patterns[k], mut s.constants[k], mut s.others)
@@ -620,7 +625,7 @@ fn match_operator(
     var text = List[byte]()
     append(program, mut m, mut s, left, mut text, false)?
     let k = wanted(program, mut m, mut s, right)?
-    matches(m, mut s, k, text) != negated
+    matches(m.patterns, mut s, k, text) != negated
 }
 
 // match(s, r): where the match starts, from 1, or 0; RSTART and RLENGTH too.
@@ -836,6 +841,7 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
     if kind == parse.STRING || kind == parse.CONCAT {
         var text = List[byte]()
         append(program, mut m, mut s, at, mut text, false)?
+        s.bytes += text.len
         return Value { kind: record.TEXT, number: 0.0, text: text }
     }
     let x = number(program, mut m, mut s, at)?
@@ -1084,8 +1090,8 @@ fn items(
 
 // A search that could not be made has answered no, and what followed from it may be
 // wrong: the run stops there, with a message and a failing status.
-fn sound(mut m: Machine, s: pattern.Spaces) -> () ! {halt} {
-    if s.others.stuck {
+fn sound(mut m: Machine, stuck: bool) -> () ! {halt} {
+    if stuck {
         stop(mut m, "this build cannot search a text that holds every byte there is")?
     }
 }
@@ -1097,8 +1103,11 @@ fn has_item(program: parse.Program, kind: int) -> bool {
     false
 }
 
-// How many records one turn takes at most.
+// How many records one turn takes at most, and how much text it makes before it
+// ends: a string that grows by a little for each record is made anew each time.
 const TURN: int = 1024
+
+const TURN_BYTES: int = 4194304
 
 // Read records and run the rules on each. A turn's region holds what its records
 // make and need no longer, and frees it at the turn's end; what lasts, the
@@ -1110,7 +1119,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
         region turn {
             var s = pattern.spaces()
             var left = TURN
-            while more && left > 0 {
+            while more && left > 0 && s.bytes < TURN_BYTES {
                 left -= 1
                 more = record.next(mut m.record, mut s) else |_| {
                     return stop(mut m, "standard input cannot be read")?
@@ -1119,7 +1128,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
                     count_record(mut m)
                     items(program, mut m, mut s, parse.RULE, mut out)?
                 }
-                sound(mut m, s)?
+                sound(mut m, s.others.stuck)?
             }
         }
     }
@@ -1153,9 +1162,9 @@ pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () 
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
     items(program, mut m, mut s, parse.BEGIN, mut out)?
-    sound(mut m, s)?
+    sound(mut m, s.others.stuck)?
     if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
     records(program, mut m, mut out)?
     items(program, mut m, mut s, parse.END, mut out)?
-    sound(mut m, s)?
+    sound(mut m, s.others.stuck)?
 }

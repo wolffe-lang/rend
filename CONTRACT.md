@@ -320,3 +320,29 @@ Design rules that follow. The first two come from open compiler issues.
 - A record is split only when a field or `NF` is asked for, and `$0` is rebuilt
   only when something reads it.
 - A value keeps the number it was converted to, so a numeric string is read once.
+
+### Memory while a program runs
+
+What a run makes and drops is freed by turns. A turn is a region that holds
+everything its records made: copies of values, texts being joined, search
+buffers. It ends after 1,024 records or 4 MiB of joined text, whichever is first.
+What lasts longer, the variables, the record and the output, is kept in buffers of
+the machine's own, emptied and filled in place, so nothing in a turn's region is
+wanted when it goes. The compiler checks that.
+
+Loops, M5, follow the same rule, or `BEGIN { while (1) ... }` would never free
+anything, since no record ends there:
+
+- A loop runs its iterations in turns of its own, inside the turn it was started
+  in: a region for so many iterations or bytes, then the next. A loop inside a
+  loop does the same, so what an outer iteration holds is only what it made
+  itself.
+- `break`, `continue`, `next`, `exit` and `return` leave a turn as a code that the
+  statement returns, never as a value from its region. A returned value goes into
+  a place the machine keeps for it.
+- The arguments and locals of a function, M8, live in one stack that the machine
+  keeps, so a call inside a loop needs no region of its own.
+- The test is a workload that only loops in `BEGIN`: `integer-loop`, and
+  `string-build` for text. Its peak has to stay within the bound in
+  `tests/workloads.json`, and a control that takes the loop's turns away has to
+  break it.

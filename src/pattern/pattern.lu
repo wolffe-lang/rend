@@ -45,6 +45,8 @@ pub struct Spaces {
     made: List[Pattern],
     beside: List[re.Workspace],
     others: Others,
+    /// How many bytes of text the turn has made and dropped, or will drop.
+    bytes: int,
 }
 
 /// Stand-ins for patterns whose searches would stop at a byte the text holds: the
@@ -67,6 +69,7 @@ pub fn spaces() -> Spaces {
         made: List[Pattern](),
         beside: List[re.Workspace](),
         others: others(),
+        bytes: 0,
     }
 }
 
