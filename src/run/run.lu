@@ -66,6 +66,8 @@ pub struct Machine {
     pattern_of: List[int],
     /// Whether each node is an assignment that adds to the end of its own variable.
     grows: List[bool],
+    /// Whether each node is a chain of joins in which CONVFMT is assigned.
+    late: List[bool],
     /// Whether each item's range is open.
     open: List[bool],
     /// The letters of escapes in patterns already warned of.
@@ -231,6 +233,21 @@ fn leaves(program: parse.Program, at: int, name: int) -> bool {
     true
 }
 
+// Whether running an expression assigns CONVFMT.
+fn sets_format(program: parse.Program, at: int) -> bool {
+    if program.nodes[at].kind == parse.ASSIGN {
+        let place = child(program, at, 0)
+        if program.nodes[place].kind == parse.NAME &&
+            role_of(program.pools.names[program.nodes[place].value]) == CONVFMT {
+            return true
+        }
+    }
+    for i in 0..program.nodes[at].count {
+        if sets_format(program, child(program, at, i)) { return true }
+    }
+    false
+}
+
 // Whether a node is `v = v x`, with any number of things joined to the end of v.
 fn adds_to_itself(program: parse.Program, at: int) -> bool {
     if program.nodes[at].kind != parse.ASSIGN || program.nodes[at].value != 0 { return false }
@@ -239,6 +256,7 @@ fn adds_to_itself(program: parse.Program, at: int) -> bool {
     if program.nodes[place].kind != parse.NAME || program.nodes[joined].kind != parse.CONCAT {
         return false
     }
+    if sets_format(program, joined) { return false }
     while program.nodes[joined].kind == parse.CONCAT {
         if !leaves(program, child(program, joined, 1), program.nodes[place].value) { return false }
         joined = child(program, joined, 0)
@@ -262,6 +280,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         patterns: List[pattern.Pattern](),
         pattern_of: List[int](),
         grows: List[bool](),
+        late: List[bool](),
         open: List[bool](),
         letters: List[byte](),
         nr: 0.0,
@@ -281,6 +300,10 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
     for _ in program.items { (mut m.open).push(false) }
     for at in 0..program.nodes.len { (mut m.grows).push(adds_to_itself(program, at)) }
+    for at in 0..program.nodes.len {
+        let late = program.nodes[at].kind == parse.CONCAT && sets_format(program, at)
+        (mut m.late).push(late)
+    }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i])
         if role == NR { m.nr_at = i }
@@ -523,6 +546,10 @@ fn append(
         append_bytes(mut out, program.pools.strings[slot])
     } else if kind == parse.NAME {
         append_variable(mut m, mut s, slot, mut out, printed)?
+    } else if kind == parse.CONCAT && m.late[at] {
+        var values = List[Value]()
+        operands(program, mut m, mut s, at, mut values)?
+        for v in values { append_value(mut m, v, mut out, false)? }
     } else if kind == parse.CONCAT {
         append(program, mut m, mut s, child(program, at, 0), mut out, false)?
         append(program, mut m, mut s, child(program, at, 1), mut out, false)?
@@ -538,6 +565,23 @@ fn append(
         let x = number(program, mut m, mut s, at)?
         append_number(mut m, mut out, x, printed)?
     }
+}
+
+// The values of a chain of joins, all found before any number among them is turned
+// into text, as gawk does it. That shows only when one of them assigns CONVFMT.
+fn operands(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    mut values: List[Value],
+) -> () ! {halt} {
+    if program.nodes[at].kind == parse.CONCAT {
+        operands(program, mut m, mut s, child(program, at, 0), mut values)?
+        operands(program, mut m, mut s, child(program, at, 1), mut values)?
+        return
+    }
+    (mut values).push(value(program, mut m, mut s, at)?)
 }
 
 fn variable_number(mut m: Machine, mut s: pattern.Spaces, slot: int) -> f64 {
