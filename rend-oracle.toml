@@ -1,0 +1,33 @@
+# rend's behavioural pin: gawk 5.4.2, built from its release tarball by configure
+# and make only, in the pinned Ubuntu 24.04 image (ci/oracle.Containerfile, a
+# dated package snapshot). Nobody reads gawk's source; the tree is built by tools
+# only, and its manual, NEWS and --help are the only texts taken from it
+# (docs/SOURCES.md).
+#
+# The tarball's digest was read from ftp.gnu.org and mirrors.kernel.org on
+# 2026-12-24 (one digest); its signature is checked at the signer's fingerprint
+# with whatever keyring GNU serves, whose own digest is recorded as observed and
+# compared with nothing (GNU replaces that file).
+#
+# configure_args leave out what no case may depend on: message catalogues,
+# arbitrary precision (-M), line editing in the debugger, loadable extensions
+# and persistent memory.
+#
+# binary_sha256 is empty until the first build in the pinned image names it: the
+# build prints it as UNPINNED, and until it is written here the harness compares
+# no case.
+[oracle]
+version = "5.4.2"
+version_line = "GNU Awk 5.4.2"
+urls = ["https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz", "https://mirrors.kernel.org/gnu/gawk/gawk-5.4.2.tar.xz"]
+sha256 = "b95e4909533b5f988c6b5e5539b3b3ddf76e7d7df02ca2e5b5b7d6f62db78e6a"
+sig_urls = ["https://ftp.gnu.org/gnu/gawk/gawk-5.4.2.tar.xz.sig", "https://mirrors.kernel.org/gnu/gawk/gawk-5.4.2.tar.xz.sig"]
+keyring_urls = ["https://ftp.gnu.org/gnu/gnu-keyring.gpg", "https://mirrors.kernel.org/gnu/gnu-keyring.gpg"]
+signing_fingerprint = "D1967C63788713177D861ED7DF597815937EC0D2"
+configure_args = ["--disable-nls", "--disable-mpfr", "--without-readline", "--disable-extensions", "--disable-pma"]
+image = "docker.io/library/ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55"
+glibc_line = "ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39"
+binary_sha256 = ""
+
+[oracle.env]
+LC_ALL = "C"
