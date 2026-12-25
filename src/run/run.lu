@@ -128,8 +128,8 @@ pub struct Machine {
     open: List[bool],
     /// The letters of escapes in patterns already warned of.
     letters: List[byte],
-    /// Whether a bare `[:name:]` was told of.
-    classes_told: bool,
+    /// The names of each bare `[:name:]` already warned of.
+    classes_told: List[str],
     nr: f64,
     fnr: f64,
     record: record.Record,
@@ -593,7 +593,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         late: List[bool](),
         open: List[bool](),
         letters: List[byte](),
-        classes_told: false,
+        classes_told: List[str](),
         nr: 0.0,
         fnr: 0.0,
         record: record.new(),
@@ -812,8 +812,10 @@ fn bare_class(text: List[byte]) -> str {
 // Say once what is odd about the escapes in a pattern.
 fn escapes(mut m: Machine, n: pattern.Notes, text: List[byte], line: int) {
     let class = bare_class(text)
-    if class.len > 0 && !m.classes_told {
-        m.classes_told = true
+    var told = class.len == 0
+    for before in m.classes_told { if before == class { told = true } }
+    if !told {
+        (mut m.classes_told).push(copy class)
         let where = place(m, line)
         eprint(
             "{m.name}: {where}warning: regexp component `[:{class}:]' should probably be `[[:{class}:]]'",

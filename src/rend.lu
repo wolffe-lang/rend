@@ -56,10 +56,7 @@ fn main() -> int {
     var whole = List[fault.Source]()
     if o.files.len == 0 {
         var text = copy o.program
-        while text.len > 0 && text[text.len - 1] as int == 10 {
-            let _newline = (mut text).pop() else 0 as byte
-        }
-        (mut text).push(10 as byte)
+        if text.len == 0 || text[text.len - 1] as int != 10 { (mut text).push(10 as byte) }
         (mut texts).push(copy text)
         (mut sources).push("cmd. line")
         (mut whole).push(fault.Source { name: "cmd. line", text: text, file: false, ended: true })
@@ -76,8 +73,11 @@ fn main() -> int {
             return 2
         }
         let ended = text.len == 0 || text[text.len - 1] as int == 10
+        // A backslash at the very end goes on to nothing.
+        let hanging = !ended && text[text.len - 1] as int == 92
+        if hanging { (mut texts).push(copy text) }
         if !ended { (mut text).push(10 as byte) }
-        (mut texts).push(copy text)
+        if !hanging { (mut texts).push(copy text) }
         (mut sources).push(copy path)
         (mut whole).push(fault.Source { name: path, text: text, file: true, ended: ended })
     }

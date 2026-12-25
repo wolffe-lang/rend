@@ -1052,13 +1052,17 @@ fn do_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     advance(mut p, text)?
     let inside = body(mut p, text)?
     expect(mut p, text, lex.WHILE)?
+    p.loops += 1
     let until = test(mut p, text)?
+    p.loops -= 1
     add(mut p, DO, 0, line, [inside, until])
 }
 
 fn for_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let line = p.scan.token_line
     advance(mut p, text)?
+    // What is between the parentheses counts as in the loop.
+    p.loops += 1
     expect(mut p, text, lex.LEFT)?
     if p.scan.kind == lex.NAME && peek(p, text) == lex.IN {
         // A name and `in` here can only be `for (key in array)`.
@@ -1068,6 +1072,7 @@ fn for_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         let name = array_name(mut p, text)?
         let array = add(mut p, NAME, name, array_line, List[int]())
         expect(mut p, text, lex.RIGHT)?
+        p.loops -= 1
         let inside = body(mut p, text)?
         return add(mut p, FOR_IN, 0, line, [key, array, inside])
     }
@@ -1080,6 +1085,7 @@ fn for_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     newlines(mut p, text)?
     (mut kids).push(if p.scan.kind == lex.RIGHT then empty(mut p) else simple(mut p, text)?)
     expect(mut p, text, lex.RIGHT)?
+    p.loops -= 1
     (mut kids).push(body(mut p, text)?)
     add(mut p, FOR, 0, line, kids)
 }
@@ -1117,7 +1123,9 @@ fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     } else if p.scan.kind == lex.WHILE {
         let line = p.scan.token_line
         advance(mut p, text)?
+        p.loops += 1
         let while_test = test(mut p, text)?
+        p.loops -= 1
         let inside = body(mut p, text)?
         add(mut p, WHILE, 0, line, [while_test, inside])
     } else if p.scan.kind == lex.DO {
@@ -1287,6 +1295,13 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     add(mut p, FUNCTION, name, line, kids)
 }
 
+// The line of this token; the end of a text is on its last line.
+fn reached(p: Parser, text: List[byte]) -> int {
+    let at = p.scan.start
+    let end = p.scan.kind == lex.END_OF_TEXT && at > 0
+    lex.line_of(p.scan, text, if end then at - 1 else at)
+}
+
 fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let line = p.scan.token_line
     let kind = p.scan.kind
@@ -1299,10 +1314,7 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
             p.scan.kind == lex.SEMICOLON ||
             p.scan.kind == lex.END_OF_TEXT {
             newlines(mut p, text)?
-            let at = p.scan.start
-            // The end of a text is on its last line.
-            let end = p.scan.kind == lex.END_OF_TEXT && at > 0
-            let place = lex.line_of(p.scan, text, if end then at - 1 else at)
+            let place = reached(p, text)
             remark(mut p, place, "{word} blocks must have an action part")
             p.section = 0
             let nothing = empty(mut p)
@@ -1317,12 +1329,6 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
         (mut p.out_of_place).reset()
         p.section = 0
         return add(mut p, section, 0, line, [action])
-    }
-    if kind == lex.SEMICOLON {
-        // The `;` is taken as what ends a rule.
-        remark(mut p, line, "each rule must have a pattern or an action part")
-        let nothing = empty(mut p)
-        return add(mut p, RULE, 0, line, [nothing])
     }
     var kids = List[int]()
     if kind != lex.OPEN {
@@ -1351,6 +1357,13 @@ fn items(mut p: Parser, text: List[byte]) -> () ! {halt} {
     advance(mut p, text)?
     newlines(mut p, text)?
     while p.scan.kind != lex.END_OF_TEXT {
+        if p.scan.kind == lex.SEMICOLON {
+            advance(mut p, text)?
+            newlines(mut p, text)?
+            let place = reached(p, text)
+            remark(mut p, place, "each rule must have a pattern or an action part")
+            continue
+        }
         let item = if p.scan.kind == lex.FUNCTION {
             function_item(mut p, text)?
         } else {

@@ -73,12 +73,16 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
     for b in s.text { if b as int == 10 { lines += 1 } }
     let own = s.file && !s.ended
     let last = if s.text.len > 0 then line_start(s.text, s.text.len - 1) else 0
+    let end = s.text.len - 1
+    let blank = own && end > 0 && (s.text[end - 1] as int == 32 || s.text[end - 1] as int == 9)
+    // The last thing gawk read: blanks count.
+    let read = if blank then end - 1 else p.last
     if p.fault_kind == lex.NEWLINE {
         let number = p.fault_line % lex.SOURCE
         let lo = line_start(s.text, at)
         let noted = p.remark >= lo
         if own && at == s.text.len - 1 {
-            let where = if noted then p.remark else p.last
+            let where = if noted then p.remark else read
             return show(mut out, head, s, number, where, true, INCOMPLETE.bytes())
         }
         if noted { return show(mut out, head, s, number, p.remark, false, "syntax error".bytes()) }
@@ -89,6 +93,11 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
         p.last_kind == lex.OR ||
         p.last_kind == lex.QUESTION ||
         p.last_kind == lex.COLON
+    // The last line goes on, and there is nothing it goes on with.
+    if !own && end > 0 && s.text[end - 1] as int == 92 && p.remark < last {
+        let number = if wants then lines + 2 else lines + 1
+        return show(mut out, head, s, number, end, false, UNFINISHED.bytes())
+    }
     if wants {
         let number = if own then lines + 1 else lines + 2
         return show(mut out, head, s, number, p.last, true, INCOMPLETE.bytes())
@@ -97,8 +106,38 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
         return show(mut out, head, s, lines, p.remark, true, INCOMPLETE.bytes())
     }
     if !s.file { return show(mut out, head, s, lines, s.text.len - 1, false, UNFINISHED.bytes()) }
-    let where = if own then p.last else last
+    let where = if own then read else last
     show(mut out, head, s, lines, where, true, INCOMPLETE.bytes())
+}
+
+// Whether gawk looks past a token to know that it is over.
+fn looks_on(token: List[byte]) -> bool {
+    if token.len == 0 { return false }
+    let c = token[token.len - 1]
+    if lex.is_letter(c) || c as int >= 48 && c as int <= 57 || c as int == 46 { return true }
+    let text = str_from_utf8(token) else ""
+    for one in [
+        "*",
+        "**",
+        "/",
+        "%",
+        "^",
+        "<",
+        "=",
+        "&",
+        "|",
+        ">",
+        "+",
+        "-",
+        "!",
+        "]",
+        "&&",
+        "||",
+        "?",
+    ] {
+        if text == one { return true }
+    }
+    false
 }
 
 /// All that is said of a program that could not be read, by a program called `name`.
@@ -145,7 +184,20 @@ pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
             put(mut what, " at end of file")
         }
     }
-    show(mut out, head, sources[which], number, p.fault_at, false, what)
+    // A token that ends the text and that gawk looks past is told of as the end.
+    let s = sources[which]
+    if p.fault_note.len == 0 && p.fault_at + p.fault_text.len == s.text.len - 1 {
+        let own = s.file && !s.ended
+        let wants = p.fault_kind == lex.AND ||
+            p.fault_kind == lex.OR ||
+            p.fault_kind == lex.QUESTION
+        if wants || own && looks_on(p.fault_text) {
+            let line = if own then number else number + 1
+            show(mut out, head, s, line, p.fault_at, true, INCOMPLETE.bytes())
+            return out
+        }
+    }
+    show(mut out, head, s, number, p.fault_at, false, what)
     out
 }
 

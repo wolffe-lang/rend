@@ -811,8 +811,13 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
             // gawk takes the `@` and finds what follows it wrong.
             var after = at + 1
             while byte_at(text, after) == 32 || byte_at(text, after) == 9 { after += 1 }
-            if own || byte_at(text, after) == 10 { after = at }
+            if own { after = at }
             stop(mut s, text, if own then LATER else SYNTAX, after, after + 1)
+            if byte_at(text, after) == 10 {
+                s.last = at
+                s.fault_kind = NEWLINE
+                s.fault_line += 1
+            }
             return halt
         },
         _ => {
