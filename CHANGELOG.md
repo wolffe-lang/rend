@@ -21,3 +21,5 @@
   `nextfile` and `exit`; `length`, `substr`, `index`, `match`, `sub`, `gsub`,
   `tolower`, `toupper` and the arithmetic functions. A loop frees what it makes as it
   goes, and a string that grows is added to in place.
+- Functions of the program's own, with recursion, arrays by reference and scalars by
+  value. How deep calls may go is limited for now, by the system's limit on the stack.

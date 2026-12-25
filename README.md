@@ -9,15 +9,17 @@ for byte with gawk 5.4.2.
 `BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
 expressions, with `~` and `!~`; the functions on texts and numbers, and `split`;
 arrays, with `in` and `delete`; `print`, `printf` and `sprintf`; files and commands,
-written and read, with `getline`, `close`, `fflush` and `system`; records and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
-`NF`, `NR` and `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`,
+written and read, with `getline`, `close`, `fflush` and `system`; functions of the
+program's own; records and fields, read, changed and put together again, with `FS`,
+`RS`, `OFS`, `ORS`, `NF`, `NR` and `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`,
 `||` and `?:`, with numbers written by `OFMT` and `CONVFMT`.
 
 ```sh
 rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/passwd
 ```
 
-There are no functions of your own yet.
+Functions may call each other some thousands deep, which is less than in gawk; that limit
+is temporary ([docs/DIFFERENCES.md](docs/DIFFERENCES.md), `call-depth`).
 The shortest-match operators, `a*?` and the like, are refused. Input is standard
 input only, and `-F` is the only option.
 
@@ -52,7 +54,7 @@ decided for later, are explained in
 parenthesised copy of it do the same thing.
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. Twelve of them can run today.
+beside gawk's. All of them run.
 
 ## Clean room
 
