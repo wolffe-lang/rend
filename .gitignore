@@ -1,0 +1,8 @@
+.wolf-bin/
+target/
+.oracle/
+__pycache__/
+.lu-cache/
+ci/inputs/
+CLAUDE.md
+AGENTS.md
