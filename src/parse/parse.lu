@@ -201,6 +201,16 @@ pub struct Program {
     fault: int,
     fault_line: int,
     fault_text: List[byte],
+    /// More of it, as lex.Scan has it; `fault_at` is -1 when the errors are all there is.
+    fault_at: int,
+    fault_kind: int,
+    fault_note: str,
+    last: int,
+    last_kind: int,
+    remark: int,
+    /// What else is wrong, each with its line, in the order gawk says it.
+    error_lines: List[int],
+    errors: List[str],
 }
 
 struct Parser {
@@ -220,6 +230,9 @@ struct Parser {
     called: List[int],
     used: List[int],
     parameters: List[int],
+    /// The lines of `next` and `nextfile` where they may not be, twice each, and one more
+    /// for `nextfile`; they are told of when the rule is over.
+    out_of_place: List[int],
 }
 
 fn advance(mut p: Parser, text: List[byte]) -> () ! {halt} {
@@ -229,7 +242,53 @@ fn advance(mut p: Parser, text: List[byte]) -> () ! {halt} {
 fn fail(mut p: Parser, text: List[byte], fault: int) {
     let lo = p.scan.start
     let hi = p.scan.at
+    let first = p.scan.fault == lex.FINE
     lex.stop(mut p.scan, text, fault, lo, hi)
+    if first { p.scan.fault_kind = p.scan.kind }
+}
+
+// Stop at a place in the text, with what gawk says of it.
+fn complain(mut p: Parser, text: List[byte], at: int, note: str) -> () ! {halt} {
+    lex.complain(mut p.scan, text, at, note)
+    halt
+}
+
+// Stop at this token's line, with what gawk says and nothing shown.
+fn alone(mut p: Parser, text: List[byte], note: str) -> () ! {halt} {
+    let at = p.scan.start
+    // The end of a text is on its last line.
+    let end = p.scan.kind == lex.END_OF_TEXT && at > 0
+    lex.complain(mut p.scan, text, if end then at - 1 else at, note)
+    p.scan.fault_kind = lex.ALONE
+    halt
+}
+
+// Say what else is wrong at a line, and go on reading.
+fn error(mut p: Parser, line: int, what: str) {
+    (mut p.out.error_lines).push(line)
+    (mut p.out.errors).push(what)
+}
+
+fn is_parameter(p: Parser, name: int) -> bool {
+    p.in_function && holds(p.parameters, name)
+}
+
+fn name_of(p: Parser, name: int) -> str {
+    str_from_utf8(p.out.pools.names[name]) else "?"
+}
+
+// A name stands where a variable or an array does.
+fn use_name(mut p: Parser, name: int) {
+    if !is_parameter(p, name) && holds(p.defined, name) {
+        let line = p.scan.token_line
+        let shown = name_of(p, name)
+        error(
+            mut p,
+            line,
+            "function `{shown}' called with space between name and `(',\nor used as a variable or an array",
+        )
+    }
+    (mut p.used).push(name)
 }
 
 fn wrong(mut p: Parser, text: List[byte]) -> () ! {halt} {
@@ -285,7 +344,7 @@ fn holds(list: List[int], value: int) -> bool {
 fn array_name(mut p: Parser, text: List[byte]) -> int ! {halt} {
     if p.scan.kind != lex.NAME { wrong(mut p, text)? }
     let name = p.scan.value
-    (mut p.used).push(name)
+    use_name(mut p, name)
     advance(mut p, text)?
     if p.scan.kind == lex.LEFT_BRACKET {
         fail(mut p, text, lex.LATER)
@@ -712,7 +771,15 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
     let name = names[which]
     let (range, gawk_most) = arity(name)
     let most = range % 100
-    if kids.len < range / 100 || kids.len > gawk_most { wrong(mut p, text)? }
+    // The `)` is the last token that was read.
+    let end = p.scan.last
+    if name == "sprintf" && kids.len == 0 {
+        p.scan.start = end
+        alone(mut p, text, "fatal: sprintf: no arguments")?
+    }
+    if kids.len < range / 100 || kids.len > gawk_most {
+        complain(mut p, text, end, "{kids.len} is invalid as number of arguments for {name}")?
+    }
     if kids.len > most {
         fail(mut p, text, lex.LATER)
         return halt
@@ -722,9 +789,18 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
         // gawk also lets a constant through, with a warning.
         let target = kids[2]
         let k = kind_of(p, target)
-        if !is_place(p, target) && k != NUMBER && k != STRING { wrong(mut p, text)? }
+        if !is_place(p, target) && k != NUMBER && k != STRING {
+            complain(mut p, text, end, "{name} third parameter is not a changeable object")?
+        }
     }
-    if name == "index" && kind_of(p, kids[1]) == REGEX { wrong(mut p, text)? }
+    if name == "index" && kind_of(p, kids[1]) == REGEX {
+        p.scan.start = end
+        alone(mut p, text, "fatal: index: regexp constant as second argument is not allowed")?
+    }
+    if name == "split" && kind_of(p, kids[1]) != NAME && kind_of(p, kids[1]) != INDEX {
+        p.scan.start = end
+        alone(mut p, text, "fatal: split: second argument is not an array")?
+    }
     add(mut p, BUILTIN, which, line, kids)
 }
 
@@ -770,7 +846,7 @@ fn primary(mut p: Parser, text: List[byte], mut todo: List[Todo], base: int) -> 
     if kind == lex.NAME {
         // An element when a subscript follows. `>` in the subscript of a print list is
         // still a redirection, as in gawk.
-        (mut p.used).push(value)
+        use_name(mut p, value)
         advance(mut p, text)?
         if p.scan.kind != lex.LEFT_BRACKET {
             return add(mut p, NAME, value, line, List[int]())
@@ -802,7 +878,12 @@ fn primary(mut p: Parser, text: List[byte], mut todo: List[Todo], base: int) -> 
     let called = kind == lex.CALLED
     if called || kind == lex.BUILTIN {
         if called {
-            if p.in_function && holds(p.parameters, value) { wrong(mut p, text)? }
+            let variable = is_parameter(p, value) ||
+                !holds(p.defined, value) && (holds(p.used, value) || special(p, value))
+            if variable {
+                let shown = name_of(p, value)
+                error(mut p, line, "attempt to use non-function `{shown}' in function call")
+            }
             (mut p.called).push(value)
         }
         advance(mut p, text)?
@@ -873,6 +954,9 @@ fn print_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         }
     }
     p.printing = false
+    if kind == PRINTF && kids.len == 0 {
+        alone(mut p, text, "fatal: printf: no arguments")?
+    }
     var way = 0
     let redirected = p.scan.kind == lex.APPEND ||
         p.scan.kind == lex.PIPE ||
@@ -1030,21 +1114,26 @@ fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     } else if p.scan.kind == lex.FOR {
         for_statement(mut p, text)?
     } else if p.scan.kind == lex.BREAK {
-        if p.loops == 0 { wrong(mut p, text)? }
+        let line = p.scan.token_line
+        if p.loops == 0 {
+            error(mut p, line, "`break' is not allowed outside a loop or switch")
+        }
         word(mut p, text, BREAK)?
     } else if p.scan.kind == lex.CONTINUE {
-        if p.loops == 0 { wrong(mut p, text)? }
+        let line = p.scan.token_line
+        if p.loops == 0 { error(mut p, line, "`continue' is not allowed outside a loop") }
         word(mut p, text, CONTINUE)?
     } else if p.scan.kind == lex.NEXT {
-        if p.section != 0 { wrong(mut p, text)? }
+        if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 0) }
         word(mut p, text, NEXT)?
     } else if p.scan.kind == lex.NEXTFILE {
-        if p.section != 0 { wrong(mut p, text)? }
+        if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 1) }
         word(mut p, text, NEXTFILE)?
     } else if p.scan.kind == lex.EXIT {
         leaving(mut p, text, EXIT)?
     } else if p.scan.kind == lex.RETURN {
-        if !p.in_function { wrong(mut p, text)? }
+        let at = p.scan.start
+        if !p.in_function { complain(mut p, text, at, "`return' used outside function context")? }
         leaving(mut p, text, RETURN)?
     } else {
         let node = simple(mut p, text)?
@@ -1105,12 +1194,50 @@ fn special(p: Parser, name: int) -> bool {
     false
 }
 
+// Say what is wrong with the parameters of a function, whose `)` is this token.
+fn odd_parameters(mut p: Parser, name: int) {
+    let line = p.scan.token_line
+    let shown = name_of(p, name)
+    for i in 0..p.parameters.len {
+        let own = p.parameters[i]
+        let called = name_of(p, own)
+        if own == name {
+            error(mut p, line, "function `{shown}': cannot use function name as parameter name")
+        } else if special(p, own) {
+            error(
+                mut p,
+                line,
+                "function `{shown}': parameter `{called}': POSIX disallows using a special variable as a function parameter",
+            )
+        }
+    }
+    for i in 0..p.parameters.len {
+        let called = name_of(p, p.parameters[i])
+        for j in 0..i {
+            if p.parameters[j] != p.parameters[i] { continue }
+            error(
+                mut p,
+                line,
+                "function `{shown}': parameter #{i + 1}, `{called}', duplicates parameter #{j + 1}",
+            )
+        }
+    }
+}
+
 fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let line = p.scan.token_line
     advance(mut p, text)?
+    if p.scan.kind == lex.BUILTIN {
+        let at = p.scan.start
+        let shown = lex.builtin(p.scan.value)
+        complain(mut p, text, at, "`{shown}' is a built-in function, it cannot be redefined")?
+    }
     if p.scan.kind != lex.NAME && p.scan.kind != lex.CALLED { wrong(mut p, text)? }
     let name = p.scan.value
-    if holds(p.defined, name) { wrong(mut p, text)? }
+    let shown = name_of(p, name)
+    if holds(p.defined, name) || holds(p.used, name) || special(p, name) {
+        error(mut p, line, "function name `{shown}' previously defined")
+    }
     (mut p.defined).push(name)
     advance(mut p, text)?
     expect(mut p, text, lex.LEFT)?
@@ -1123,13 +1250,11 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
         }
         if p.scan.kind != lex.NAME { wrong(mut p, text)? }
         let parameter = p.scan.value
-        if parameter == name || holds(p.parameters, parameter) || special(p, parameter) {
-            wrong(mut p, text)?
-        }
         (mut p.parameters).push(parameter)
         (mut kids).push(leaf(mut p, NAME, parameter))
         advance(mut p, text)?
     }
+    odd_parameters(mut p, name)
     advance(mut p, text)?
     newlines(mut p, text)?
     p.in_function = true
@@ -1152,9 +1277,25 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
         p.section = if kind == lex.BEGIN then BEGIN else END
         advance(mut p, text)?
         let section = p.section
+        let word = if section == BEGIN then "BEGIN" else "END"
+        if p.scan.kind == lex.NEWLINE ||
+            p.scan.kind == lex.SEMICOLON ||
+            p.scan.kind == lex.END_OF_TEXT {
+            newlines(mut p, text)?
+            alone(mut p, text, "{word} blocks must have an action part")?
+        }
         let action = block(mut p, text)?
+        for i in 0..p.out_of_place.len {
+            let which = if p.out_of_place[i] % 2 == 1 then "nextfile" else "next"
+            let place = p.out_of_place[i] / 2
+            error(mut p, place, "`{which}' used in {word} action")
+        }
+        (mut p.out_of_place).reset()
         p.section = 0
         return add(mut p, section, 0, line, [action])
+    }
+    if kind == lex.SEMICOLON {
+        alone(mut p, text, "each rule must have a pattern or an action part")?
     }
     var kids = List[int]()
     if kind != lex.OPEN {
@@ -1203,19 +1344,16 @@ fn sources(mut p: Parser, texts: List[List[byte]]) -> () ! {halt} {
         p.scan.token_line = p.scan.line
         items(mut p, texts[i])?
     }
-    // A function's name is nothing but a function's name.
-    for i in 0..p.used.len {
-        if holds(p.defined, p.used[i]) { wrong(mut p, texts[texts.len - 1])? }
-    }
 }
 
 /// Parse a program's text. `fault` is lex.FINE when it is one.
 pub fn program(text: List[byte]) -> Program {
-    program_of([text])
+    program_of([text], List[List[byte]]())
 }
 
-/// Parse a program that is in several sources.
-pub fn program_of(texts: List[List[byte]]) -> Program {
+/// Parse a program that is in several sources. `taken` are names that are variables
+/// already, from the command line.
+pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
     var p = Parser {
         scan: lex.scan_new(),
         out: Program {
@@ -1231,6 +1369,14 @@ pub fn program_of(texts: List[List[byte]]) -> Program {
             fault: lex.FINE,
             fault_line: 0,
             fault_text: List[byte](),
+            fault_at: -1,
+            fault_kind: lex.NOTED,
+            fault_note: "",
+            last: 0,
+            last_kind: lex.NEWLINE,
+            remark: -1,
+            error_lines: List[int](),
+            errors: List[str](),
         },
         printing: false,
         listing: false,
@@ -1241,11 +1387,28 @@ pub fn program_of(texts: List[List[byte]]) -> Program {
         called: List[int](),
         used: List[int](),
         parameters: List[int](),
+        out_of_place: List[int](),
+    }
+    for name in taken {
+        let index = lex.name_index(mut p.out.pools, name, 0, name.len)
+        (mut p.used).push(index)
     }
     sources(mut p, texts) else |_| {}
+    if p.scan.fault == lex.FINE && p.out.errors.len > 0 {
+        // There is no more to say than the errors.
+        p.scan.fault = lex.SYNTAX
+        p.scan.fault_at = -1
+        p.scan.fault_line = p.out.error_lines[0]
+    }
     p.out.fault = p.scan.fault
     p.out.fault_line = p.scan.fault_line
     p.out.fault_text = copy p.scan.fault_text
+    p.out.fault_at = p.scan.fault_at
+    p.out.fault_kind = p.scan.fault_kind
+    p.out.fault_note = p.scan.note
+    p.out.last = p.scan.last
+    p.out.last_kind = p.scan.last_kind
+    p.out.remark = p.scan.remark
     // What the command line gives is kept whether or not the program names it.
     for word in ["ARGC", "ARGV", "ENVIRON", "FILENAME"] {
         let name = word.bytes()

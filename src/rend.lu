@@ -4,6 +4,7 @@
 // Clean room: POSIX.1-2024 awk, gawk's manual, NEWS and --help, and black-box
 // runs of the pinned build. No implementation's source is read (docs/SOURCES.md).
 use cli
+use fault
 use lex
 use parse
 use run
@@ -52,9 +53,16 @@ fn main() -> int {
     }
     var texts = List[List[byte]]()
     var sources = List[str]()
+    var whole = List[fault.Source]()
     if o.files.len == 0 {
-        (mut texts).push(copy o.program)
+        var text = copy o.program
+        while text.len > 0 && text[text.len - 1] as int == 10 {
+            let _newline = (mut text).pop() else 0 as byte
+        }
+        (mut text).push(10 as byte)
+        (mut texts).push(copy text)
         (mut sources).push("cmd. line")
+        (mut whole).push(fault.Source { name: "cmd. line", text: text, file: false, ended: true })
     }
     for file in o.files {
         let path = str_from_utf8(file) else "?"
@@ -62,25 +70,48 @@ fn main() -> int {
             eprint("{name}: {path}:1: error: cannot read source file `{path}': Is a directory")
             return 1
         }
-        (mut texts).push(
-            contents(file) else |_| {
-                let why = os_error_text(os_error())
-                eprint("{name}: fatal: cannot open source file `{path}' for reading: {why}")
-                return 2
-            },
-        )
-        (mut sources).push(path)
-    }
-    let program = parse.program_of(texts)
-    if program.fault != lex.FINE {
-        let what = str_from_utf8(program.fault_text) else "a byte that is not text"
-        let where = "{sources[program.fault_line / lex.SOURCE]}:{program.fault_line % lex.SOURCE}"
-        if program.fault == lex.LATER {
-            eprint("{name}: {where}: this build does not take `{what}' yet")
+        var text = contents(file) else |_| {
+            let why = os_error_text(os_error())
+            eprint("{name}: fatal: cannot open source file `{path}' for reading: {why}")
             return 2
         }
-        eprint("{name}: {where}: syntax error at `{what}'")
-        return 1
+        let ended = text.len == 0 || text[text.len - 1] as int == 10
+        if !ended { (mut text).push(10 as byte) }
+        (mut texts).push(copy text)
+        (mut sources).push(copy path)
+        (mut whole).push(fault.Source { name: path, text: text, file: true, ended: ended })
+    }
+    // What `-v` sets is a variable before the program is read.
+    var taken = List[List[byte]]()
+    for text in o.before {
+        var end = 0
+        while text[end] as int != 61 { end += 1 }
+        if end > 0 && lex.is_letter(text[0]) && !lex.reserved(lex.slice(text, 0, end)) {
+            (mut taken).push(lex.slice(text, 0, end))
+        }
+    }
+    let program = parse.program_of(texts, taken)
+    if program.fault == lex.LATER {
+        let what = str_from_utf8(program.fault_text) else "a byte that is not text"
+        let where = "{sources[program.fault_line / lex.SOURCE]}:{program.fault_line % lex.SOURCE}"
+        eprint("{name}: {where}: this build does not take `{what}' yet")
+        return 2
+    }
+    if program.fault != lex.FINE {
+        // What is odd in the strings and patterns before the fault is said first, and a
+        // pattern that is wrong is all there is to say.
+        let words = fault.told(program, whole, name)
+        let status = fault.status(program, whole)
+        let read = steps.lower_program(take program)
+        var machine = run.new(read, name)
+        machine.sources = copy sources
+        let wrong = run.prepare(read, mut machine)
+        if wrong > 0 {
+            eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
+            return wrong
+        }
+        fs_write_chunk(2, words) else |_| {}
+        return status
     }
     if o.action == "parse" {
         fs_write_chunk(1, show.program(program)) else |_| { return 2 }

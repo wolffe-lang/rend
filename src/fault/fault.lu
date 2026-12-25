@@ -1,0 +1,171 @@
+//! What is said of a program that is not one, as gawk 5.4.2 says it: the line, a caret
+//! under the place, and what is wrong there; or what is missing at the end.
+
+use lex
+use parse
+
+/// Where each source is from, for the words at its end.
+pub struct Source {
+    name: str,
+    /// Its text, which ends with a newline.
+    text: List[byte],
+    /// Whether it is a file, and whether the newline at its end is its own.
+    file: bool,
+    ended: bool,
+}
+
+fn put(mut out: List[byte], text: str) {
+    for b in text.bytes() { (mut out).push(b) }
+}
+
+fn line_start(text: List[byte], at: int) -> int {
+    var i = at
+    while i > 0 && text[i - 1] as int != 10 { i -= 1 }
+    i
+}
+
+fn line_end(text: List[byte], at: int) -> int {
+    var i = at
+    while i < text.len && text[i] as int != 10 { i += 1 }
+    i
+}
+
+const UNFINISHED: str = "unexpected newline or end of string"
+
+const INCOMPLETE: str = "source files / command-line arguments must contain complete functions or rules"
+
+// The two lines about a place: the text's line that holds `at`, or word that the text is
+// over, and a caret under `at`.
+fn show(
+    mut out: List[byte],
+    head: str,
+    s: Source,
+    number: int,
+    at: int,
+    over: bool,
+    what: List[byte],
+) {
+    let lo = line_start(s.text, at)
+    put(mut out, "{head}{s.name}:{number}: ")
+    if over {
+        put(mut out, "(END OF FILE)")
+    } else {
+        for i in lo..line_end(s.text, at) { (mut out).push(s.text[i]) }
+    }
+    put(mut out, "\n{head}{s.name}:{number}: ")
+    // A tab stays one, so that the caret stands under its place.
+    for i in lo..at { (mut out).push(if s.text[i] as int == 9 then 9 as byte else 32 as byte) }
+    put(mut out, "^ ")
+    for b in what { (mut out).push(b) }
+    (mut out).push(10 as byte)
+}
+
+// What is said of a byte that starts no token, which need not be text.
+fn odd_byte(b: byte, mut what: List[byte]) {
+    put(mut what, "invalid char '")
+    (mut what).push(b)
+    put(mut what, "' in expression")
+}
+
+fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
+    let at = p.fault_at
+    var lines: int = 0
+    for b in s.text { if b as int == 10 { lines += 1 } }
+    let own = s.file && !s.ended
+    let last = if s.text.len > 0 then line_start(s.text, s.text.len - 1) else 0
+    if p.fault_kind == lex.NEWLINE {
+        let number = p.fault_line % lex.SOURCE
+        let lo = line_start(s.text, at)
+        let noted = p.remark >= lo
+        if own && at == s.text.len - 1 {
+            let where = if noted then p.remark else p.last
+            return show(mut out, head, s, number, where, true, INCOMPLETE.bytes())
+        }
+        if noted { return show(mut out, head, s, number, p.remark, false, "syntax error".bytes()) }
+        return show(mut out, head, s, number, at, false, UNFINISHED.bytes())
+    }
+    // After these gawk looks for more past any newline.
+    let wants = p.last_kind == lex.AND ||
+        p.last_kind == lex.OR ||
+        p.last_kind == lex.QUESTION ||
+        p.last_kind == lex.COLON
+    if wants {
+        let number = if own then lines + 1 else lines + 2
+        return show(mut out, head, s, number, p.last, true, INCOMPLETE.bytes())
+    }
+    if p.remark >= last {
+        return show(mut out, head, s, lines, p.remark, true, INCOMPLETE.bytes())
+    }
+    if !s.file { return show(mut out, head, s, lines, s.text.len - 1, false, UNFINISHED.bytes()) }
+    let where = if own then p.last else last
+    show(mut out, head, s, lines, where, true, INCOMPLETE.bytes())
+}
+
+/// All that is said of a program that could not be read, by a program called `name`.
+pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
+    var out = List[byte]()
+    let head = "{name}: "
+    for i in 0..p.errors.len {
+        let line = p.error_lines[i]
+        let from = sources[line / lex.SOURCE].name
+        put(mut out, "{head}{from}:{line % lex.SOURCE}: error: {p.errors[i]}\n")
+    }
+    if p.fault_at < 0 { return out }
+    let which = p.fault_line / lex.SOURCE
+    let number = p.fault_line % lex.SOURCE
+    if p.fault_kind == lex.ALONE {
+        put(mut out, "{head}{sources[which].name}:{number}: {p.fault_note}\n")
+        return out
+    }
+    if p.fault_kind == lex.NEWLINE || p.fault_kind == lex.END_OF_TEXT {
+        // A newline is told of by the line after it.
+        let source = if p.fault_kind == lex.NEWLINE then (p.fault_line - 1) / lex.SOURCE else which
+        over(mut out, head, sources[source], p)
+        return out
+    }
+    var what = List[byte]()
+    if p.fault_note == "invalid char" {
+        let b = sources[which].text[p.fault_at]
+        let c = b as int
+        if c < 32 || c == 127 {
+            let shown = "\\{c / 64}{c / 8 % 8}{c % 8}"
+            let from = sources[which].name
+            put(
+                mut out,
+                "{head}{from}:{number}: fatal: error: invalid character '{shown}' in source code\n",
+            )
+            return out
+        }
+        odd_byte(b, mut what)
+    } else {
+        put(mut what, if p.fault_note.len == 0 then "syntax error" else p.fault_note)
+        let s = copy sources[which]
+        let open = p.fault_note == "unterminated regexp"
+        if open && s.file && !s.ended && line_end(s.text, p.fault_at) == s.text.len - 1 {
+            put(mut what, " at end of file")
+        }
+    }
+    show(mut out, head, sources[which], number, p.fault_at, false, what)
+    out
+}
+
+/// The status to end with after that.
+pub fn status(p: parse.Program, sources: List[Source]) -> int {
+    if p.fault_kind == lex.ALONE && p.fault_at >= 0 {
+        return if lex.spells(
+            p.fault_note.bytes(),
+            0,
+            if p.fault_note.len < 6 then 0 else 6,
+            "fatal:",
+        ) {
+            2
+        } else {
+            1
+        }
+    }
+    if p.fault_note == "invalid char" {
+        let c = sources[p.fault_line / lex.SOURCE].text[p.fault_at] as int
+        if c < 32 || c == 127 { return 2 }
+    }
+    1
+}
