@@ -363,6 +363,25 @@ Five of the 15,000 answers do not follow the rule, and rend gives the rule's: th
 the reviewed difference `shortest-match`, named in the table above.
 Cases: 60 by hand, five of them reviewed, and 1,500 generated from a seed.
 
+Then the groups of a match, for `match(s, r, a)` and `gensub(r, s, h, t)`. Which text a
+group gets when there is a choice is written nowhere either. This is what gawk 5.4.2 does,
+found by asking it 18,000 patterns without short repeats, all of which follow it:
+
+- Of parts in a row the last starts as late as it can, then the one before it. So the first
+  parts together take the most, and not, as POSIX has it for `regexec`, the first alone:
+  `(a|ab)(c|bcd)(d*)` on `abcd` gives `a`, `bcd` and nothing.
+- A repeat is a row of as few turns as will do. A group in it keeps what the last turn gave,
+  and is unset when that turn did not come by it.
+- Of alternatives for the same text it is the first.
+- In a repeat that is to be short there are as few turns as will do, each as short as can
+  be, the first one first. Here the rule gives gawk's groups for all but 34 of 26,000
+  patterns.
+
+`src/short/short.lu` takes the pattern apart from the outside in, for the match is known by
+then from its start to its end. `gensub` with a number counts an empty match right behind
+another, which `g` passes over.
+Cases: 49 by hand, 1,500 generated from a seed.
+
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.

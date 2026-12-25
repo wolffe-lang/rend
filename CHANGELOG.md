@@ -30,3 +30,4 @@
   that grows through a function call is added to in place.
 - Repeats that match as little as they can, `a*?`, `a+?`, `a??` and `a{2,}?`.
 - Putting something before a long text, `t = "x" t`, moves the text as one block.
+- `gensub`, and `match` with an array: what each group of a match matched.

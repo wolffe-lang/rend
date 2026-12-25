@@ -2,6 +2,7 @@
 
 use pattern
 use re
+use short
 
 // Where the first match starts, from 1, and its length, as `match` gives them.
 fn found(text: str, asked: str) -> int {
@@ -12,6 +13,20 @@ fn found(text: str, asked: str) -> int {
     let bytes = text.bytes()
     let span = pattern.find(p, mut space, mut others, bytes, 0, bytes.len) else return -1
     100 * (span.lo + 1) + span.hi - span.lo
+}
+
+// Where the last group that is asked for starts, from 1, and its length; 0 when it is unset.
+fn group(text: str, asked: str, which: int) -> int {
+    var notes = pattern.notes()
+    let p = pattern.compile(asked.bytes(), mut notes) else return -99
+    var space = re.workspace_new(p.regex)
+    var others = pattern.others()
+    let bytes = text.bytes()
+    let span = pattern.find(p, mut space, mut others, bytes, 0, bytes.len) else return -1
+    let apart = short.groups_of(p.spelled, p.shorts, p.opens)
+    let spans = short.matched(apart, bytes, 0, bytes.len, span.lo, span.hi)
+    if spans[2 * which] < 0 { return 0 }
+    100 * (spans[2 * which] + 1) + spans[2 * which + 1] - spans[2 * which]
 }
 
 fn main() -> int {
@@ -27,6 +42,15 @@ fn main() -> int {
     if found("aaaa", "a{{1,2}}?a") != 102 { bad += 1 }
     if found("abb", "(a??)*") != 100 { bad += 1 }
     if found("bbb", "a+?") != -1 { bad += 1 }
+    // The last part of a row starts as late as it can.
+    if group("abcd", "(a|ab)(c|bcd)(d*)", 1) != 101 { bad += 1 }
+    if group("abcd", "(a|ab)((c|bcd)(d*))", 1) != 102 { bad += 1 }
+    // As few turns as will do, and only the last has a say.
+    if group("baabab", "(aba.|.a*)+", 1) != 304 { bad += 1 }
+    if group("ab", "((a)|(b))+", 2) != 0 { bad += 1 }
+    if group("ab", "((a)|(b))+", 3) != 201 { bad += 1 }
+    if group("b", "(a*)*b", 1) != 100 { bad += 1 }
+    if group("aaa", "(a+?)(a*)", 2) != 202 { bad += 1 }
     if bad > 0 { print("short_test: {bad} wrong") }
     bad
 }
