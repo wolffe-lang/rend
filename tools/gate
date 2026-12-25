@@ -1,0 +1,44 @@
+#!/bin/bash
+# The whole local gate, in the pinned container (shape of wolffe-lang/molt
+# 4f5b0daa tools/gate). Every leaf runs; the first red stops it.
+set -euo pipefail
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
+export REND_ROOT=$root
+if [ "${REND_IN_CONTAINER:-}" != 1 ]; then
+    echo "STOP: run tools/gate inside the pinned container (tools/in-container tools/gate)" >&2
+    exit 2
+fi
+ulimit -c 0
+python3 -I ci/tiers-test.py
+python3 -I ci/fetch-retry-test.py
+python3 -I ci/oracle-inputs-test.py
+python3 -I ci/oracle-image-test.py
+python3 -I ci/oracle-pin-test.py
+python3 -I ci/oracle-harness-test.py
+python3 -I ci/oracle-reference-test.py
+python3 -I ci/workloads-test.py
+python3 -I ci/mkrend-test.py
+python3 -I ci/pax-posture-test.py
+python3 -I ci/check-vendor-test.py
+python3 -I tools/gen-cases
+python3 -I tools/check-public-text --self-test
+python3 -I tools/check-public-text
+python3 -I tools/check-vendor
+tools/fetch-toolchain
+tools/fetch-oracle
+tools/check-fmt
+tools/build --all
+tools/check-test
+tools/oracle --bin target/native/rend
+tools/oracle --bin target/release/rend
+tools/mkrend target/mkrend
+tools/oracle --bin target/mkrend/rend --capture-reference target/pax-reference.json.gz
+python3 -I tools/workloads.py --check
+python3 -I tools/workloads.py --bin target/release/rend
+python3 -I tools/fetch-oracle.py --verify
+# The posture replay starts its own container, and the carry's check against its upstream commit needs
+# the network, so both run apart:
+#   tools/pax-posture
+#   python3 -I tools/check-vendor --upstream
+printf 'PASS joined gate as the calling user; SKIP=2 (apart: the posture replay; the carry against upstream)\n'
