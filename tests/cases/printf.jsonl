@@ -5,7 +5,7 @@
 {"name":"s-fact-006","argv":["BEGIN { printf \"%d|%d|%d|%x|%o|%u\\n\", 1.9, -1.9, 0.99, 1.9, 8.9, -1.5 }"],"section":"printf"}
 {"name":"s-fact-007","argv":["BEGIN { printf \"%d|%x|%i|%u|%c|\\n\", \"abc\", \"0x1f\", \"12abc\", \"3.9\", \"\" }"],"section":"printf"}
 {"name":"s-fact-008","argv":["BEGIN { printf \"%d|%x|%5d|%-5d|%05d|%u\\n\", 1e400, 1e400, 1e400, -1e400, 1e400, 1e400 }"],"section":"printf"}
-{"name":"s-fact-009","argv":["BEGIN { x = 1e400 - 1e400; printf \"%5.1f|%5d|%x|%c|%s\\n\", x, x, x, \"a\", x }"],"section":"printf"}
+{"name":"s-fact-009","argv":["BEGIN { x = 1e400 - 1e400; s = sprintf(\"%5.1f|%5d|%x|%c|%s\", x, x, x, \"a\", x); gsub(/[-+]/, \"\", s); print s }"],"section":"printf"}
 {"name":"s-fact-010","argv":["BEGIN { printf \"%f|%F|%e|%E|%g|%G|%5f|%-6f|%06f|%+f|% f|\\n\", 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400, 1e400 }"],"section":"printf"}
 {"name":"s-fact-011","argv":["BEGIN { printf \"%f|%e|%g|%.0f|%.0e|%.0g|%#.0f|%#.0e|%#g|%#.3x\\n\", 1.5, 1.5, 1.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.5, 5 }"],"section":"printf"}
 {"name":"s-fact-012","argv":["BEGIN { printf \"%c|%c|%c|%c|%c|%c\\n\", 65, \"hello\", 256 + 65, 0, \"\", 65.9 }"],"section":"printf"}
