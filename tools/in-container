@@ -1,8 +1,8 @@
 #!/bin/sh
-# Adapted from wolffe-lang/scent bc3be25a tools/in-container; own code.
+# Adapted from wolffe-lang/molt 4f5b0daa tools/in-container; own code.
 # in-container — run a command in the pinned oracle image, as the calling user.
 #
-#   tools/in-container [--root] COMMAND [ARG...]
+#   tools/in-container COMMAND [ARG...]
 #
 # The image is localhost/rend-oracle (ci/oracle.Containerfile). When it is not
 # there, ci/oracle-image makes it: its locked inputs fetched by digest, then a
@@ -11,10 +11,7 @@
 # so files it writes under the checkout stay the caller's, and GNU's configure
 # runs as CI runs it, never as root: podman maps the user with keep-id, docker
 # takes it as given. HOME is /tmp inside. $REND_ENGINE picks the engine
-# (default podman), $REND_CONTAINER_ARGS adds run arguments. --root runs the
-# command as the container's root instead (podman's rootless root is the calling
-# user outside; docker's is root): the oracle's root leg, `tools/oracle --root`,
-# which makes files with other owners and runs programs as another user.
+# (default podman), $REND_CONTAINER_ARGS adds run arguments.
 set -eu
 REND_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 engine=${REND_ENGINE:-podman}
@@ -24,9 +21,5 @@ image=${REND_IMAGE:-localhost/rend-oracle}
 mkdir -p "$REND_ROOT/target"
 user="--user $(id -u):$(id -g)"
 case "$(basename "$engine")" in podman*) user="--userns=keep-id $user" ;; esac
-if [ "${1:-}" = --root ]; then
-    shift
-    user="--user 0:0"
-fi
 # shellcheck disable=SC2086
 exec "$engine" run --rm ${REND_CONTAINER_ARGS:-} $user -e HOME=/tmp -e REND_IN_CONTAINER=1 -e GITHUB_SHA -e GITHUB_ACTIONS -e LC_ALL=C -v "$REND_ROOT:/work/rend:Z" -w /work/rend "$image" "$@"
