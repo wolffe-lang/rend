@@ -1,0 +1,1000 @@
+{"name":"x-0001","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (0 && m[\"k\", 2]+h(a) ^ !b || ++a) < /2/ == c in m && $NF -+b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0002","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0003","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ + length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0004","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++b == $NF ? 0 : h(a) !~ (\"x\", NF) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0005","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[1]) ~ m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0006","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a m[c] -= NR <= $3 = h(a) in m && m[c] 2 ? m[c] : - 1 in m && $1 ? u : +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0007","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0008","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0009","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" ? .5 : 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0010","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b * c m[1] % $1 + length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0011","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0012","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1-2 in m == 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0013","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), !b) in m in m && b-- in m ~ 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0014","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 + .5 || length-$1-- in m ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0015","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0016","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] = m[c] >= +b in m && --b < length(b) !~ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0017","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0018","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 || b * b-$2 || int(c / 2) in m ~ m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0019","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 - $1 *= \"2\" == (0, h(a)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0020","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b in m && ((length(b), h(a)) in m && b--) \"x\" -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0021","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] <= (\"\", /2/) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0022","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) + (1, 1) in m - 1 ? - 1 : 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0023","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c, $NF) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0024","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 + (index(b, 2) == /2/) ^ m[1] in m ~ --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0025","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 >= /2/ < 0 ? \"\" : -a != ((h(a), u) in m -index(b, 2)++b m[c] + - 1 || \"\") in m ~ !!c !~ b = c + length (!b) == /2/ + length(b) * NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0026","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b=-int(c / 2) ~ !b >= length in m && m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0027","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], 0) in m !~ index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0028","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 b || 2 * (\"\" >= 2 ~ --a) in m && ++$1 !~ 0 >= - 1 < h(a) >= 1 --a && 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0029","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0030","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) && 0 !~ c + $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0031","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length substr(b, 2) !~ length(b) in m ~ (/2/)+$1++ in m ~ length(b) ~ -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0032","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a=m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0033","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ~ h(a) ? \"\" : int(c / 2) >= u && !b ~ - 1 ? int(c / 2) : - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0034","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a + c in m ~ substr(b, 2) - $NF in m ~ (- 1, - 1) in m+!b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0035","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) !~ m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0036","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0037","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] -= +b + !!c ? \"\" : u == 0 < m[c] = $2 (m[c], !!c) in m-/2/ == index(b, 2) - h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0038","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] -= NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0039","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c) !~ !!c - --b - m[c] * - 1 % - 1 >= index(b, 2)+length >= (length(b), a) in m in m == b-- != 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0040","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ % 1+$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0041","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0042","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c, m[c]) in m ^ a--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0043","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0044","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0045","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m ~ --$3 || m[c]++ - -a -0 -a == --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0046","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) >= $3-- != ++m[1] ~ u-m[c]=length && ($2) % $3=-a ^ length(b) in m && $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0047","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] <= $1 += \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0048","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) >= ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0049","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b >= (m[c], \"\") in m * b=- 1 == NF != ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0050","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u || \"2\" m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0051","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0052","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[1] = -a >= $2 && (m[1], a) in m)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0053","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length, a) in m <= $NF-h(a) % (int(c / 2), b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0054","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0055","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 * !!c + $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0056","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0057","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF ? NF : NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0058","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" ^ h(a) -m[1] in m ~ -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0059","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b <= $NF + .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0060","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ in m == ++m[1] in m && !b ~ a != (length(b), h(a)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0061","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0062","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0063","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0064","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0065","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0066","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" ~ 2 >= m[c] a+++m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0067","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 in m == substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0068","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (0)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0069","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0070","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0071","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (h(a), \"2\") in m 2 % ((2, h(a)) in m)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0072","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- >= length(b) int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0073","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) -m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0074","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2-/2/+- 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0075","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] = 0 % h(a) || (-a * \"\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0076","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1=length (0, m[1]) in m (+b, index(b, 2)) in m -\"x\" <= /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0077","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR+1 == $2 ? b : !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0078","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ((\"\", 2) in m + m[1]+$1-NR-+b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0079","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] - ((h(a)) != length-length) !~ $1=-\"2\" - $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0080","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b a=/2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0081","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" + (--m[c]) m[c] = int(c / 2) % !b ~ \"\" && --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0082","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c % length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0083","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b || (m[1], /2/) in m-c >= m[c]-+b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0084","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b++ in m ~ (m[c], +b) in m ^ NR substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0085","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a && 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0086","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0087","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0088","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 * --m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0089","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b ^ NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0090","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF ~ c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0091","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b++ <= int(c / 2) >= NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0092","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] % NF-(/2/, 1) in m - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0093","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length ? length(b) : !b !~ index(b, 2) && a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0094","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) ? 2 : m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0095","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) -length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0096","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0097","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0098","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b -= int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0099","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (- 1, .5) in m -int(c / 2) in m && ++$3 in m ~ NF - $3++ in m == --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0100","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c] in m ~ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0101","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" >= --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0102","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0103","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) < ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0104","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0105","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a---a !~ !!c !~ b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0106","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] += a in m && int(c / 2)-$NF in m == !b !~ \"x\" != m[c] -= .5 < NF >= m[1] % (\"x\", c) in m !~ length(b) !~ ++m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0107","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0108","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0109","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] + /2/ * a in m == length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0110","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF in m && u ? /2/ : !b && length(b) >= $2 !~ u ? NR : .5 < b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0111","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]=int(c / 2) != .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0112","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b % ++$1 \"x\" ~ m[\"k\", 2] in m == 2 ? !b : b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0113","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0114","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 in m && length in m && $2 % - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0115","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ? .5 : \"\" * ($2 || (\"x\", $2) in m) 2 - a++ == index(b, 2) in m && NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0116","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0117","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0118","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0119","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0120","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] < /2/ !~ $NF ~ NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0121","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a != 1 && 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0122","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 in m == 2 ? /2/ : .5+m[1] += index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0123","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0124","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0125","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF == \"x\" == \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0126","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (-a) || (u, 0) in m && b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0127","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (((1, \"2\") in m !~ \"2\") -a) in m == substr(b, 2) $1 = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0128","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 >= (b, 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0129","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c, $NF) in m-b += 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0130","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (substr(b, 2), !b) in m -int(c / 2) in m ~ length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0131","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0132","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0133","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1 ~ $NF in m && \"2\" <= -a - NR) in m && (a) in m ~ !b in m && length(b) ~ (+b, \"x\") in m 1 \"x\" --a <= (NR, 0) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0134","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a++ || m[\"k\", 2] ? !b : a - u || .5 --b <= m[c] ~ length(b) in m && \"x\" || a -h(a) ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0135","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) || $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0136","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 - !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0137","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" ? $2 : 0 <= $2 < NR !~ length(b) ~ m[1] !~ \"2\" ^ h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0138","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length $3 += length in m ~ +b - NF == /2/ 2 $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0139","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[c] < .5 + ++$1 == h(a) * (1) || m[1]-- in m && -a ? \"2\" : NR in m && - 1 < length in m && 2 * !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0140","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) != NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0141","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] .5 in m && index(b, 2)-\"x\" in m && $1=substr(b, 2) ~ 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0142","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0143","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ? b : NR--a+/2/ <= m[c]++ h(a) !~ b -int(c / 2) ^ (h(a), length) in m == NR in m ~ m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0144","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length++b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0145","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5-m[1]++ !~ $NF == m[1]-m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0146","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0147","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0148","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c == 2 $NF 0 in m && 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0149","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c, h(a)) in m < u || length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0150","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a || ++$3 <= !b ? -a : u $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0151","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) >= !!c -a != m[c]-- < b=length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0152","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 ? m[1] : substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0153","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c] - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0154","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5-m[c]-- (/2/, m[\"k\", 2]) in m - m[\"k\", 2] == m[1]+++$1++-$NF NF * --$3 * length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0155","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (/2/, NR) in m in m == !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0156","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ? NF : !b+($2) in m == a -= \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0157","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (--$3)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0158","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 ? $NF : m[c] ^ !b % index(b, 2) (-a-(c, - 1) in m + c in m && --$3) - a !~ ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0159","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 && \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0160","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ~ m[c] in m == 1 ^ u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0161","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c || a ~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0162","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] <= /2/ ~ u---$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0163","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (NR, length(b)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0164","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) <= ++m[1] - 1 >= NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0165","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b < length(b) != m[\"k\", 2] ? 0 : $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0166","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 ? \"\" : h(a)-a += $1 !~ \"x\" ^ b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0167","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 = m[c] + m[1] - 2 == - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0168","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF u !~ int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0169","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0170","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c ? length : substr(b, 2) !~ .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0171","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0172","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (.5, .5) in m in m && ($1 < - 1) >= $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0173","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/+\"x\" ? b : !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0174","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1 int(c / 2)) != 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0175","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0176","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0177","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0178","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- * .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0179","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0180","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF % a *= m[c] == NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0181","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF != NF in m && \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0182","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0183","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0184","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) !~ (.5, \"2\") in m-c ^ index(b, 2) in m == .5 + m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0185","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[\"k\", 2])-length in m == a % .5 in m && \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0186","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (2) m[1] ? m[c] : m[\"k\", 2] * c - b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0187","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0188","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0189","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0190","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] h(a) ? length : $1 !~ \"x\" || .5 && ++a ^ $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0191","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a--+c * +b < length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0192","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF * .5+-a in m && index(b, 2) ? $NF : m[c] !~ --b !~ h(a) in m ~ m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0193","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0194","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a - +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0195","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] ? \"\" : m[1] <= $3=-NR in m == $1--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0196","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[\"k\", 2])\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0197","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (!!c in m == .5 b=-length in m ~ \"x\") -((int(c / 2), m[1]) in m == !!c ? - 1 : c <= m[c] -int(c / 2))\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0198","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b=-m[c] || ((m[\"k\", 2], 0) in m)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0199","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b ^ c ^ \"x\" ? - 1 : NR ^ .5 !~ $2 - \"\" -!!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0200","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b=!b >= .5 ^ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0201","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ? b : $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0202","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]+(--m[1] ~ h(a)) in m == m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0203","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ~ m[c] == a++ == \"2\"-m[1] == length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0204","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- && length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0205","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) && m[1] ^ \"2\" ^ m[1] += 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0206","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-- + 1 ? /2/ : $2 length in m && m[\"k\", 2] + \"\" && int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0207","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"x\" m[1]++) != --m[c] a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0208","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a * NF || ++m[1] ~ !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0209","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" in m && b++ && $2 !~ (\"\" 0) +b -NR-int(c / 2) >= $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0210","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), /2/) in m == b=0 <= --m[c] in m && a=c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0211","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-\"2\" * (/2/, .5) in m - +b && int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0212","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] ? m[\"k\", 2] : /2/ <= (/2/, m[\"k\", 2]) in m in m && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0213","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0214","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ || NR in m ~ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0215","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (.5) ++$3 <= c in m && (u, c) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0216","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u !~ c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0217","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (1, substr(b, 2)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0218","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 % \"2\" in m && $NF !~ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0219","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR ? index(b, 2) : - 1 ^ m[1]++ - m[c] || $NF != b=+b >= 1 - substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0220","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c, length) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0221","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0222","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 ? 2 : \"x\" - h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0223","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c && u ~ substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0224","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 !~ m[1]+NR || (.5, c) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0225","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF ? -a : c in m && \"2\" !~ NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0226","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b !~ $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0227","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0228","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- -m[1]++ !~ ++a -m[\"k\", 2] * index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0229","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a in m ~ c (++$1 ^ m[1]) -m[1]-- substr(b, 2) +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0230","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ? \"\" : h(a) !~ 2 + int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0231","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 != a += /2/ - b * h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0232","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], m[1]) in m in m && b m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0233","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] + b-- + !b $NF == m[\"k\", 2] ? u : h(a) !~ (substr(b, 2) !~ !!c) in m && m[\"k\", 2] - int(c / 2) % m[1] = \"2\" $1 *= $2 in m == index(b, 2) && m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0234","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (++m[1]) != $1=-$NF /2/ ? $2 : m[\"k\", 2] == c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0235","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ((int(c / 2), \"\") in m !~ --b (m[c], length) in m < NF)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0236","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF >= $NF < m[1]++-length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0237","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (!b) + \"2\" ? 2 : -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0238","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a *= $2 -.5 < length % index(b, 2) <= ++$3 < int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0239","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a < \"x\" < index(b, 2) && - 1 $1 *= h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0240","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 || $2 !~ int(c / 2) m[\"k\", 2]+$NF -$1 <= +b in m && b=$2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0241","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b+-a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0242","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0243","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 !~ c ---$3 && $1 ^ $1-- * $NF <= -a && ++b < a % u <= $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0244","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (u m[1]--) in m ~ ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0245","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (index(b, 2), !!c) in m ^ ++$3 < 0+$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0246","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF ~ a -= m[1] - \"2\" + index(b, 2) in m == $NF in m && +b == --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0247","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m == NR && m[c] != a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0248","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length, $NF) in m % 2 * NF in m && (m[c], length) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0249","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 ~ m[1] += - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0250","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b=!b -++b || int(c / 2) * --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0251","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0252","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (1 - $NF) == (NR, - 1) in m int(c / 2) - 2 && !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0253","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($2, .5) in m in m && .5 || m[c]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0254","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0255","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ (m[\"k\", 2], u) in m ~ --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0256","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m && 2 ~ c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0257","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 == /2/ (2) >= 0 ? length : a - m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0258","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($2 == NF /2/ * m[1] * a * length in m == $1) + $NF ? $2 : m[\"k\", 2] in m ~ -a - b++ ^ a in m && $1 *= u ^ $3++ !~ $NF in m == !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0259","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length -(index(b, 2), +b) in m * index(b, 2) in m && c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0260","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a !~ index(b, 2) ? NR : a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0261","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0262","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b-substr(b, 2) in m == \"x\" == - 1 - /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0263","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0264","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] += $2 ~ NR ? NF : m[1] -NR ? 0 : 2 % \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0265","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 = /2/ substr(b, 2) - substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0266","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 -= $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0267","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) || --$1 !~ u < \"2\" * --m[c] || \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0268","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (b, b) in m+- 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0269","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0270","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-!!c ^ NF !~ substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0271","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[c] ^ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0272","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0273","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$3+.5 <= !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0274","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b in m == \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0275","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0276","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 % --$1 * 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0277","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- && (a, 0) in m - --a == NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0278","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 ? c : \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0279","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 ? a : length(b) in m && m[1]++ 2 * /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0280","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], -a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0281","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($NF, 1) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0282","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (u, 1) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0283","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0284","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" >= length(b) == +b ? length(b) : -a + (2) != --a != .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0285","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (index(b, 2), h(a)) in m && a-- != -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0286","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) in m && .5 !~ $1-- in m ~ b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0287","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0288","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" == !!c-\"2\"-$NF in m ~ .5 % h(a) -substr(b, 2) + \"2\" ^ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0289","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"\", !b) in m in m == b ? -a : $1+$1 = NR - a in m == m[1]-- == ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0290","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0291","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b ^ NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0292","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0293","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 <= m[\"k\", 2] - a-c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0294","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" - !b < .5 != a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0295","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]++ --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0296","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF * \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0297","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a *= NR-+b -length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0298","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0299","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]++ in m ~ --$3 >= h(a)-$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0300","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] * \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0301","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c NR ? m[\"k\", 2] : !b ~ +b <= b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0302","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0303","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length-$2 ^ int(c / 2) == NF ^ ++a % 0 index(b, 2) in m == $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0304","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0305","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR && (+b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0306","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] || /2/ + m[c]=c length ~ b + m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0307","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (!b, -a) in m ~ length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0308","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF -NR || $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0309","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (2) in m ~ (m[\"k\", 2], c) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0310","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0311","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 && index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0312","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ? /2/ : !!c ^ --b-b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0313","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) + substr(b, 2) == m[c]=/2/ || --a < b < index(b, 2) == (/2/, 0) in m - /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0314","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c ? -a : c == $1 ? !!c : 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0315","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] = NR - m[c] != $3 = length a=-$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0316","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ >= $2+-a == $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0317","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b <= $2 < ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0318","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0319","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 $NF * m[c]=$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0320","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 ? int(c / 2) : - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0321","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1 ~ !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0322","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] * $2 ? int(c / 2) : length(b) !~ /2/ <= b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0323","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0324","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF <= - 1 < - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0325","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length <= - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0326","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" < $3++ !~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0327","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length in m ~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0328","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], index(b, 2)) in m-m[c] in m ~ (u, int(c / 2)) in m >= 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0329","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (substr(b, 2) \"2\" ^ a && b+index(b, 2) * a in m ~ !b) <= $3-- >= length + length >= length ? $1 : h(a) || a=-m[1] 0 in m == substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0330","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) && ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0331","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] || .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0332","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" ^ $2 ? b : +b $3 = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0333","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" + (NR) <= $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0334","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0335","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (int(c / 2), c) in m-c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0336","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a >= /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0337","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1+++c != NR && h(a) <= c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0338","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ? u : .5 in m ~ u + b=-index(b, 2) in m && m[c]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0339","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 !~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0340","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ 0 ~ b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0341","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0342","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) ~ c -a == !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0343","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0344","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c < -a !~ (!!c, 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0345","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 >= ++$1 in m && (\"2\", 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0346","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"-++a+(($2, \"\") in m-NR) <= (m[1], m[1]) in m+m[1] < $1 += length(b) \"x\" ---$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0347","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" !~ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0348","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c] % $2 - -a NF || 2 + .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0349","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) < length(b) >= b -= \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0350","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) 1+length && (- 1, $1) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0351","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0352","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1-.5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0353","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (++$3 NF)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0354","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 && 2 in m && $NF || --m[c] >= - 1 >= u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0355","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (b, !!c) in m in m == $1+++++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0356","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0357","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) in m && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0358","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c + m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0359","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) in m ~ (1, \"x\") in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0360","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0361","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) ^ m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0362","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length ? \"\" : -a -h(a) - c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0363","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"\" + -a % \"2\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0364","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0365","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0366","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] + NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0367","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length * .5 ? $NF : index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0368","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- in m ~ \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0369","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ((\"2\", 2) in m ~ \"x\" >= --a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0370","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 -$1-- - 1 in m && u+\"x\" ^ $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0371","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ? .5 : \"\" * m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0372","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (2 --a in m ~ ++b) length -length <= int(c / 2) == \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0373","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 || index(b, 2) in m && m[\"k\", 2] !~ \"\"-\"2\" + length(b) + $1 !~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0374","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($2, /2/) in m !~ \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0375","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b !~ m[c]=2 in m == (--b && \"2\")-m[1] * m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0376","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF + NF >= h(a) + c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0377","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] <= ++b || \"\" ? b : int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0378","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b *= $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0379","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) in m == -a * (- 1, $NF) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0380","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u < NF !~ $3=m[1] ^ $1 ? \"2\" : int(c / 2) !~ b ~ .5 != a++ < $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0381","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ? NF : -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0382","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b (- 1 >= --$1 - !b != (u, /2/) in m) \"x\" * a -$3 = $1 in m == - 1 -2 ~ $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0383","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length ~ (2 * \"\" $3 = - 1 && 2) == NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0384","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) % u - index(b, 2) >= h(a)+m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0385","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c != /2/ == (m[\"k\", 2] < a+length >= b++) in m && b < $1 - --$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0386","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) + - 1 !~ b = u && --$3 in m == h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0387","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) ~ $3--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0388","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5-NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0389","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" in m ~ u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0390","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b + .5 == index(b, 2) !~ length(b) in m ~ length m[c]-- + a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0391","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (int(c / 2)) ~ - 1 == (.5, length) in m >= length ? !b : m[c] + !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0392","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$1+m[c]++ in m ~ m[c] || m[1] -$NF >= +b - !!c ^ -a * --b >= (length(b), int(c / 2)) in m != c % +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0393","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0394","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"2\", h(a)) in m ^ $NF <= h(a) || b += 0 >= --m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0395","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) != NR + length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0396","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a <= NR ? h(a) : 0 in m == m[c]++-\"\" NR + $NF+((h(a), length) in m)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0397","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a <= a -+b in m == substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0398","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b < length(b) ? .5 : +b in m ~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0399","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) && +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0400","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1+a < /2/ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0401","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0402","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ? +b : substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0403","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1, index(b, 2)) in m in m && !!c in m ~ \"2\" ^ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0404","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF < m[1]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0405","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR >= (/2/, 2) in m + m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0406","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ? NR : a + length != length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0407","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0408","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 += $2 || m[1]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0409","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b < $1--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0410","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0411","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ ? -a : 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0412","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0413","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF ? m[c] : b+\"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0414","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (u >= ++m[1]) != u ? !!c : .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0415","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- && !b * (h(a))+int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0416","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR ? - 1 : -a !~ \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0417","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] ^ 1 + m[1] < index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0418","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0419","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 -= \"x\" !~ NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0420","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (index(b, 2), - 1) in m in m == (--m[c] -a || --b+!b) != $3=NR == \"x\"-length * b -length + m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0421","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 ^ length in m && $NF ? \"x\" : length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0422","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0423","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0424","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0425","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0426","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5-1 != --b * !!c in m ~ .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0427","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0428","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a + --m[c]+int(c / 2) \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0429","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0430","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ? length(b) : int(c / 2) + \"\" || (0, index(b, 2)) in m+($1, .5) in m -int(c / 2) ? m[\"k\", 2] : m[\"k\", 2] != +b ~ $3++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0431","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ in m == $1=int(c / 2) == $3 += length - -a && NR ^ /2/ != ++m[1] >= !b in m && !!c in m ~ substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0432","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b + m[\"k\", 2] || 1 ~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0433","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c == - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0434","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b in m ~ m[1] % $1 != NF in m && +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0435","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 != NF ^ (substr(b, 2) m[c] == u ^ $1-- -.5)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0436","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) >= !b in m == !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0437","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR != \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0438","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u+++m[c] % m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0439","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0440","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0441","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 ^ h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0442","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0443","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0-NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0444","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0445","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c % u <= !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0446","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0447","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR in m && !!c (++b)-a == index(b, 2) in m ~ u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0448","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0449","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0450","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m == --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0451","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0452","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0453","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (.5 < h(a) !~ !b) && (.5, 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0454","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a in m == ++$1 + ++$1 in m ~ a-index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0455","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 % NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0456","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ < /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0457","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u || m[\"k\", 2] < index(b, 2) >= b++ ++m[1] in m && int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0458","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF || \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0459","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] ^ c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0460","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (.5, - 1) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0461","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0462","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[1] && \"2\" c ? \"x\" : int(c / 2) ~ a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0463","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] !~ (-a, m[\"k\", 2]) in m ^ m[\"k\", 2] < $2+$1 (index(b, 2), -a) in m < .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0464","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0465","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b-int(c / 2) + (m[c], c) in m in m == - 1 - length(b) >= 0 ? a : u < -a != \"\" ~ length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0466","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ - -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0467","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (-a) != ++a in m ~ !!c && \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0468","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b >= - 1 in m ~ (!!c, m[c]) in m (length(b)) || $1-- && .5 + (NF, 0) in m >= 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0469","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a=-NR * $2 in m == m[c] in m && u in m && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0470","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]-- || u + $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0471","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF in m && length <= c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0472","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] >= b in m == a++ in m && $1--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0473","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), h(a)) in m !~ a=-2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0474","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a || int(c / 2) in m == length != index(b, 2) != (/2/, m[c]) in m != index(b, 2) ^ +b !~ (m[c]=index(b, 2) || .5)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0475","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) -$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0476","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0477","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] ^ !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0478","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ -substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0479","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 ~ u in m && b=m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0480","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" in m ~ \"x\" ^ \"2\"+- 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0481","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b != !!c < h(a) $1 == u % a <= - 1 !~ int(c / 2) * length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0482","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] -= +b + /2/ || a - (index(b, 2), a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0483","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b <= --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0484","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ? 0 : length - $1-- ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0485","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0486","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a=1 + b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0487","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 * length(b) <= 0 + c < a -= \"2\" ^ substr(b, 2) ? m[c] : NR+m[\"k\", 2] % 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0488","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0489","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0490","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0491","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) >= length(b) >= +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0492","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0493","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 ^ $3++ ~ ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0494","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c ? 0 : .5 % a *= - 1 * $2 || /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0495","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 != $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0496","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 >= ($NF, /2/) in m != (m[c]++ ^ m[1]--) == !!c ? m[c] : !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0497","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) % m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0498","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" -h(a) in m == h(a) * !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0499","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF == NR ? $2 : 0 ^ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0500","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c]++ in m == \"x\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0501","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 !~ m[\"k\", 2] \"2\" -a *= -a m[c]-- ~ u <= substr(b, 2) != $3 = \"\"+$NF NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0502","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[1] < length(b) * c)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0503","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], $1) in m == a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0504","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 >= m[\"k\", 2]-m[1] += -a * \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0505","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ? length : 2 $2 ? -a : NF ~ \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0506","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0507","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 += 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0508","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] ? b : m[\"k\", 2] % ++m[c] in m && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0509","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0510","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1--+($NF, length(b)) in m - -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0511","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ((!!c, $1) in m+(\"x\", index(b, 2)) in m)+(int(c / 2) 1 < index(b, 2)+NF <= 0) ++m[1]+2 ? -a : NR - ++a ^ +b % length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0512","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] >= --m[c] <= a ^ 2 ? length(b) : m[1] && (+b, m[c]) in m a=NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0513","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-- && -a length(b) in m == \"\" <= /2/ % (NF, +b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0514","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0515","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0516","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[c] && $1 % a || 0 in m == m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0517","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]=length(b) !~ h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0518","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a=!!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0519","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 !~ index(b, 2) == +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0520","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0-\"x\" !~ (u, $1) in m <= NF in m ~ 2 <= (NR, $NF) in m * -a ? \"2\" : +b ^ 2 in m ~ --b || substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0521","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (0, substr(b, 2)) in m -m[1] < \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0522","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] ? 2 : NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0523","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] <= ($2, index(b, 2)) in m-(/2/, - 1) in m < (\"x\", 1) in m in m && $NF !~ \"2\" <= +b !~ .5 ^ (NR, m[c]) in m >= $NF != (+b, a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0524","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ !b != index(b, 2) ^ !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0525","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0526","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR <= m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0527","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length in m == \"2\" - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0528","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0529","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0530","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 == substr(b, 2) in m && \"\" + b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0531","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[1] in m == .5 >= ++b !~ ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0532","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ (\"\")-++a < $3 -= c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0533","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b ? NR : !!c <= c in m ~ /2/ && $1++ a -++a - c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0534","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c-+b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0535","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] < length(b) ~ - 1 !~ +b && NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0536","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3-- && !b == -a !~ $NF < m[c] *= m[1] in m ~ NR in m ~ substr(b, 2) -m[\"k\", 2] < m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0537","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 * m[\"k\", 2] ? NR : 2 * \"2\" in m == --b != c || (2 ^ 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0538","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1=-NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0539","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u in m ~ length ? .5 : a !~ index(b, 2) in m && length || 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0540","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" ~ \"x\" || index(b, 2)-h(a) ~ h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0541","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) && 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0542","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) !~ - 1 ~ b -= index(b, 2) % ++a+(u, 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0543","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" != NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0544","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 in m == m[c] || $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0545","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++ ~ \"\"+NR !~ int(c / 2) in m && (\"2\", !!c) in m * .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0546","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (NF, substr(b, 2)) in m in m == c $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0547","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a += -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0548","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 = 1 $NF + 0--a length(b) $1++ + c || +b <= b ~ length !~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0549","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 != - 1 in m ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0550","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0551","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-- ^ - 1 != \"x\" ^ ((1) in m ~ (- 1 ~ -a)) % $3 = u !~ $3--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0552","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0553","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1-b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0554","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0555","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) || ++$3 < /2/+b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0556","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (1, .5) in m == length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0557","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0558","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] < NF-\"2\" || substr(b, 2) !~ m[c] length-(\"\", +b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0559","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 != --b in m && ($1, index(b, 2)) in m && !b-length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0560","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0561","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0562","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] % \"\" != (- 1, int(c / 2)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0563","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]++ <= m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0564","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 a % (.5) && m[\"k\", 2] in m == a *= $1 + m[c] !~ ((h(a) in m ~ u !~ u) && substr(b, 2)) ^ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0565","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (++$3) >= substr(b, 2) !~ m[\"k\", 2] >= b + NF < \"x\" ^ b != int(c / 2) ~ index(b, 2) ^ $3--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0566","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ? \"\" : NF ^ ++a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0567","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ~ $1--+$1 * a++ in m && -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0568","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" != \"x\" || ((-a) == substr(b, 2) ^ substr(b, 2) + (- 1, substr(b, 2)) in m) ~ \"2\" ~ +b || substr(b, 2) <= ($1, a) in m && h(a) ^ /2/ - int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0569","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0570","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF < $3++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0571","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF in m && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0572","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length == -a != m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0573","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u <= b += NF * a-- - b * -a % $1 < !!c || length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0574","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0575","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- == NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0576","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length * length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0577","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) < -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0578","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) <= \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0579","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ^ (2) in m ~ m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0580","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (b, $2) in m <= (a, 1) in m -2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0581","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1 >= $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0582","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (+b, c) in m ~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0583","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 ? \"\" : \"x\"+$2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0584","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" != NR - a * m[c] in m && ($NF in m && NF ~ m[c]++ !~ index(b, 2)) in m ~ --a + +b ? m[1] : +b in m && --a || ++b in m ~ m[1] == .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0585","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0586","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0587","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b *= int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0588","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2-(.5, length(b)) in m || \"2\" <= index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0589","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" in m ~ 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0590","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++-\"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0591","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a-0 m[1] += a == length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0592","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"x\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0593","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0594","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0595","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"\", m[c]) in m length >= m[c] - m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0596","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b)-m[c]) in m && (length-NF) !~ $1 + (NF, b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0597","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b * +b in m && \"x\" == (c, b) in m && m[c] -int(c / 2) ? +b : !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0598","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), c) in m in m == NF index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0599","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]-a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0600","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++ - - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0601","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ? !!c : b -a < \"\" == \"x\" == ($1-- != (1) <= - 1 in m && \"x\") && (\"x\", m[\"k\", 2]) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0602","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c in m && --a c --$1+.5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0603","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" != (c, int(c / 2)) in m-m[1] >= NF < --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0604","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($NF, - 1) in m !~ $1 *= u != h(a) < m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0605","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0606","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0607","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"x\" != (m[c], 0) in m in m && .5) * \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0608","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) - \"x\" --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0609","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (-a, h(a)) in m + m[c] && m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0610","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b in m && substr(b, 2) * m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0611","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0612","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] !~ ($1, \"2\") in m != .5 != $1-- in m && m[c] != length in m && int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0613","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" * length(b) ^ substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0614","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0615","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 ~ a--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0616","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) || (0, m[\"k\", 2]) in m - !b !~ /2/ ~ 2 -b=-.5-++b - NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0617","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0618","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b++ >= /2/ <= b % NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0619","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 < NF || $1=!!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0620","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] == c + /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0621","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (/2/, a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0622","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 % m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0623","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 != -a >= NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0624","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" !~ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0625","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0626","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c-++$1) a !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0627","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-m[c] - m[1]=- 1+index(b, 2) < (c, 0) in m >= !!c * (1, index(b, 2)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0628","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] in m && /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0629","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) + (\"2\") in m && m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0630","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0631","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) != .5 < b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0632","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c in m ~ - 1 <= \"2\" < +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0633","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 m[1] !~ $NF < -a && m[c] && ++a m[1] += length * $1 <= --m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0634","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- && length +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0635","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a = length ~ m[1]-- >= length(b) !!c ^ substr(b, 2) in m ~ $3++ >= c <= a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0636","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0637","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) && b - m[c] --b in m && a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0638","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF in m && .5 - a && !!c ? h(a) : h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0639","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b -= h(a) --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0640","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), m[\"k\", 2]) in m * $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0641","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b < u >= \"2\" ? !!c : !!c == index(b, 2) ? h(a) : NF in m == NF + /2/ !~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0642","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) - ++a && m[c] ~ a++ ~ (!b, h(a)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0643","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR * $2 -NR ? length(b) : $1+$2 !~ \"2\" ^ NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0644","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) <= m[c] && length(b) >= m[c]++ * (NR, +b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0645","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" * $3 *= m[1] <= 1 < --$1 m[1]-- in m && m[c] *= 1 - a - 2 + b != --$3 + NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0646","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 - m[1]-(\"x\" != m[c] % substr(b, 2)) in m ~ /2/ \"\" 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0647","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b++ in m == -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0648","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0649","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0650","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- == u != - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0651","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a + $NF <= substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0652","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length == a < ($3++ * !!c \"2\") && (+b < $NF) in m && \"x\" in m && 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0653","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) == m[\"k\", 2] ^ $2 * substr(b, 2) < ++m[c] !~ \"x\" != 1 in m == -a || (\"x\", c) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0654","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) - index(b, 2) < $1 !~ m[c] -a += +b < 1 -m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0655","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b * ($2) + --$1 m[c]=-a % NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0656","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a - b=-$1 || length ~ length(b) (substr(b, 2), substr(b, 2)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0657","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], \"x\") in m in m && (!!c, int(c / 2)) in m+length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0658","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ -\"\" == m[1] = \"2\" != length + m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0659","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0660","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0661","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ~ (1, NR) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0662","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" in m == (h(a), a) in m-u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0663","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 - length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0664","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a <= int(c / 2)-NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0665","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 * .5 -m[1] += .5 >= 1 - a *= b++b ^ \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0666","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++ ^ (--a * b-- in m && h(a))\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0667","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 && m[\"k\", 2] <= length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0668","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR < +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0669","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c] -!b % /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0670","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c in m == ++$1 -+b -++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0671","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b * (index(b, 2), .5) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0672","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 >= (substr(b, 2) ? -a : \"x\"+c || c != (NF, NR) in m) < ++$3 < substr(b, 2) % c >= length(b) -++$1 < index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0673","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF+index(b, 2) != $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0674","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0675","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" || m[c]=-h(a) && \"2\" % --$3 * h(a) * c-!!c - ($1, c) in m == \"x\" < +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0676","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3=+b || substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0677","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1+length(b) !~ m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0678","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c] *= u)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0679","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a+m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0680","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) && !!c - m[c]=h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0681","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR % m[c]=\"\"+1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0682","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) && index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0683","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) ? m[\"k\", 2] : length in m ~ $3=-u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0684","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (u, 2) in m != h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0685","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 int(c / 2) != length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0686","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] && m[1] <= .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0687","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b != length+(/2/ ? - 1 : .5 - (1, !b) in m) in m == length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0688","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b -a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0689","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b ? substr(b, 2) : NF ~ b <= $2 ? \"2\" : \"x\" !~ +b != (c, int(c / 2)) in m || - 1 ? -a : b && c ~ (\"\", u) in m * $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0690","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] !~ .5 && a - 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0691","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b = h(a) >= \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0692","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0693","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 -(1) < m[\"k\", 2] <= b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0694","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0695","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/-/2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0696","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0697","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b in m == (!!c, NR) in m in m ~ (NR, 2) in m != m[\"k\", 2]+$2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0698","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0699","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 >= u == (NR, index(b, 2)) in m ^ 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0700","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 <= (!b, length(b)) in m * m[c]-length(b) + b += \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0701","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a += $1 ~ (m[c], -a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0702","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" in m && b % m[1] in m ~ - 1 <= $2 c + NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0703","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ % $NF % $3=0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0704","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)+\"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0705","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b in m && substr(b, 2) -\"\" -(m[1] * \"\") -u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0706","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0707","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ~ ++a ^ m[c] NR || a index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0708","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0709","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a *= length || NR+c < $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0710","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0711","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1-- -++b -u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0712","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0713","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) ~ \"2\" in m == substr(b, 2)-m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0714","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 in m ~ ++m[c] != /2/ (0, substr(b, 2)) in m + c && --a in m == int(c / 2) in m ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0715","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 *= substr(b, 2) ^ int(c / 2) ~ /2/ (b, !b) in m+m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0716","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0717","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0718","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) % $3++ (/2/, index(b, 2)) in m - length !~ m[1] !~ !!c - NF && b % c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0719","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b ^ !!c+1 m[\"k\", 2] == .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0720","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b -= -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0721","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0722","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3++b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0723","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c], $2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0724","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 * --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0725","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] !~ index(b, 2)+.5+int(c / 2) <= $2 * m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0726","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] = length(b) ~ -a ~ b-- && length(b)+b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0727","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) < 1 < \"2\" !~ $NF != c ? a : \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0728","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++ < c != !b <= -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0729","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++ ~ b || m[c] !~ u -int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0730","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$1 % --m[1] == --$1 in m ~ u < - 1 - ++$1 m[1] <= a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0731","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0732","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c] substr(b, 2) + c !~ !b >= m[c]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0733","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0734","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" && \"2\" NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0735","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF >= u % c - +b NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0736","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (1, 1) in m+$1 += substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0737","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a && m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0738","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2]-(m[c], m[1]) in m && substr(b, 2) !~ int(c / 2) in m && index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0739","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" ? NR : !!c < \"x\" ~ (h(a)-++b)++b <= m[\"k\", 2] - --b + (m[1], \"x\") in m in m ~ --m[1] % (0, NF) in m ^ $1 % +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0740","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" < 2 != .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0741","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++ && ++$3 <= length(b) != --$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0742","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c || \"2\" \"2\" < (NR, - 1) in m in m == int(c / 2)-h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0743","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) -a != 1 * ++m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0744","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b ? \"\" : 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0745","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0746","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a >= m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0747","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (- 1, /2/) in m != (substr(b, 2) --a) >= +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0748","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0749","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1 ~ $2 in m ~ $2 ? c : .5 -u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0750","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ? index(b, 2) : substr(b, 2) <= (m[c] - c -m[1]--+(\"x\", a) in m != +b || m[1]++ + \"x\") != .5 ? 1 : c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0751","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c <= 1 % (++b && 0 - length(b) || \"2\" && --m[1]) && m[1]---\"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0752","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF + m[c]-- != (+b, $NF) in m % length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0753","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" ? m[\"k\", 2] : length -a ? -a : m[1] && b *= $2 ~ m[c] !~ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0754","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0755","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2-+b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0756","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[\"k\", 2] + $2 % $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0757","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0758","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a ^ (\"\" ? m[1] : $1) || h(a) b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0759","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (substr(b, 2), substr(b, 2)) in m .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0760","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ((-a, $2) in m - +b != /2/ <= .5 - NR * (length(b))) -.5+m[\"k\", 2] ^ c + u >= ($3 += c in m == \"x\" in m && !!c * 1)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0761","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0762","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m && .5 in m ~ - 1 ? .5 : .5 % 0 <= \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0763","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0764","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 == !b < \"x\" - length % +b ^ u + m[\"k\", 2] in m == index(b, 2) != +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0765","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] *= \"2\" ++m[c] $NF in m == a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0766","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0767","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++b >= (c) ~ substr(b, 2) in m == !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0768","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0769","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1, 1) in m !~ (.5, $NF) in m % (++m[c] * $1) % \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0770","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b in m ~ m[\"k\", 2] >= m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0771","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] -a in m == (\"x\" < m[c]-- - a) != (length(b), a) in m && substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0772","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 !~ a=c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0773","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] in m && NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0774","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (b in m == --$1)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0775","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" !~ length(b) % int(c / 2) in m == $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0776","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 *= c <= ($2, m[c]) in m ((length(b))) in m ~ -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0777","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b ^ index(b, 2)-m[1] ? h(a) : \"x\" || h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0778","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a != \"2\"+m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0779","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[1]) >= !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0780","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[c]-m[1]++ -c <= ((+b, b) in m <= $NF != NR in m ~ a) % $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0781","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 in m ~ 0 + m[c]++ in m == $1++ in m && a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0782","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0783","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0784","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-- in m ~ $NF-length - NR in m && b-- ~ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0785","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" || m[c]++ && NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0786","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (--m[c] in m ~ a) ^ --a || .5 || a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0787","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] = index(b, 2) != c in m && length(b) !~ m[1]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0788","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) || .5 ^ NF-$2 !~ u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0789","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0790","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ ? NF : 0 $1=h(a) ($NF, .5) in m || b++ >= (\"\", substr(b, 2)) in m < $NF-!b in m && /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0791","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" ? length(b) : !!c-a *= h(a) && a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0792","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" + m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0793","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] ? \"\" : m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0794","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 <= (NF, 2) in m >= NF + (+b, NF) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0795","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/ ~ 2 - u != m[c]++-m[c]++ || !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0796","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b *= substr(b, 2) || (h(a)) >= ($1 += 2 && $3++ in m ~ length(b)) (h(a) % $1+NR) ~ NR || m[c] % \"x\" + length <= $NF - m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0797","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u-!!c % b++ || $1+++index(b, 2) + index(b, 2) - u <= +b || --m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0798","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1-c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0799","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b != u -\"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0800","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1 ~ a-- in m ~ int(c / 2) || --$1 ~ --$3 >= --m[1] in m && 1 % $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0801","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b-m[1] ? -a : /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0802","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b in m && $1 || (c, /2/) in m ^ /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0803","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0804","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- in m ~ $NF !~ $2 - -a * --m[1] ^ m[1]+/2/ ? $NF : m[1] && NR !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0805","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1 in m && \"x\")\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0806","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (a=-u == NR * --m[1] != a = $NF-2 * m[\"k\", 2]) in m ~ b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0807","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) != ++m[1] * (m[1]---2 >= a)+$3 *= $1 ^ a ? length : int(c / 2) ^ .5 in m == - 1 == 1 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0808","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR in m && \"\" == $NF * a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0809","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b-- !b >= m[c]-- >= .5 ? $1 : b-++a in m == length + (h(a) % c) == m[c] !~ $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0810","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]++ || substr(b, 2) == int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0811","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF ? h(a) : int(c / 2) < m[1] *= m[\"k\", 2] length(b) && u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0812","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ($1 - 1)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0813","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b == m[1] +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0814","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" in m ~ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0815","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]++ in m ~ m[1]=-m[1] !~ int(c / 2) in m && 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0816","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u in m && int(c / 2) in m ~ 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0817","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0818","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0819","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- ~ --m[c] % u < 2 in m == $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0820","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c * length % ($1, a) in m ^ $1 += 0 - length != ++a ++m[1] < b ~ a+/2/ % --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0821","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] (+b) - ++m[1]-++$3+substr(b, 2) <= m[c] += !!c in m && (m[1] == index(b, 2)) in m == (\"\") + $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0822","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0823","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b || $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0824","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) != 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0825","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 % c || index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0826","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 >= +b && .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0827","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++ ~ b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0828","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0829","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0830","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0831","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF && 1 < 2 == --m[c] in m ~ u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0832","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) + b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0833","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3 * !!c ? 2 : $NF == h(a) - length(b) + length ^ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0834","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a--a in m == $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0835","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0836","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" || ($1-- && NR || $1 int(c / 2) ^ !b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0837","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !b -$1=$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0838","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR <= \"2\" !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0839","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- || m[1] in m ~ .5 in m && m[c] += NF a ~ \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0840","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) ? - 1 : +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0841","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) - a++ < b = -a !~ ($3++) in m ~ m[\"k\", 2] -(index(b, 2), -a) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0842","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] - 1 \"x\" == a+++\"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0843","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[1]-!b) !b && u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0844","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 ? \"2\" : +b + (a, b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0845","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a - (b, u) in m $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0846","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] * length(b) ($1--)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0847","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2-a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0848","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b ? +b : 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0849","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b=1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0850","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0851","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" - m[\"k\", 2] * --m[1] <= b++ + index(b, 2) in m && NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0852","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0853","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0854","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" ^ m[c] % 2 u ((\"2\", +b) in m in m && --m[1])\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0855","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0856","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0857","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"-index(b, 2) a=length - \"x\" 2 in m ~ (m[1], h(a)) in m (h(a) /2/) - $3=a NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0858","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ~ m[c]=-$2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0859","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = /2/-u >= length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0860","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" in m ~ $2 ? $2 : length(b) >= $NF---m[1] % NF in m && \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0861","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (length(b), $NF) in m && index(b, 2) ? .5 : $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0862","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 < m[c]-- <= - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0863","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] -= - 1 - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0864","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 in m && -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0865","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- <= .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0866","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" !~ ++$3 ^ ($2, -a) in m || --b substr(b, 2) || \"x\"-/2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0867","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1 + NR -c in m ~ $1-- - substr(b, 2) ? int(c / 2) : \"2\" < \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0868","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (NF)+m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0869","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-$2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0870","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 ? .5 : !b && /2/ % int(c / 2) * m[1]--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0871","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] ? \"2\" : length(b) + \"x\" && int(c / 2) == m[1] * +b != c == - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0872","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++m[1] || !!c * length(b) && b -= NF !~ a ~ ++m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0873","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++ % b < length(b) in m ~ a !~ int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0874","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0875","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b % (m[1], 2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0876","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (+b, NR) in m !~ index(b, 2)-length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0877","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b - $NF 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0878","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) -1 in m ~ 1 ^ - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0879","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) ++m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0880","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b--\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0881","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) ^ 2 ? 2 : NF -length(b) - b++ % c ? 2 : u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0882","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0883","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0884","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c ? !b : a % $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0885","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0886","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0887","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 * \"x\" < m[c]=c \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0888","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c !~ $3 = c == (NR, \"\") in m && - 1 < a + .5 != \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0889","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 *= h(a) || int(c / 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0890","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$3-$1=-h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0891","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF < \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0892","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) in m == /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0893","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]+m[c] ? !b : length(b) in m == $1 + --m[1] in m ~ m[1]++ in m && m[\"k\", 2] ? m[1] : \"\" % m[1]-.5 * --a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0894","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c in m && a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0895","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c in m && -a * m[c] = !!c in m ~ ++m[1] ^ -a $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0896","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR in m ~ m[1] < a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0897","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) -h(a)-- 1 ~ u ? .5 : $2 != $3=-h(a) == (b, \"\") in m ^ +b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0898","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 - !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0899","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 ~ substr(b, 2) in m == - 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0900","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 -substr(b, 2) in m ~ /2/ >= (m[1], NF) in m < 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0901","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0902","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0903","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 + $3++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0904","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] in m ~ m[1]++ <= NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0905","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR+h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0906","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$3 -int(c / 2) != 1 <= m[c]-- in m == substr(b, 2) < !!c && u >= c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0907","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"-length .5+/2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0908","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = int(c / 2) && m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0909","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ? length : NF == m[c]=-$NF && length(b) * - 1 in m && \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0910","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0911","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1] in m == -a -!b ^ \"x\" + c == m[c] || b-- >= (b in m == length(b))-a !~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0912","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ^ $3++ in m ~ (length(b)) in m && 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0913","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a-- % ((\"2\", +b) in m) >= a = NR == h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0914","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF * $NF ? c : m[\"k\", 2] ^ (-a + int(c / 2)) % length(b) < m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0915","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0916","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"\" - ++$1 * a += $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0917","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2) -$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0918","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] % .5 < NF -h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0919","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) - m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0920","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 && --$1 ^ NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0921","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b *= int(c / 2) + substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0922","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 - -a -- 1 ? \"2\" : int(c / 2) < (!!c != NR)-(m[1], m[1]) in m >= 0 * $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0923","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (+b, $NF) in m - 0 in m ~ $1 -a = c < 1 != b < 1 + NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0924","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++a --m[1] in m == (index(b, 2))\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0925","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = substr(b, 2) < (int(c / 2), \"2\") in m in m ~ !b+a = \"2\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0926","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++$3\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0927","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1=-- 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0928","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0929","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --b+$3 *= index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0930","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]-- && - 1 && (1) \"\" !~ index(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0931","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 in m == +b + c+0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0932","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] -= 2 in m && 1 (--a-b) == m[1]++ in m && m[1]-substr(b, 2) in m && 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0933","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 += /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0934","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $2 + m[1]=-NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0935","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a + .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0936","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a ^ a=u (index(b, 2), 1) in m in m == NF+m[1] ^ NR % (NF, index(b, 2)) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0937","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0 || b++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0938","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c - $1 == index(b, 2) in m && b ? !b : int(c / 2) in m == b=\"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0939","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0940","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a += +b - a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0941","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF ? $NF : c && a=-b $1 !~ substr(b, 2) == m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0942","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[\"k\", 2], $NF) in m+m[c] != NR - --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0943","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0944","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]=-2 ^ (c ? - 1 : m[c] -\"x\" ^ m[1] == substr(b, 2)-a) * 0 -(NF, $2) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0945","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$3 ~ (0-NF -++$3) ^ .5 !~ m[1] = index(b, 2) \"2\" in m ~ -a-($2, length) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0946","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3 -= !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0947","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0948","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[1]-- !~ 0 ^ 2-.5\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0949","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b - $NF+length * !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0950","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[1] || !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0951","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" in m && (-a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0952","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (\"2\", m[\"k\", 2]) in m && m[1] % -a || 2 || c ~ c && /2/ -\"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0953","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c ~ !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0954","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a !~ ++a a-- in m ~ NF * !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0955","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = +b - NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0956","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u >= int(c / 2) ^ h(a) $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0957","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = a * ++m[c] < index(b, 2) < !!c in m == 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0958","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c] += $2+$1 -= !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0959","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = !!c in m && c ? \"x\" : /2/\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0960","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 a % \"\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0961","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" % NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0962","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\" m[\"k\", 2]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0963","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = .5 >= c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0964","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++b in m == --$1 == 2 in m && length(b) + b++ % length 1+NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0965","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --m[c]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0966","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = c !~ $NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0967","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = ++b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0968","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0969","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = u ~ $3-- && $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0970","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" != NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0971","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0972","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a != $NF <= $NF || u && NR >= !b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0973","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = - 1 || (0, .5) in m && b+$NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0974","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = m[c]++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0975","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0976","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0977","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = b *= m[\"k\", 2] != /2/ !~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0978","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = --$1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0979","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $NF <= 0\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0980","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0981","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a in m && $2\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0982","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1 ? c : substr(b, 2) == .5 in m && $2 * \"x\" < NR !~ $1 = $2 == --b\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0983","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3++\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0984","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (--m[1]) < $2 -\"\" in m && (\"\", +b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0985","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0986","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 0-- 1\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0987","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" -h(a) -!!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0988","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (--$1 (m[\"k\", 2]) \"\" <= $2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0989","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = h(a) + $1++ * !b ? 1 : length || ++m[1]\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0990","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NR\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0991","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (c)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0992","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF != (NF)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0993","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = length(b) !~ m[\"k\", 2] * b=0 && u ^ $1++ in m ~ length\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0994","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"x\"\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0995","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = 2 && NF\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0996","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = \"2\" < (NF, b) in m\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0997","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = (m[c] || (.5, length(b)) in m) || int(c / 2) >= !!c\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0998","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = -a ^ 1-length in m ~ m[1] ~ .5 ^ -a\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-0999","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = $3-- -$1 ^ substr(b, 2)\nprint r; print a, b, c, m[1], $0, NF }"}
+{"name":"x-1000","program":"function h(v) { return v + 1 }\n{ a = 3; b = \"12\"; c = 2; m[1] = 5; m[\"k\", 2]; r = NF\nprint r; print a, b, c, m[1], $0, NF }"}

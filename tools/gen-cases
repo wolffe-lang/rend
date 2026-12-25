@@ -3,6 +3,12 @@
 
 m0-generated.jsonl: print lists x layouts x program shapes, all within what the first row's
 path runs: BEGIN actions that print string constants.
+tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
+tools/parse-oracle.py: what is taken, refused, and how it is read.
+tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
+and there, so precedence and associativity decide the value. Nothing in them grows: they hold
+no loop, `^` is the only operator that makes large numbers, and an assignment or `++` reaches
+only a, b, an element of m, or $1 to $3, so no record gets a far field.
 
     python3 -I tools/gen-cases            check each file and its floor
     python3 -I tools/gen-cases --write    write them
@@ -14,12 +20,14 @@ repeats and string growth are bounded by construction, and the bound is stated b
 generator. Own code (the shape of wolffe-lang/molt's tools/m1-cases).
 """
 import argparse
+import itertools
 import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CASES = ROOT / 'tests' / 'cases'
+PARSE = ROOT / 'tests' / 'parse'
 
 # (tag, the statement)
 PRINTS = [('bare', 'print'), ('one', 'print "hello"'), ('empty', 'print ""'), ('two', 'print "a", "b"'),
@@ -42,7 +50,81 @@ def m0():
                            argv=[shape % (layout % (statement, 'print "x"'))], section='m0-generated')
 
 
-SLICES = [('m0-generated.jsonl', m0, M0_FLOOR)]
+TOKENS = ['a', '2', '"s"', '/1/', '$', '-', '!', '(', ')', '~', 'in', '<', '=', '++']
+SEQUENCES_FLOOR = 14 + 14 ** 2 + 14 ** 3
+
+
+def sequences():
+    k = 0
+    for n in (1, 2, 3):
+        for words in itertools.product(TOKENS, repeat=n):
+            k += 1
+            yield dict(name='s-%04d' % k, program='NR == 1 { a = 3; print %s; print a, $0, NF }' % ' '.join(words))
+
+
+class Seeded:
+    """splitmix64: the same numbers on every platform and Python."""
+
+    def __init__(self, seed):
+        self.state = seed
+
+    def below(self, n):
+        self.state = (self.state + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+        z = self.state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+        return (z ^ (z >> 31)) % n
+
+    def of(self, choices):
+        return choices[self.below(len(choices))]
+
+
+BINARY = [' + ', ' - ', ' * ', ' % ', ' ^ ', ' ', ' ', ' < ', ' <= ', ' == ', ' != ', ' >= ', ' ~ ', ' !~ ', ' && ', ' || ',
+          '-', '+', ' -', ' in m && ', ' in m == ', ' in m ~ ']
+ATOMS = ['a', 'b', 'c', '1', '2', '0', '.5', '"x"', '"2"', '""', 'u', '$1', '$2', '$NF', 'm[1]', 'm[c]', 'm["k", 2]', 'NF', 'NR',
+         'length', 'length(b)', 'substr(b, 2)', 'index(b, 2)', '/2/', 'h(a)', '-a', '!b', '!!c', '- 1', '+b', 'int(c / 2)']
+PLACES = ['a', 'b', 'm[1]', 'm[c]', '$1', '$3']
+ASSIGN = [' = ', ' += ', ' -= ', ' *= ', '=', '=-']
+TREES_FLOOR = 1000
+
+
+def expression(rng, budget):
+    """One expression as text, with at most `budget` operands."""
+    parts, left = [], budget
+    while True:
+        kind = rng.below(16)
+        if kind == 0 and left > 2:
+            size = 1 + rng.below(left - 1)
+            text = '(' + expression(rng, size) + ')'
+        elif kind == 1:
+            text = rng.of(['++', '--']) + rng.of(PLACES)
+        elif kind == 2:
+            text = rng.of(PLACES) + rng.of(['++', '--'])
+        elif kind == 3 and left > 2:
+            text = rng.of(PLACES) + rng.of(ASSIGN) + rng.of(ATOMS)
+        elif kind == 4 and left > 3:
+            text = '%s ? %s : %s' % (rng.of(ATOMS), rng.of(ATOMS), rng.of(ATOMS))
+        elif kind == 5:
+            text = '(%s, %s) in m' % (rng.of(ATOMS), rng.of(ATOMS))
+        else:
+            text = rng.of(ATOMS)
+        parts.append(text)
+        left -= 1
+        if left <= 0 or rng.below(4) == 0:
+            return ''.join(parts)
+        parts.append(rng.of(BINARY))
+
+
+def trees():
+    rng = Seeded(0x72656E64)
+    for k in range(1, TREES_FLOOR + 1):
+        yield dict(name='x-%04d' % k, program=(
+            'function h(v) { return v + 1 }\n{ a = 3; b = "12"; c = 2; m[1] = 5; m["k", 2]; r = %s\n'
+            'print r; print a, b, c, m[1], $0, NF }') % expression(rng, 2 + rng.below(11)))
+
+
+SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
+          (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
 
 def render(rows):
@@ -54,7 +136,8 @@ def main():
     ap.add_argument('--write', action='store_true')
     a = ap.parse_args()
     seen = set()
-    for name, make, floor in SLICES:
+    for path, make, floor in SLICES:
+        name = path.name
         rows = list(make())
         for row in rows:
             if row['name'].lower() in seen:
@@ -62,7 +145,7 @@ def main():
             seen.add(row['name'].lower())
         if len(rows) != floor:
             raise SystemExit('gen-cases: STOP %s has %d cases, the floor %d' % (name, len(rows), floor))
-        path, text = CASES / name, render(rows)
+        text = render(rows)
         if a.write:
             path.write_text(text)
         elif not path.is_file() or path.read_text() != text:
