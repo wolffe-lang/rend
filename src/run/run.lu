@@ -955,12 +955,13 @@ fn new_slot(mut m: Machine, name: int) -> int {
 }
 
 // A call takes some of the one stack there is, more the deeper in its function it
-// stands. These are what the release build was measured to take, with room to spare: a
-// run that would pass the end stops with a message, not a fault. A development build
-// takes several times as much and is not covered. This goes with M8b (CONTRACT.md).
-const CALL_TAKES: int = 700
+// stands. Measured for a call in each kind of place, a release build takes at most four
+// fifths of what these say: a run that would pass the end stops with a message, not a
+// fault. A development build takes several times as much and is not covered. This goes
+// with M8b (CONTRACT.md).
+const CALL_TAKES: int = 1000
 
-const LEVEL_TAKES: int = 250
+const LEVEL_TAKES: int = 450
 
 // How deep under a node the deepest call stands, or -1 when there is none. What is run
 // in another's place takes nothing.
