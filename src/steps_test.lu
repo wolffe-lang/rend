@@ -1,0 +1,90 @@
+//! member: false
+
+use lex
+use parse
+use steps
+
+// The steps of a program, one word each: what it does, and where it goes.
+fn shown(text: str) -> str {
+    let read = parse.program(text.bytes())
+    assert(read.fault == lex.FINE, text)
+    let p = steps.lower_program(take read)
+    let names = [
+        "do",
+        "set",
+        "flag",
+        "bind",
+        "call",
+        "jump",
+        "when",
+        "unless",
+        "return",
+        "keys",
+        "key",
+        "forget",
+        "end",
+    ]
+    var all = ""
+    for i in 0..p.steps.len {
+        let s = copy p.steps[i]
+        let goes = s.op == steps.JUMP ||
+            s.op == steps.WHEN ||
+            s.op == steps.UNLESS ||
+            s.op == steps.KEY
+        let word = if goes {
+            "{names[s.op]}:{s.b}"
+        } else if s.op == steps.CALL {
+            "call:{s.c}"
+        } else if s.op == steps.SET || s.op == steps.FLAG {
+            "{names[s.op]}:{s.b}"
+        } else {
+            names[s.op]
+        }
+        all = if all.len == 0 then word else "{all} {word}"
+    }
+    all
+}
+
+fn is(text: str, wanted: str) {
+    let got = shown(text)
+    assert(got == wanted, "{text}: {got}")
+}
+
+fn main() {
+    let f = "function f(x) {{ return x }} "
+    // Without a call there is nothing to do.
+    is("BEGIN {{ x = 1 + 2; print x }}", "")
+    is("function f(x) {{ return x }}", "do return")
+    // What stands before a call is kept, and what stands after is not.
+    is("{f}BEGIN {{ print f(1) }}", "do return bind call:0 do end")
+    is("{f}BEGIN {{ y = z + f(1) + z }}", "do return set:0 bind call:1 do end")
+    is("{f}BEGIN {{ f(1) }}", "do return bind call:-1 end")
+    // A constant can wait.
+    is("{f}BEGIN {{ y = 2 * f(1) }}", "do return bind call:0 do end")
+    // The place after the value; and what is printed after where it goes.
+    is("{f}BEGIN {{ a[f(1)] = z }}", "do return set:0 bind call:1 do end")
+    is("{f}BEGIN {{ print z > f(1) }}", "do return bind call:0 do end")
+    is("{f}BEGIN {{ print f(1) > z }}", "do return set:0 bind call:1 do end")
+    // Where each test goes.
+    is(
+        "{f}BEGIN {{ if (f(1)) x = 1; else x = 2 }}",
+        "do return bind call:0 unless:7 do jump:8 do end",
+    )
+    is("{f}BEGIN {{ while (f(1)) x++ }}", "do return bind call:0 unless:7 do jump:2 end")
+    is(
+        "{f}BEGIN {{ x = f(1) && f(2) }}",
+        "do return bind call:0 unless:10 bind call:0 unless:10 flag:0 jump:11 flag:0 do end",
+    )
+    is(
+        "{f}BEGIN {{ if (f(1) || f(2)) x = 1 }}",
+        "do return bind call:0 when:8 bind call:0 unless:9 do end",
+    )
+    // `break` forgets the keys, and a loop that runs out has no more to forget.
+    is(
+        "{f}BEGIN {{ for (k in a) {{ if (f(k)) break }} }}",
+        "do return keys key:10 bind call:0 unless:8 jump:9 jump:3 forget end",
+    )
+    // `exit` with a call, and a pattern with one.
+    is("{f}BEGIN {{ exit f(1) }}", "do return bind call:0 do end")
+    is("{f}f($1)", "do return bind call:0 return")
+}

@@ -146,11 +146,15 @@ fn keep(mut k: Maker, at: int, i: int) -> int {
     hidden(mut k, i, line)
 }
 
+fn is_constant(k: Maker, at: int) -> bool {
+    kind_of(k, at) == parse.NUMBER || kind_of(k, at) == parse.STRING
+}
+
 // Work an expression out before what comes next. A constant can wait.
 fn stored(mut k: Maker, at: int) -> int {
     let i = k.height
     let n = lower(mut k, at)
-    if kind_of(k, n) == parse.NUMBER || kind_of(k, n) == parse.STRING {
+    if is_constant(k, n) {
         k.height = i
         return n
     }
@@ -251,7 +255,7 @@ fn sum(mut k: Maker, at: int) -> int {
         let right = child(k, link, 1)
         if holds(k, right) {
             // The left is worked out whole before the call: it may divide by zero.
-            n = keep(mut k, n, i)
+            if !is_constant(k, n) { n = keep(mut k, n, i) }
             let r = lower(mut k, right)
             n = made(mut k, link, [n, r])
         } else {
