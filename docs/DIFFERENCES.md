@@ -4,8 +4,8 @@ rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `array-order`,
-`random-sequence`, `lost-field`, `nan-sign`, `infinite-text`, `record-end`, `last-digit`,
-`lazy-repeat` and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
+`random-sequence`, `lost-field`, `nan-sign`, `infinite-text`, `record-end`, `last-digit`
+and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
 in `tests/divergences.json` under the name used here. A case that only needs its
 output lines compared in any order says so in the case itself.
 
@@ -60,19 +60,26 @@ number. rend uses the text that `print` shows, `+inf`, everywhere. The cases in
 
 ## `record-end`
 
-Two kinds of regular expression in `RS` go wrong in gawk 5.4.2, and rend does what
-gawk's manual says instead.
+Some regular expressions that end a record or a field go wrong in gawk 5.4.2, and rend
+does what gawk's manual says instead.
 
-- One that can match nothing. Its manual says that record splitting does not let a
+- One in `RS` that can match nothing. Its manual says that record splitting does not let a
   regular expression match the empty string. With `RS = "x*"`, gawk reads `axxbxc`
   as four empty records and `c`, and the `a` and `b` are lost. rend reads `a`, `b`
   and `c`.
-- One that ends in `$`. Its manual says that the input counts as one long string,
+- One in `RS` that ends in `$`. Its manual says that the input counts as one long string,
   so `$` can only match at its end. gawk also matches it wherever one of its reads
   happens to end, so a long input is split at places that depend on the size of the
   reads. rend matches it at the end of the input alone.
 
-The case in `tests/divergences.json` is the first kind.
+- One between fields, in `FS` or given to `split`, that can match nothing at the start of
+  the text, as `^b*` can. Its manual says that `FS` is not allowed to match the null
+  string, and must match at least one character. gawk takes no separator there and yet
+  drops the text's first character: `split("axb", q, /^b*/)` gives one piece, `xb`.
+  rend gives `axb`. Where the match at the start is not
+  empty, as in `bab`, the two agree.
+
+The cases in `tests/divergences.json` are one of the first kind and two of the third.
 
 ## `last-digit`
 

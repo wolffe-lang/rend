@@ -53,7 +53,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `lost-field` | a field changed after `$0` is assigned a number | gawk loses the change; POSIX keeps it |
 | `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read yet |
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
-| `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
+| `record-end` | an `RS` that can match nothing, or that ends in `$`; a separator of fields that can match nothing at the start | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
