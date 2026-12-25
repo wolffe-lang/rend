@@ -80,12 +80,15 @@ pub struct Machine {
     slots: List[int],
     /// Each name's function, as its node, or -1.
     defined: List[int],
+    /// What a call of it takes of the stack.
+    takes: List[int],
     /// How many variables are the program's own; where the running function's are, and
-    /// where the next one's go; and how many are running.
+    /// where the next one's go.
     globals: int,
     frame: int,
     top: int,
-    depth: int,
+    /// What the calls that are running take of the stack.
+    stack: int,
     /// What the last function returned.
     returned: int,
     returned_number: f64,
@@ -543,10 +546,11 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         spare: List[int](),
         slots: List[int](),
         defined: List[int](),
+        takes: List[int](),
         globals: program.pools.names.len,
         frame: 0,
         top: program.pools.names.len,
-        depth: 0,
+        stack: 0,
         returned: record.UNSET,
         returned_number: 0.0,
         returned_text: List[byte](),
@@ -614,12 +618,18 @@ pub fn new(program: parse.Program, name: str) -> Machine {
             if names_variable(program.nodes[at].kind) then program.nodes[at].value else 0,
         )
     }
-    for _ in program.pools.names { (mut m.defined).push(-1) }
+    for _ in program.pools.names {
+        (mut m.defined).push(-1)
+        (mut m.takes).push(0)
+    }
     for item in program.items {
         if program.nodes[item].kind != parse.FUNCTION { continue }
         m.defined[program.nodes[item].value] = item
         let inside = child(program, item, program.nodes[item].count - 1)
         localize(program, mut m.slots, inside, item)
+        let depth = call_depth(program, inside)
+        m.takes[program.nodes[item].value] = CALL_TAKES +
+            LEVEL_TAKES * (if depth < 0 then 0 else depth)
     }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i])
@@ -936,8 +946,32 @@ fn new_slot(mut m: Machine, name: int) -> int {
     slot
 }
 
-// How deep calls may go: each takes some of the machine's own stack.
-const DEEPEST: int = 1000000
+// A call takes some of the one stack there is, 8 MiB, more the deeper in its function
+// it stands. These are what the release build was measured to take, with room to
+// spare: a run that would pass the end stops with a message, not a fault.
+const STACK: int = 7300000
+
+const CALL_TAKES: int = 700
+
+const LEVEL_TAKES: int = 250
+
+// How deep under a node the deepest call stands, or -1 when there is none. What is run
+// in another's place takes nothing.
+fn call_depth(program: parse.Program, at: int) -> int {
+    let kind = program.nodes[at].kind
+    var most = if kind == parse.CALL then 0 else -1
+    for i in 0..program.nodes[at].count {
+        let inner = call_depth(program, child(program, at, i))
+        if inner < 0 { continue }
+        let passes = kind == parse.IF ||
+            kind == parse.PAREN ||
+            kind == parse.CONDITION ||
+            kind == parse.BLOCK && program.nodes[at].count == 1
+        let here = if passes then inner else inner + 1
+        if here > most { most = here }
+    }
+    most
+}
 
 // Call a function of the program's; what it returns is left in the machine. A
 // scalar is given by its value, an array or a variable never used by its place.
@@ -950,10 +984,13 @@ fn call(
 ) -> () ! {halt} {
     let base = m.top
     let item = give(program, mut m, mut output, mut s, at)?
-    if m.depth >= DEEPEST { stop(mut m, "this build does not call functions this deep")? }
+    let takes = m.takes[program.nodes[at].value]
+    if m.stack + takes > STACK {
+        stop(mut m, "this build has no room for function calls this deep")?
+    }
     let before = m.frame
     m.frame = base
-    m.depth += 1
+    m.stack += takes
     m.returned = record.UNSET
     s.bytes += ROUND_BYTES
     let inside = child(program, item, program.nodes[item].count - 1)
@@ -962,7 +999,7 @@ fn call(
     } else {
         apart(program, mut m, mut output, inside)?
     }
-    m.depth -= 1
+    m.stack -= takes
     m.frame = before
     unwind(mut m, base)
     if code != RETURN { without_value(mut m, code)? }
@@ -1054,7 +1091,7 @@ fn left(mut m: Machine) -> int ! {halt} {
     let code = m.leaving
     m.leaving = GO
     m.frame = 0
-    m.depth = 0
+    m.stack = 0
     unwind(mut m, m.globals)
     code
 }
