@@ -162,6 +162,9 @@ A repeat may ask for up to 32,767, `a{32767}`. gawk takes that limit from the C
 library: the reference is built on Linux, where the library's own is 32,767, and a gawk
 built on macOS stops at 255. So `p-wrong-12` and `p-repeat-1` go one way on Linux and
 the other against a gawk built on macOS, and Linux decides.
+A known slow case: a very long repeat costs the square of its length. On a line of
+10,000 bytes `a{256}` takes 0.03 s and `a{10000}` 1.1 s; `a{32767}` on a line of 32,767
+takes 14 s. The cost is in the carried engine, and the answers are right.
 Controls: a range that starts again on the record that closed it; the shortest
 match instead of the longest; a `.` that refuses a newline.
 
