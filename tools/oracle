@@ -1,0 +1,9 @@
+#!/bin/sh
+# gawk / rend byte differential (tools/oracle.py), in the pinned container;
+# --field runs on the host against a local gawk and never gates.
+set -eu
+REND_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cd "$REND_ROOT"
+case " $* " in *" --field "*) exec python3 -I tools/oracle.py "$@" ;; esac
+if [ "${REND_IN_CONTAINER:-}" != 1 ]; then exec tools/in-container tools/oracle "$@"; fi
+exec python3 -I tools/oracle.py "$@"
