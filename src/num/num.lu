@@ -254,7 +254,7 @@ pub fn put_int(mut out: List[byte], n: int) {
         (mut out).push((48 + (if n < 0 then -n else n)) as byte)
         return
     }
-    var scale = 1
+    var scale: int = 1
     let size = if n < 0 then -n else n
     while size / scale >= 10 { scale = scale * 10 }
     while scale > 0 {

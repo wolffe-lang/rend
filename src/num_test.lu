@@ -56,6 +56,10 @@ fn main() {
     assert(written(num.infinity(), "%5.2f", "+inf") && written(none, "%d", "+nan"))
 
     // The rest go by the format.
+    assert(
+        written(12345678901.0, "%.6g", "12345678901") &&
+            written(-1e17, "%.6g", "-100000000000000000"),
+    )
     assert(written(0.1, "%.6g", "0.1") && written(1234567.5, "%.6g", "1.23457e+06"))
     assert(written(0.00001, "%.6g", "1e-05") && written(0.0001, "%.6g", "0.0001"))
     assert(written(999999.5, "%.6g", "1e+06") && written(100000.5, "%.6g", "100000"))
