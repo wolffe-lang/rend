@@ -215,3 +215,8 @@
 {"name":"u-whole-5","argv":["function push(s, v) { s[++s[0]] = v } function pop(s) { return s[s[0]--] } BEGIN { push(q, \"a\"); push(q, \"b\"); print pop(q) pop(q), q[0] }"],"section":"calls"}
 {"name":"u-whole-6","argv":["function hex(n) { return n < 16 ? substr(\"0123456789abcdef\", n + 1, 1) : hex(int(n / 16)) hex(n % 16) } BEGIN { print hex(255), hex(48879), hex(0) }"],"section":"calls"}
 {"name":"u-whole-7","argv":["function trim(s) { sub(/^[ \t]+/, \"\", s); sub(/[ \t]+$/, \"\", s); return s } BEGIN { print \"[\" trim(\"  a b \") \"]\" }"],"section":"calls"}
+{"name":"u-stale-1","argv":["function f(x) { return x } BEGIN { f(7); print (f() < 1), (f(j) > 5), (f(j) == 0) }"],"section":"calls"}
+{"name":"u-stale-2","argv":["function f(x) { if (x) return x } BEGIN { f(7); y = f(); print (y < 1), y + 0, -f(), (f() ? \"t\" : \"f\") }"],"section":"calls"}
+{"name":"u-stale-3","argv":["function g(a, l) { l = a } function f(p, q) { return (q < 3) (p > 3) } BEGIN { g(9); print f(), f(1) }"],"section":"calls"}
+{"name":"u-stale-4","argv":["function f(x) { y = x; z[1] = x; return x } BEGIN { f(7); f(); print (y < 1), (z[1] < 1), (y == 0), (y == \"\") }"],"section":"calls"}
+{"name":"u-stale-5","argv":["function g() { return 5 } function f() { } BEGIN { g(); print (f() < 1); g(); print (f() == 0), (f() == \"\") }"],"section":"calls"}
