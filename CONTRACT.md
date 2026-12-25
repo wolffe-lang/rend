@@ -297,8 +297,10 @@ is a place to come back to, in a list the machine keeps.
 - The program's own text may be as deep as gawk takes it. Measured on gawk 5.4.2: its
   parser gives up at about 9,980 nested parentheses, 4,990 nested subscripts, calls,
   assignments or blocks, and 1,980 nested `if`; a chain of joins or of sums has no limit.
-  An expression is read by a loop with a list of what is left to do, a chain is walked by
-  a loop when it runs, and what nests holds to gawk's limits in both builds.
+  An expression is read by a loop with a list of what is left to do, and a chain is
+  walked by a loop when it runs. A release build holds to all of gawk's limits. So does a
+  development build but for signs, `$` and built-in functions, each within its own kind,
+  where it stops at 8,200, 5,800 and 3,600.
 - What is asked of everything under a node is answered from one pass over the nodes, for a
   node is made after all that is under it. Before, each of 40,000 joins looked through the
   chain below it again, for 21 seconds in all.
