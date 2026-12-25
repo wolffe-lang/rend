@@ -269,3 +269,28 @@
 {"name":"u-chain-2","argv":["BEGIN { i = 1; $(i++) = a[i++] = i++; print $1, a[2], i; x = y = u; print x == 0, x == \"\", length(y); k = j *= m = 2; print k, j, m }"],"section":"calls"}
 {"name":"u-chain-3","argv":["BEGIN { x = 5; y = x /= x = 2; print x, y; z = 0; w = x %= z }"],"section":"calls"}
 {"name":"u-chain-4","argv":["function f(v) { return v \"!\" } BEGIN { x = y = f(z = 7); print x, y, z; a[f(1)] = b = f(2); for (k in a) print k, a[k], b }"],"section":"calls"}
+{"name":"u-grow-long","argv":["function f(x) { return x \",\" } BEGIN { for (i = 0; i < 40000; i++) t = t f(\"12345\"); print length(t), substr(t, 1, 14) }"],"section":"calls"}
+{"name":"u-grow-long-local","argv":["function f(x) { return x \",\" } function g(n, t, i) { for (i = 0; i < 40000; i++) t = t f(\"12345\"); return t } BEGIN { print length(g(1)) }"],"section":"calls"}
+{"name":"u-grow-long-parts","argv":["function f(x) { return x \",\" } BEGIN { for (i = 0; i < 40000; i++) t = t f(\"1\") i f(\"2\"); print length(t) }"],"section":"calls"}
+{"name":"u-grow-changed","argv":["function f(x) { t = \"new\"; return x } BEGIN { t = \"old\"; t = t f(1) t; print t }"],"section":"calls"}
+{"name":"u-grow-appended","argv":["function f(x) { t = t \"x\"; return \"y\" } BEGIN { t = \"a\"; t = t f(1); print t; t = t f(1) f(1); print t }"],"section":"calls"}
+{"name":"u-grow-by-another","argv":["function g() { t = \"deep\" } function f(x) { g(); return x } BEGIN { t = \"old\"; t = t f(1); print t }"],"section":"calls"}
+{"name":"u-grow-stepped","argv":["function f(x) { t++; return x } BEGIN { t = 5; t = t f(1); print t; t = t f(1) t; print t }"],"section":"calls"}
+{"name":"u-grow-by-sub","argv":["function f(x) { sub(/a/, \"b\", t); gsub(/c/, \"d\", t); return x } BEGIN { t = \"aacc\"; u = t f(1) t; print u; t = t f(2); print t }"],"section":"calls"}
+{"name":"u-grow-by-getline","argv":["function f(x) { getline t; return x } NR == 1 { t = \"old\"; t = t f(1) t; print t; print NR }","w"],"section":"calls","files":{"w":{"text":"one a\ntwo b\nthree c\n"}}}
+{"name":"u-grow-by-command","argv":["function f(x) { \"echo c\" | getline t; close(\"echo c\"); return x } BEGIN { t = \"old\"; t = t f(1) t; print t }"],"section":"calls"}
+{"name":"u-grow-by-keys","argv":["function f(x) { a[\"k\"]; for (t in a) ; return x } BEGIN { t = \"old\"; t = t f(1) t; print t }"],"section":"calls"}
+{"name":"u-grow-by-operand","argv":["function f(x) { getline; return x } BEGIN { t = \"old\"; t = t f(1) t; print t, $0 }","t=given","w"],"section":"calls","files":{"w":{"text":"one a\ntwo b\nthree c\n"}}}
+{"name":"u-grow-by-split","argv":["function f(x) { NF = 2; $0 = \"p q r\"; return x } { t = NF f(1) NF; print t; t = $0 f(1) $0; print t }","w"],"section":"calls","files":{"w":{"text":"one a\ntwo b\nthree c\n"}}}
+{"name":"u-grow-by-match","argv":["function f(x) { match(\"abc\", /c/); return x } BEGIN { print RSTART f(1) RSTART; print RLENGTH f(2) RLENGTH }"],"section":"calls"}
+{"name":"u-grow-inside","argv":["function f(x) { return x } BEGIN { t = \"a\"; t = t (t = \"b\") f(1) t; print t; t = \"a\"; t = t f(t = \"c\") t; print t; t = \"a\"; print t f(t++) t }"],"section":"calls"}
+{"name":"u-grow-inside-step","argv":["function f(x) { return x } BEGIN { i = 1; print i i++ f(2) i; print i f(i++) i; print i (i += 5) f(1) i }"],"section":"calls"}
+{"name":"u-grow-inside-sub","argv":["function f(x) { return x } BEGIN { t = \"aa\"; print t sub(/a/, \"b\", t) f(1) t; print t f(gsub(/a/, \"z\", t)) t }"],"section":"calls"}
+{"name":"u-grow-inside-getline","argv":["function f(x) { return x } { t = \"old\"; print t (getline t) f(1) t; print t f(getline t) t }","w","w"],"section":"calls","files":{"w":{"text":"one a\ntwo b\nthree c\n"}}}
+{"name":"u-grow-local","argv":["function f(t) { t = \"in\"; return t } function g(t) { t = \"out\"; t = t f(t) t; return t } BEGIN { print g(1); t = \"all\"; print t f(2) t }"],"section":"calls"}
+{"name":"u-grow-local-hides","argv":["function f(x) { t = \"new\"; return x } function g(t) { t = \"own\"; t = t f(1) t; return t } BEGIN { t = \"old\"; print g(1), t }"],"section":"calls"}
+{"name":"u-grow-recursive","argv":["function f(n, t) { t = n; if (n) t = t f(n - 1) t; return t } BEGIN { print f(5) }"],"section":"calls"}
+{"name":"u-grow-unset","argv":["function f(x) { return x } BEGIN { t = t f(1); print t; print length(v f(\"\") v), v == 0, v == \"\" }"],"section":"calls"}
+{"name":"u-grow-made-array","argv":["function f(x) { x[1] = 5; return 1 } BEGIN { print \"a\"; t = t f(t); print \"b\" }"],"section":"calls"}
+{"name":"u-grow-format","argv":["function f(x) { CONVFMT = \"%.2g\"; return x } BEGIN { t = 3.14159; print t f(1) t; CONVFMT = \"%.6g\"; t = 3.14159; t = t f(\"|\"); print t }"],"section":"calls"}
+{"name":"u-grow-condition","argv":["function f(x) { t = \"new\"; return x } BEGIN { t = \"old\"; print (t f(1) == \"old1\"), (t f(1) == \"old1\"); if (t f(2) ~ /new2/) print \"yes\" }"],"section":"calls"}
