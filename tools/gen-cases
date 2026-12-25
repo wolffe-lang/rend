@@ -17,6 +17,8 @@ m4-rules.jsonl: seeded programs of one to four rules, with regular expressions, 
 ranges, over a few short lines.
 m5-flow.jsonl: seeded programs of nested loops and tests, with break, continue, next and exit.
 Every loop counts a variable of its own up to at most 4, and they nest at most 3 deep.
+m5-substr.jsonl: substr of 9 starts, 9 lengths and 5 texts. m5-gsub.jsonl: gsub of 30 patterns, 12
+replacements and 8 texts.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -268,6 +270,37 @@ def rules():
                    stdin={'text': ''.join(rng.of(LINES) + '\n' for _ in range(3 + rng.below(6)))}, section='m4-rules')
 
 
+STARTS = ['-1', '0', '0.5', '1', '1.5', '2', '2.9', '"3x"', '7']
+LENGTHS = ['-1', '0', '0.5', '1', '1.9', '2', '3', '1e9', 'u']
+TEXTS = ['"hello"', '""', '12345', '"a"', '3.14159']
+SUBSTR_FLOOR = 9 * 9 * 5
+
+
+def substrings():
+    for i, start in enumerate(STARTS):
+        for j, length in enumerate(LENGTHS):
+            for k, text in enumerate(TEXTS):
+                yield dict(name='m5-s-%d%d%d' % (i, j, k), argv=[
+                    'BEGIN { x = substr(%s, %s, %s); print x, length(x), "[" substr(%s, %s) "]" }' % (text, start, length, text, start)],
+                           section='m5-substr')
+
+
+GSUB = ['a', 'b', '.', 'a*', 'b*', 'x*', '^', '$', '^a', 'a$', 'a+', 'ab', 'a|b', '(ab)*', '[^a]', 'a?', '\\y', '\\<', 'aa', '^a*', 'a*$', '',
+        'b|$', '^|b', ' ', '[ab]+', '\\.', 'a.', '\\B', '(a|ab)(b|)']
+WITH = ['', '-', '&', '[&]', '&&', '\\\\&', '\\\\\\\\&', '\\\\\\\\\\\\&', 'x\\\\', '\\\\y', 'a', '\\n']
+INTO = ['', 'a', 'aab', 'abab', 'b a.', 'xyz', 'baaac', 'a\nb']
+GSUB_FLOOR = 30 * 12 * 8
+
+
+def replacements():
+    for i, pattern in enumerate(GSUB):
+        for j, new in enumerate(WITH):
+            for k, text in enumerate(INTO):
+                yield dict(name='m5-g-%02d-%02d-%d' % (i, j, k), argv=[
+                    'BEGIN { x = y = "%s"; print gsub(/%s/, "%s", x), x; print sub(/%s/, "%s", y), y }' % (
+                        text.replace('\n', '\\n'), pattern, new, pattern, new)], section='m5-gsub')
+
+
 FLOW_FLOOR = 1000
 
 
@@ -320,7 +353,8 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm3-generated.jsonl', m3, M3_FLOOR), (CASES / 'm3-digits.jsonl', digits, DIGITS_FLOOR),
           (CASES / 'm4-patterns.jsonl', patterns, PATTERNS_FLOOR),
           (CASES / 'm4-rules.jsonl', rules, RULES_FLOOR),
-          (CASES / 'm5-flow.jsonl', flow, FLOW_FLOOR),
+          (CASES / 'm5-flow.jsonl', flow, FLOW_FLOOR), (CASES / 'm5-substr.jsonl', substrings, SUBSTR_FLOOR),
+          (CASES / 'm5-gsub.jsonl', replacements, GSUB_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
