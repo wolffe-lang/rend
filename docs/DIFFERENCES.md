@@ -4,8 +4,8 @@ rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `array-order`,
-`random-sequence`, `lost-field`, `nan-sign`, `infinite-text`, `record-end`, `last-digit`
-and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
+`random-sequence`, `lost-field`, `nan-sign`, `infinite-text`, `record-end`, `last-digit`,
+`shortest-match` and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
 in `tests/divergences.json` under the name used here. A case that only needs its
 output lines compared in any order says so in the case itself.
 
@@ -93,6 +93,26 @@ since the reference itself is not steady there; the cases print fifteen.
 ## `own-text`
 
 `--help`, `--version` and the usage lines are rend's own words.
+
+## `shortest-match`
+
+Neither POSIX nor gawk's manual says how repeats that match as little as they can, `a*?`
+and the like, combine with those that match as much as they can. One rule, written down
+in CONTRACT.md under M10, gives the match gawk 5.4.2 gives for 14,995 of 15,000 patterns
+it was asked. These are the other five, where rend keeps to the rule:
+
+| pattern | text | gawk matches | rend matches |
+| --- | --- | --- | --- |
+| `(a((a?)+){1,2}?)*` | `aa` | `a` | `aa` |
+| `(a{2}?)+a{0,2}?a` | `baaaa` | `aaaa` | `aaa` |
+| `(.??)?(.??)*?` | `a` | `a` | nothing, at the start |
+| `(a*?){2}(a\|b){2}?` | `aaba` | `aaba` | `aa` |
+| `(a(.{0,2}){1,2}?)+` | `baaaa` | `a` | `aaaa` |
+
+Each has several repeats side by side or one in another, and gawk goes past the rule in
+some and stops short of it in others. No second rule was found that explains them, so
+rend does not copy five answers that a sixth pattern might not follow. All five are in
+`tests/divergences.json`.
 
 ## `refused-options`
 

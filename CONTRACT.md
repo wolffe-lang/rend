@@ -55,6 +55,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$`; a separator of fields that can match nothing at the start | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
+| `shortest-match` | which text a pattern takes when repeats like `a*?` stand beside or in others: `(a((a?)+){1,2}?)*`, `(a{2}?)+a{0,2}?a`, `(.??)?(.??)*?`, `(a*?){2}(a\|b){2}?`, `(a(.{0,2}){1,2}?)+` | gawk leaves the rule it follows for all others; rend keeps to it, see M10 |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
 
@@ -358,8 +359,9 @@ This is what gawk 5.4.2 does, found by asking it 15,000 patterns:
 
 So `src/short/short.lu` goes along the text with a set of states, each with its least
 cost. The engine still finds where a match starts, and answers whether there is one.
-Five of the 15,000 answers do not follow the rule, and rend gives the rule's.
-Cases: 55 by hand, 1,500 generated from a seed.
+Five of the 15,000 answers do not follow the rule, and rend gives the rule's: they are
+the reviewed difference `shortest-match`, named in the table above.
+Cases: 60 by hand, five of them reviewed, and 1,500 generated from a seed.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with

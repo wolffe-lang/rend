@@ -53,3 +53,8 @@
 {"name":"q-053","argv":["BEGIN { print match(\"a+?b\", /a\\+?b/), RLENGTH; print match(\"a+?b\", /a[+?]*?b/), RLENGTH; print match(\"a??\", /a\\??/), RLENGTH; print match(\"a{1}\", /a\\{1}?/), RLENGTH; print match(\"a+\", /a\\++?/), RLENGTH }"],"section":"shortest"}
 {"name":"q-054","argv":["BEGIN { x = \"/*a*/b/*c*/\"; gsub(/\\/\\*.*?\\*\\//, \"\", x); print x; y = \"k=v;k2=v2\"; print match(y, /=.*?(;|$)/), RLENGTH; sub(/;.*?=/, \"&&\", y); print y }"],"section":"shortest"}
 {"name":"q-055","argv":["{ t = $0; n = gsub(/^.??/, \"[&]\", t); print n, t; t = $0; n = sub(/^x+?/, \"<&>\", t); print n, t; n = split($0, q, /^x+?/); print n, q[1] \"|\" q[2] }"],"section":"shortest","stdin":{"text":"axxb\nxxa\n\nx\n"}}
+{"name":"q-rule-1","argv":["BEGIN { print match(\"aa\", /(a((a?)+){1,2}?)*/), RLENGTH }"],"section":"shortest"}
+{"name":"q-rule-2","argv":["BEGIN { print match(\"baaaa\", /(a{2}?)+a{0,2}?a/), RLENGTH }"],"section":"shortest"}
+{"name":"q-rule-3","argv":["BEGIN { print match(\"a\", /(.??)?(.??)*?/), RLENGTH }"],"section":"shortest"}
+{"name":"q-rule-4","argv":["BEGIN { print match(\"aaba\", /(a*?){2}(a|b){2}?/), RLENGTH }"],"section":"shortest"}
+{"name":"q-rule-5","argv":["BEGIN { print match(\"baaaa\", /(a(.{0,2}){1,2}?)+/), RLENGTH }"],"section":"shortest"}

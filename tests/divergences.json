@@ -95,6 +95,86 @@
   ],
   "rule": "record-end"
  },
+ "q-rule-1": {
+  "case_sha256": "18b8ae055cd5945937bbc0186b8e1020bbc942655578893a638fcfab68e4e40c",
+  "gnu": [
+   "3120310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120320a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-2": {
+  "case_sha256": "094e92fa8d06c3555739b08ba666512b4af9b048b402a6b6a02f317fde53a9c2",
+  "gnu": [
+   "3220340a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3220330a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-3": {
+  "case_sha256": "ba5f7dbc203dc565f2f8c406d01d48abd54837e0a1b94122ecbcbf6458f0958c",
+  "gnu": [
+   "3120310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120300a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-4": {
+  "case_sha256": "75e750cfecb37df78875089a32a0f06663747298b8ff1cb223382683ab0cded6",
+  "gnu": [
+   "3120340a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120320a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
+ "q-rule-5": {
+  "case_sha256": "7d6c06e6b8154b6a66eb478138da95836417b0dbee6200b34ef87ffc49393c96",
+  "gnu": [
+   "3220310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3220340a",
+   "",
+   0,
+   null
+  ],
+  "rule": "shortest-match"
+ },
  "v-infinite-1": {
   "case_sha256": "c805a3141f12e4cf05601f1f5a080e625c65d92117d51b4c106122c7495d4845",
   "gnu": [
