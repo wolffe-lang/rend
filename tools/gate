@@ -11,6 +11,7 @@ if [ "${REND_IN_CONTAINER:-}" != 1 ]; then
 fi
 ulimit -c 0
 python3 -I ci/tiers-test.py
+python3 -I ci/workflows-test.py
 python3 -I ci/fetch-retry-test.py
 python3 -I ci/oracle-inputs-test.py
 python3 -I ci/oracle-image-test.py

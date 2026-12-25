@@ -6,6 +6,8 @@ on:
     types: [opened, synchronize, reopened, labeled]
   push:
     branches: [trunk]
+    # A push that makes a new branch was judged by its last commit alone: this repository's
+    # first push ended in one that touched only CONTRACT.md, and no run was made.
     paths:
       - '.github/**'
       - 'ci/**'
@@ -86,6 +88,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -I ci/tiers-test.py
+      - name: every workflow file parses and has a workflow's shape (ci/workflows-test.py)
+        run: python3 -I ci/workflows-test.py
       - name: the toolchain fetch retried through any error (ci/fetch-retry-test.py)
         run: python3 -I ci/fetch-retry-test.py
       - run: python3 -I ci/oracle-inputs-test.py
