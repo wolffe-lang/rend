@@ -1075,6 +1075,11 @@ fn give(
                 m.origins[slot] = from
                 m.kinds[slot] = m.kinds[from]
                 m.table_of[slot] = m.table_of[from]
+                if m.kinds[slot] == ARRAY {
+                    let own = copy m.tables[m.table_of[from]]
+                    m.table_of[slot] = m.tables.len
+                    (mut m.tables).push(copy own)
+                }
                 continue
             }
         }
