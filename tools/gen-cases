@@ -15,6 +15,8 @@ strings; many are no patterns at all, and then the message is what is compared. 
 shortest-match operator, such as `a+?`, are left out.
 m4-rules.jsonl: seeded programs of one to four rules, with regular expressions, comparisons and
 ranges, over a few short lines.
+m5-flow.jsonl: seeded programs of nested loops and tests, with break, continue, next and exit.
+Every loop counts a variable of its own up to at most 4, and they nest at most 3 deep.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -266,6 +268,46 @@ def rules():
                    stdin={'text': ''.join(rng.of(LINES) + '\n' for _ in range(3 + rng.below(6)))}, section='m4-rules')
 
 
+FLOW_FLOOR = 1000
+
+
+def flow():
+    rng = Seeded(0x666C6F77)
+
+    def test():
+        return rng.of(['i%d %% 2' % rng.below(3), 'i%d > 1' % rng.below(3), 'n == %d' % rng.below(9), '$1 > %d' % rng.below(4), 'NR == 2', '/a/', 't ~ /%d/' % rng.below(4),
+                       'n %% %d == 1' % (2 + rng.below(3)), '!i0', 'u', '1', '$2 == "b" || i1'])
+
+    def statement(depth, loops):
+        kind = rng.below(14)
+        if kind < 3:
+            return 'n++'
+        if kind < 5:
+            return 't = t %s' % rng.of(['n', '"-"', 'i0', '$1', 'i1 "."'])
+        if kind == 5:
+            return 'print %s' % rng.of(['n', 'i0, i1, i2', 't', 'NR, $0', 'NF'])
+        if kind == 6 and loops:
+            return 'if (%s) %s' % (test(), rng.of(['break', 'continue']))
+        if kind == 7:
+            return 'if (%s) %s' % (test(), rng.of(['next', 'exit', 'exit n % 5', 'next', 'nextfile']))
+        if kind == 8 or depth == 0:
+            return rng.of(['$1 = n', 'n += i1', '$0 = "a " n', '$3 = t', 'n = n % 7'])
+        if kind < 11 and loops < 3:
+            v, most = 'i%d' % loops, 1 + rng.below(4)
+            inside = block(depth - 1, loops + 1)
+            return rng.of(['for (%s = 0; %s < %d; %s++) %s' % (v, v, most, v, inside),
+                           '{ %s = 0; while (%s++ < %d) %s }' % (v, v, most, inside),
+                           '{ %s = 0; do %s while (++%s < %d) }' % (v, inside, v, most)])
+        return 'if (%s) %s' % (test(), block(depth - 1, loops)) + (' else ' + block(depth - 1, loops) if rng.below(2) else '')
+
+    def block(depth, loops):
+        return '{ ' + '; '.join(statement(depth, loops) for _ in range(1 + rng.below(3))) + ' }'
+    for k in range(1, FLOW_FLOOR + 1):
+        yield dict(name='m5-f-%04d' % k, argv=['{ %s; %s } { print "r", NR, n, t } END { print "e", NR, n, $0; %s }' % (
+            statement(3, 0), statement(3, 0), rng.of(['', '', 'exit', 'exit 3', 'for (i0 = 0; i0 < 3; i0++) if (i0 == n) exit 4']))],
+                   stdin={'text': '1 b\na 2\n3\n\nb a c\n'}, section='m5-flow')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -278,6 +320,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm3-generated.jsonl', m3, M3_FLOOR), (CASES / 'm3-digits.jsonl', digits, DIGITS_FLOOR),
           (CASES / 'm4-patterns.jsonl', patterns, PATTERNS_FLOOR),
           (CASES / 'm4-rules.jsonl', rules, RULES_FLOOR),
+          (CASES / 'm5-flow.jsonl', flow, FLOW_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
