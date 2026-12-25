@@ -41,8 +41,6 @@ fn print_node(program: parse.Program, at: int, mut out: Out) -> () ! {io} {
     let first = program.nodes[at].first
     let count = program.nodes[at].count
     for i in 0..count {
-        // OFS, then ORS, at their first values until they can be assigned.
-        if i > 0 { (mut out.buf).push(32 as byte) }
         let value = program.nodes[program.children[first + i]].value
         put(mut out, program.strings[value])?
     }
