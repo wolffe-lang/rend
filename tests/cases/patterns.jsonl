@@ -180,6 +180,8 @@
 {"name":"p-brace-16","argv":["BEGIN { RS = \";\" } { print match($0, /^{2}/), RLENGTH }"],"section":"patterns","stdin":{"text":"aaaaaa;{aa}a{x;a{,2}a{};aa}a{;"}}
 {"name":"p-brace-17","argv":["BEGIN { RS = \";\" } { print match($0, /\\y{2}/), RLENGTH }"],"section":"patterns","stdin":{"text":"aaaaaa;{aa}a{x;a{,2}a{};aa}a{;"}}
 {"name":"p-repeat-1","argv":["BEGIN { x = \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"; print match(x, /a{256}/), RLENGTH; print match(x, /a{256,}/), RLENGTH; print match(x, /a{301}/), RLENGTH; print match(x, /^(a|b){300}$/), RLENGTH }"],"section":"patterns"}
+{"name":"p-repeat-most-1","argv":["BEGIN { print \"no\"; print \"a\" ~ /a{32767}/ }"],"section":"patterns"}
+{"name":"p-repeat-most-2","argv":["BEGIN { print \"no\"; print \"a\" ~ /a{32768}/ }"],"section":"patterns"}
 {"name":"p-anchor-1","argv":["BEGIN { RS = \";\" } { print match($0, /^*/), RLENGTH }"],"section":"patterns","stdin":{"text":"aab;xa;b;a)]};"}}
 {"name":"p-anchor-2","argv":["BEGIN { RS = \";\" } { print match($0, /^+a/), RLENGTH }"],"section":"patterns","stdin":{"text":"aab;xa;b;a)]};"}}
 {"name":"p-anchor-3","argv":["BEGIN { RS = \";\" } { print match($0, /$*/), RLENGTH }"],"section":"patterns","stdin":{"text":"aab;xa;b;a)]};"}}
