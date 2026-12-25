@@ -1,0 +1,152 @@
+{"name":"y-text-001","argv":["BEGIN { print ( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-002","argv":["BEGIN { print 1 2 ) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-003","argv":["BEGIN { x = }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-004","argv":["BEGIN { x = 1 +  }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-005","argv":["BEGIN { if x print 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-006","argv":["BEGIN { if (1) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-007","argv":["BEGIN { while (1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-008","argv":["BEGIN { print 1"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-009","argv":["BEGIN { print \"abc }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-010","argv":["BEGIN { print /abc }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-011","argv":["BEGIN { print 1 } }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-012","argv":["{ print $ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-013","argv":["{ print a[ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-014","argv":["{ print a[1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-015","argv":["BEGIN { a b = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-016","argv":["BEGIN { 1 = 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-017","argv":["BEGIN { 1++ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-018","argv":["BEGIN { f(1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-019","argv":["BEGIN { print f (1) } function f(x) { return x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-020","argv":["function f(x, x) { return x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-021","argv":["function f(f) { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-022","argv":["function f(x) { return x } function f(y) { return y }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-023","argv":["function f(NR) { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-024","argv":["function length(x) { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-025","argv":["function f { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-026","argv":["BEGIN { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-027","argv":["BEGIN { next }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-028","argv":["END { next }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-029","argv":["BEGIN { nextfile }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-030","argv":["function f() { next } BEGIN { f() }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-031","argv":["BEGIN { break }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-032","argv":["BEGIN { continue }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-033","argv":["BEGIN { getline x y }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-034","argv":["BEGIN { delete }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-035","argv":["BEGIN { delete 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-036","argv":["BEGIN { for (;;) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-037","argv":["BEGIN { for (i in a }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-038","argv":["BEGIN { for (i in 1) print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-039","argv":["BEGIN { do print 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-040","argv":["BEGIN { else }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-041","argv":["BEGIN"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-042","argv":["BEGIN print 1"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-043","argv":["END"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-044","argv":["foo bar {"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-045","argv":["/x/ /y/ { print"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-046","argv":["}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-047","argv":["{"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-048","argv":[";"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-049","argv":["BEGIN { print length( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-050","argv":["BEGIN { print substr(\"a\") }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-051","argv":["BEGIN { print substr(\"a\", 1, 2, 3) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-052","argv":["BEGIN { print index(\"a\") }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-053","argv":["BEGIN { print sub(/a/) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-056","argv":["BEGIN { print split(\"a\") }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-057","argv":["BEGIN { print sqrt() }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-058","argv":["BEGIN { print sqrt(1, 2) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-059","argv":["BEGIN { print atan2(1) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-060","argv":["BEGIN { print rand(1) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-061","argv":["BEGIN { print nosuch }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-062","argv":["BEGIN { print nosuch(1) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-063","argv":["BEGIN { print @ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-064","argv":["BEGIN { print # x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-065","argv":["BEGIN { print 1 ? 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-066","argv":["BEGIN { print 1 in }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-067","argv":["BEGIN { print (1, 2) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-068","argv":["BEGIN { x = (1, 2) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-069","argv":["BEGIN { print (1, 2) in a }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-070","argv":["BEGIN { print a > }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-071","argv":["BEGIN { print a | }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-072","argv":["BEGIN { \"x\" | }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-074","argv":["BEGIN { print 1,, 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-075","argv":["BEGIN { print , 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-076","argv":["BEGIN { print 1; ; print 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-077","argv":["BEGIN { x == 1 == 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-078","argv":["BEGIN { print 1 < 2 < 3 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-079","argv":["BEGIN { print a ~ b ~ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-080","argv":["BEGIN { $1 = = 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-081","argv":["BEGIN { !x = 1; print x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-082","argv":["BEGIN { -x = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-083","argv":["BEGIN { x+++y }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-084","argv":["BEGIN { x ++ ++ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-085","argv":["BEGIN { print 0x; print 08; print 1e; print 1.2.3 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-086","argv":["BEGIN { print \"\\q\" }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-087","argv":["BEGIN { print /(/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-088","argv":["BEGIN { print /a[/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-089","argv":["BEGIN { print /a{2,1}/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-090","argv":["BEGIN { print /*/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-091","argv":["BEGIN { print /+a/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-092","argv":["BEGIN { exit 1 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-093","argv":["BEGIN { printf }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-094","argv":["BEGIN { printf() }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-096","argv":["BEGIN { x = 1 y = 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-097","argv":["BEGIN { print 1 print 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-098","argv":["BEGIN { print 1; } END { print ( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-099","argv":["BEGIN { print ( } END { print ( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-100","argv":["BEGIN { x = 1;\n  y = ( ;\n  z = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-101","argv":["BEGIN {\n\tprint 1 +* 2\n}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-102","argv":["BEGIN { print \"a\nb\" }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-103","argv":["BEGIN { print \"a\\\\\nb\" }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-104","argv":["BEGIN { print /a\nb/ }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-105","argv":["BEGIN { if (1) print 1 else print 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-106","argv":["BEGIN { if (1) print 1; else print 2 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-107","argv":["BEGIN { if (1)\n\n print 1\n else\n print 2; ( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-108","argv":["func f(x) { return x } BEGIN { print f(1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-109","argv":["function f(x) return x"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-110","argv":["function (x) { return x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-111","argv":["function 1(x) { return x }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-112","argv":["BEGIN { function f() { } }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-113","argv":["BEGIN { getline < }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-114","argv":["BEGIN { x = y ? z }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-115","argv":["BEGIN { print > \"a\" \"b\" ( }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-117","argv":["BEGIN { print length length }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-118","argv":["BEGIN { a[\"x\" }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-119","argv":["BEGIN { a[] }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-120","argv":["BEGIN { in }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-121","argv":["BEGIN { print $NF-- - }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-122","argv":["BEGIN { system(\"x\" }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-123","argv":["/a/, { print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-124","argv":["/a/,/b/,/c/ { print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-125","argv":[", /a/ { print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-126","argv":["BEGIN, END { print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-128","argv":["BEGIN { x = `ls` }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-129","argv":["BEGIN { a = b; ] }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-130","argv":["BEGIN { while () print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-131","argv":["BEGIN { for (i = 0; i < 3) print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-132","argv":["BEGIN { do { print } while }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-133","argv":["BEGIN { do { print } while (1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-134","argv":["BEGIN { return }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-135","argv":["function f(a) { a[1] = 1; a = 2 } BEGIN { f(x) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-136","argv":["BEGIN { f = 1; f() } function f() { }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-137","argv":["BEGIN { print f } function f() { }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-138","argv":["BEGIN { x = 1; x(2) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-139","argv":["BEGIN { NR(1) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-140","argv":["BEGIN { getline = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-141","argv":["BEGIN { length = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-142","argv":["BEGIN { BEGIN = 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-text-143","argv":["BEGIN { print; next } END { return 1 }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-01","argv":["-f","one.awk","-f","two.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN { print 1 }\n"},"two.awk":{"text":"\n\nBEGIN { x = ) }\n"}}}
+{"name":"y-place-02","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN {\n  print 1\n"}}}
+{"name":"y-place-03","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN { print ( }"}}}
+{"name":"y-place-04","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"# a\n# b\nBEGIN { print 1 +\n# c\n}\n"}}}
+{"name":"y-place-05","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN { print 1 + \\\n  * 2 }\n"}}}
+{"name":"y-place-06","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN {\n  x[1] = 2\n  x = 3\n}\n"}}}
+{"name":"y-place-07","argv":["{\n  if (NR == 1)\n    f()\n}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-08","argv":["-f","one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"BEGIN {\n  print \"\\q\"\n}\n"}}}
+{"name":"y-place-09","argv":["-f","./one.awk"],"section":"syntax","stdin":{"text":"1 a\n"},"files":{"one.awk":{"text":"}\n"}}}
+{"name":"y-place-10","argv":["BEGIN {\n  print \"a\n}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-11","argv":["BEGIN {\n\t\tx = = 1\n}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-12","argv":["BEGIN { x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; x = 1; ) }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-13","argv":["\n\n\n}"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-14","argv":["/a\n/ { print }"],"section":"syntax","stdin":{"text":"1 a\n"}}
+{"name":"y-place-15","argv":["BEGIN { print 1 }\n\n)\n\nEND { }"],"section":"syntax","stdin":{"text":"1 a\n"}}

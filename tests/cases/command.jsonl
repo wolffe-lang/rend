@@ -1,0 +1,175 @@
+{"name":"k-operand-01","argv":["{ print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-02","argv":["{ print FILENAME, FNR, NR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-03","argv":["{ print FILENAME, FNR, NR, $1 }","a","-","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-04","argv":["{ print FILENAME, FNR, NR, $1 }","empty","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"empty":{"text":""}}}
+{"name":"k-operand-05","argv":["{ print FILENAME, FNR, NR, $1 }","none","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-06","argv":["{ print FILENAME, FNR, NR, $1 }","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-07","argv":["{ print FILENAME, FNR, NR, $1 }",""],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-08","argv":["{ print FILENAME, FNR, NR, $1 }","","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-09","argv":["{ print FILENAME, FNR, NR, $1 }","-"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-10","argv":["{ print FILENAME, FNR, NR, $1 }","/dev/stdin"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-11","argv":["{ print FILENAME, FNR, NR, $1 }","a","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-12","argv":["{ print FILENAME, FNR, NR, $1 }","."],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-13","argv":["{ print FILENAME, FNR, NR, $1 }",".","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-14","argv":["{ print FILENAME, FNR, NR, $1 }","./a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-15","argv":["{ print FILENAME, FNR, NR, $1 }","--","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-16","argv":["{ print FILENAME, FNR, NR, $1 }","-v","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"-v":{"text":"dash\n"}}}
+{"name":"k-operand-17","argv":["{ print FILENAME, FNR, NR, $1 }","-x"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-18","argv":["BEGIN { print FILENAME \"|\" } END { print FILENAME, NR, FNR }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-19","argv":["END { print FILENAME \"|\" NR }","empty"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"empty":{"text":""}}}
+{"name":"k-operand-20","argv":["BEGIN { getline; print FILENAME, $0; getline x; print x, FILENAME, NR, FNR }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-21","argv":["FNR == 2 { nextfile } { print FILENAME, $0 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-22","argv":["FNR == 1 { print FILENAME } END { print NR }","a","empty","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"},"empty":{"text":""}}}
+{"name":"k-operand-23","argv":["BEGIN { while ((getline) > 0) print FILENAME, FNR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-operand-24","argv":["BEGIN { print getline, $0 }","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-25","argv":["{ exit 3 } END { print FILENAME, NR }","a","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-operand-26","argv":["BEGIN { exit 1 }","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-27","argv":["BEGIN { print \"x\" }","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-operand-28","argv":["END { print NR }","none","a","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-01","argv":["{ print x, $1 }","x=1","a","x=2","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-02","argv":["BEGIN { print \"[\" x \"]\" } END { print x }","x=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-03","argv":["END { print x, NR }","a","x=9"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-04","argv":["{ print x, $1 }","x=1"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-05","argv":["BEGIN { print x }","x=1"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-06","argv":["END { print x + 1, x == 10, x \"\" }","x=1e1"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-assign-07","argv":["END { print x, length(x) }","x=a\\tb\\n","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-08","argv":["END { print x }","x=\"q\"","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-09","argv":["END { print x }","x=a=b","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-10","argv":["{ print FILENAME, FNR, NR, $1 }","./x=1"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-11","argv":["{ print $2 }","FS=1","a","FS= ","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-12","argv":["{ print $1 }","RS=x","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-13","argv":["{ print NF, $1 }","FS=","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-14","argv":["{ print $1, $2 }","OFS=-","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-15","argv":["END { print x[1] }","x=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-assign-16","argv":["END { print x }","1x=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-17","argv":["{ print FILENAME, FNR, NR, $1 }","=1"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-assign-18","argv":["{ print FILENAME, FNR, NR, $1 }","x","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-19","argv":["END { print NR }","NR=10","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-20","argv":["{ print NR, FNR }","a","NR=10","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-assign-21","argv":["{ print $1 }","$1=2","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-22","argv":["function f() { return 1 } END { print f() }","f=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-23","argv":["END { print length }","length=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-24","argv":["END { print x }","x=\\","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-25","argv":["END { print x == 5, x < 10 }","x= 5 ","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-26","argv":["END { print x == 17, x }","x=0x11","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-27","argv":["END { print x }","x=\\\"\\/\\q","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-28","argv":["END { print CONVFMT, 3.14159 \"\" }","CONVFMT=%.2g","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-assign-29","argv":["{ NF = 1; print }","x=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-v-01","argv":["-v","x=1","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-v-02","argv":["-vx=1","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-v-03","argv":["-v","x=1","-v","y=2","-v","x=3","BEGIN { print x, y }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-v-04","argv":["-v","x=a\\nb","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-06","argv":["-v","1=2","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-07","argv":["-v","x=","BEGIN { print \"[\" x \"]\", x == 0, length(x) }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-08","argv":["-v","FS=:","BEGIN { print FS; $0 = \"a:b\"; print $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-09","argv":["-v","RS=","{ print NR, $0 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-10","argv":["-v","OFS=-","{ $1 = $1; print }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-11","argv":["-v","NR=5","{ print NR }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-12","argv":["-v","NF=1","BEGIN { print NF, $0 \"|\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-13","argv":["-v","x=10","BEGIN { print x == 10.0, x < 9 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-14","argv":["-v","x=abc","BEGIN { print x == 0, x + 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-17","argv":["-v","f=1","function f() { return 1 } BEGIN { print f() }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-18","argv":["-v","length=1","BEGIN { print 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-19","argv":["-v","BEGIN=1","BEGIN { print 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-20","argv":["-v","x=1","BEGIN { x[1] = 2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-v-21","argv":["-v","getline=1","BEGIN { print 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-22","argv":["--assign","x=1","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"x=1":{"text":"eq\n"}}}
+{"name":"k-v-23","argv":["--assign=x=1","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-v-24","argv":["-v","x=\\","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-25","argv":["-v","x=\\z","BEGIN { print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-26","argv":["-v","ENVIRON=1","BEGIN { print 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-v-27","argv":["-v","ARGC=5","BEGIN { print ARGC }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-sep-01","argv":["-F:","{ print $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-02","argv":["-F",":","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-03","argv":["-Ft","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-04","argv":["-F","t","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-05","argv":["-F","\\t","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-06","argv":["-Ftt","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-07","argv":["-F","","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-08","argv":["-F"," ","BEGIN { print \"[\" FS \"]\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-09","argv":["-F","n1","{ print $1, $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-10","argv":["-F","|","BEGIN { $0 = \"a|b\"; print $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-11","argv":["-F","\\|","BEGIN { print FS; $0 = \"a|b\"; print $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-12","argv":["-F","[","BEGIN { $0 = \"a[b\"; print $2 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-13","argv":["-F:","-F,","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-14","argv":["-F:","-v","FS=,","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-sep-15","argv":["-v","FS=,","-F:","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"-v":{"text":"dash\n"}}}
+{"name":"k-sep-18","argv":["--field-separator=:","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-19","argv":["--field-separator",":","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-20","argv":["-F","\\\\","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-21","argv":["-F","(","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-22","argv":["-F","(a","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-sep-23","argv":["-F","\\z","BEGIN { print FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-file-01","argv":["-f","p.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"p.awk":{"text":"{ print FILENAME, FNR, NR, $1 }\n"}}}
+{"name":"k-file-02","argv":["-fp.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"p.awk":{"text":"{ print FILENAME, FNR, NR, $1 }\n"}}}
+{"name":"k-file-03","argv":["-f","f.awk","-f","c.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"f.awk":{"text":"function f(x) { return x \"!\" }\n"},"c.awk":{"text":"BEGIN { print \"c\" }"}}}
+{"name":"k-file-04","argv":["-f","f.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"f.awk":{"text":"function f(x) { return x \"!\" }\n"}}}
+{"name":"k-file-05","argv":["-f","half.awk","-f","rest.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"half.awk":{"text":"BEGIN { print \"half\""},"rest.awk":{"text":"}\n"}}}
+{"name":"k-file-06","argv":["-f","none.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-file-07","argv":["-f","empty","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"empty":{"text":""}}}
+{"name":"k-file-08","argv":["-f",".","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-file-10","argv":["--file=p.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"p.awk":{"text":"{ print FILENAME, FNR, NR, $1 }\n"}}}
+{"name":"k-file-11","argv":["--file","p.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"p.awk":{"text":"{ print FILENAME, FNR, NR, $1 }\n"}}}
+{"name":"k-file-12","argv":["-f","-","a"],"section":"command","stdin":{"text":"{ print \"in\", $1 }\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-file-13","argv":["-f","/dev/stdin","a"],"section":"command","stdin":{"text":"{ print \"in\", $1 }\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-file-14","argv":["-f","bad.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"bad.awk":{"text":"BEGIN { print 1 }\nBEGIN { print ( }\n"}}}
+{"name":"k-file-15","argv":["-f","c.awk","-f","bad.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"c.awk":{"text":"BEGIN { print \"c\" }"},"bad.awk":{"text":"BEGIN { print 1 }\nBEGIN { print ( }\n"}}}
+{"name":"k-file-16","argv":["-f","half.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"half.awk":{"text":"BEGIN { print \"half\""}}}
+{"name":"k-file-17","argv":["-f","p.awk","-f","p.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"p.awk":{"text":"{ print FILENAME, FNR, NR, $1 }\n"}}}
+{"name":"k-file-18","argv":["-f","c.awk","-v","x=1","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"c.awk":{"text":"BEGIN { print \"c\" }"},"-v":{"text":"dash\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-file-19","argv":["-f","c.awk","--","-v"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"c.awk":{"text":"BEGIN { print \"c\" }"},"-v":{"text":"dash\n"}}}
+{"name":"k-file-20","argv":["-f","f.awk","-f","f.awk"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"f.awk":{"text":"function f(x) { return x \"!\" }\n"}}}
+{"name":"k-file-21","argv":[""],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-option-01","argv":["--","BEGIN { print 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-option-04","argv":["-"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-option-09","argv":["-F:","--","{ print $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-option-10","argv":["BEGIN { print ARGV[1] }","-F:"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-option-11","argv":["BEGIN { print ARGV[1] }","--version"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-option-12","argv":["-F:","-","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-option-13","argv":["-vx=1","-F:","BEGIN { print x FS }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-argv-01","argv":["BEGIN { for (i = 0; i < ARGC; i++) print i, ARGV[i] }","a","x=1","-",""],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-argv-02","argv":["-v","x=1","-F:","--","BEGIN { for (i = 0; i < ARGC; i++) print i, ARGV[i] }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"-v":{"text":"dash\n"},"x=1":{"text":"eq\n"}}}
+{"name":"k-argv-03","argv":["-f","f.awk","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"f.awk":{"text":"function f(x) { return x \"!\" }\n"}}}
+{"name":"k-argv-04","argv":["BEGIN { ARGV[1] = \"b\" } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-05","argv":["BEGIN { ARGV[1] = \"\" } { print FILENAME, FNR, NR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-06","argv":["BEGIN { delete ARGV[1] } { print FILENAME, FNR, NR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-07","argv":["BEGIN { ARGC = 2 } { print FILENAME, FNR, NR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-08","argv":["BEGIN { ARGV[1] = \"a\"; ARGC = 2 } { print FILENAME, FNR, NR, $1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-argv-09","argv":["BEGIN { ARGV[ARGC++] = \"b\" } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-10","argv":["BEGIN { ARGV[1] = \"x=7\" } { print x, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-11","argv":["BEGIN { ARGC = 1 } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-argv-12","argv":["BEGIN { ARGC = 0 } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-argv-13","argv":["BEGIN { ARGC = \"2x\" } { print FILENAME, FNR, NR, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-14","argv":["BEGIN { ARGC = 5 } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-argv-15","argv":["BEGIN { delete ARGV } { print FILENAME, FNR, NR, $1 }","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-argv-16","argv":["BEGIN { ARGV[0] = \"z\"; print ARGV[0]; nope() }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-argv-17","argv":["{ ARGV[2] = \"b\"; print FILENAME, $1 }","a","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-18","argv":["FNR == 1 { ARGC = 2 } { print FILENAME, $1 }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-19","argv":["BEGIN { print ARGV[1] == 10, ARGV[2] < ARGV[1], ARGC == 3 }","10.0","9"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-argv-20","argv":["BEGIN { print length(ARGV), (0 in ARGV), (3 in ARGV) }","a","b"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"},"b":{"text":"b1 p\nb2 q\nb3 r\n"}}}
+{"name":"k-argv-21","argv":["BEGIN { ARGV = 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-argv-22","argv":["BEGIN { print ARGV }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-argv-25","argv":["BEGIN { split(\"\", ARGV); ARGV[1] = \"a\"; ARGC = 2 } { print FILENAME, FNR, NR, $1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-environ-01","argv":["BEGIN { print ENVIRON[\"V\"], length(ENVIRON[\"NONE\"]) }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"V":"val"}}
+{"name":"k-environ-02","argv":["BEGIN { print ENVIRON[\"N\"] == 10, ENVIRON[\"N\"] < 9 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"N":"10.0"}}
+{"name":"k-environ-03","argv":["BEGIN { print ENVIRON[\"E\"] \"|\", (\"E\" in ENVIRON), (\"F\" in ENVIRON) }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"E":""}}
+{"name":"k-environ-04","argv":["BEGIN { ENVIRON[\"V\"] = \"new\"; system(\"echo $V\") }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"V":"val"}}
+{"name":"k-environ-05","argv":["BEGIN { ENVIRON[\"W\"] = \"new\"; \"echo $W\" | getline x; print x }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-environ-06","argv":["BEGIN { delete ENVIRON[\"V\"]; system(\"echo [$V]\") }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"V":"val"}}
+{"name":"k-environ-07","argv":["BEGIN { ENVIRON = 1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-environ-08","argv":["BEGIN { print ENVIRON[\"A\"] }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"A":"a\\nb=c"}}
+{"name":"k-environ-09","argv":["BEGIN { for (k in ENVIRON) if (k ~ /^Z/) print k, ENVIRON[k] }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"env":{"Z1":"one"}}
+{"name":"k-environ-10","argv":["BEGIN { print (length(ENVIRON) > 3); delete ENVIRON; print length(ENVIRON) }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-environ-11","argv":["BEGIN { print ENVIRON[\"LC_ALL\"], ENVIRON[\"TERM\"] }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-01","argv":["BEGIN { exit }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-02","argv":["BEGIN { exit 256 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-03","argv":["BEGIN { exit -1 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-04","argv":["BEGIN { exit \"3x\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-05","argv":["{ exit 4 } END { exit }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-06","argv":["{ exit 4 } END { exit 0 }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-07","argv":["{ print FILENAME, FNR, NR, $1 }","none","none"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-08","argv":["BEGIN { getline x < \"none\"; print \"ok\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-09","argv":["BEGIN { print 1 > \"/none/x\" }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"}}
+{"name":"k-status-10","argv":["END { }","none","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-status-11","argv":["BEGIN { print \"a\" | \"exit 3\"; print close(\"exit 3\") }"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
+{"name":"k-status-12","argv":["{ print } END { exit 7 }","none","a"],"section":"command","stdin":{"text":"in1 1\nin2 2\n"},"files":{"a":{"text":"a1 x\na2 y\n"}}}
