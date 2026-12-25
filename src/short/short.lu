@@ -268,7 +268,14 @@ fn build(mut m: Maker, root: int) -> int {
             // The turns of a repeat, the last one first.
             if w.back >= 0 {
                 if n.short { m.states[w.back].y = next } else { m.states[w.back].x = next }
-                next = w.back
+                if w.low > 0 {
+                    next = w.back
+                } else {
+                    // The way in is not the way back, so that a turn which takes nothing
+                    // comes out behind the repeat, and has met what is in it.
+                    let (x, y) = (m.states[w.back].x, m.states[w.back].y)
+                    next = state(mut m, FORK, x, y, 0, false)
+                }
             } else if w.more < 0 {
                 // One that may be: `back` is -2 - what comes after the repeat.
                 let end = -2 - w.back
