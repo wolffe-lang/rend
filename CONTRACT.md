@@ -54,6 +54,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read yet |
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
+| `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
@@ -164,20 +165,21 @@ match instead of the longest; a `.` that refuses a newline.
 
 `if`, `while`, `do`, `for`, `break`, `continue`, `next`, `nextfile`, `exit` with
 and without a value and inside `END`; `length`, `substr` with fractional and
-out-of-range arguments, `index`, `match` with `RSTART` and `RLENGTH`, `split`,
-`sub` and `gsub` with `&`, backslashes and empty matches, `sprintf`, `tolower`,
-`toupper`, and the arithmetic functions.
+out-of-range arguments, `index`, `match` with `RSTART` and `RLENGTH`, `sub` and
+`gsub` with `&`, backslashes and empty matches, `tolower`, `toupper`, and the
+arithmetic functions. `split` comes with arrays, M6, and `sprintf` with `printf`, M7.
 
 `rand()`: gawk's sequence cannot be derived from its documentation, so the
 sequence is a named difference. What is checked is what POSIX promises: a value
 in [0, 1), the same sequence for the same seed, and `srand`'s return values.
 
-Cases: 350 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
+Cases: 140 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
 `gsub` over 30 patterns x 12 replacements x 8 strings, 2,880; 1,000 seeded
 control-flow programs).
 Controls: a `gsub` that also takes the empty match right after a match; a
-`substr` that truncates instead of rounding; an `exit` in `BEGIN` that skips
-`END`.
+`substr` that rounds instead of truncating, as gawk 5.4.2 does; an `exit` in
+`BEGIN` that skips `END`; and a loop whose memory is not freed as it goes, which
+the workloads have to refuse.
 
 ### M6, arrays
 
@@ -231,7 +233,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,481 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,271 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 

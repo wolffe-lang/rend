@@ -418,12 +418,9 @@ fn builtin(mut p: Parser, text: List[byte]) -> int ! {halt} {
         return halt
     }
     if (name == "sub" || name == "gsub") && kids.len == 3 {
-        // The third argument is changed, so it is a place; gawk also lets a
-        // constant through, with a warning.
-        var target = kids[2]
-        while kind_of(p, target) == PAREN {
-            target = p.out.children[p.out.nodes[target].first]
-        }
+        // The third argument is changed, so it is a place, and in no parentheses;
+        // gawk also lets a constant through, with a warning.
+        let target = kids[2]
         let k = kind_of(p, target)
         if !is_place(p, target) && k != NUMBER && k != STRING { wrong(mut p, text)? }
     }

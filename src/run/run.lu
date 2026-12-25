@@ -885,9 +885,10 @@ fn scattered(seed: int) -> int {
 // in 62 bits.
 fn random(mut m: Machine) -> f64 {
     var x = m.random
-    x = x ^ x << 13 & 4611686018427387903
+    // What a shift would push past 62 bits is taken off first.
+    x = x ^ (x & 562949953421311) << 13
     x = x ^ x >> 7
-    x = x ^ x << 17 & 4611686018427387903
+    x = x ^ (x & 35184372088831) << 17
     m.random = if x == 0 then 1 else x
     (m.random >> 9) as f64 / 9007199254740992.0
 }
@@ -977,7 +978,7 @@ fn number_function(
 
 // Where `part` first is in `text`, or -1.
 fn first_place(text: List[byte], part: List[byte]) -> int {
-    if part.len == 0 { return if text.len == 0 then -1 else 0 }
+    if part.len == 0 { return 0 }
     var from = 0
     while from + part.len <= text.len {
         let i = bytes_find(text, part[0], from) else { return -1 }
@@ -1113,8 +1114,7 @@ fn substitute(
     var text = List[byte]()
     var kept = true
     if program.nodes[at].count > 2 {
-        var third = child(program, at, 2)
-        while program.nodes[third].kind == parse.PAREN { third = child(program, third, 0) }
+        let third = child(program, at, 2)
         let kind = program.nodes[third].kind
         if kind == parse.FIELD || kind == parse.NAME {
             where = target(program, mut m, mut s, third)?
