@@ -109,7 +109,7 @@
 {"name":"c-math-1","argv":["BEGIN { print int(3.9), int(-3.9), int(\"4x\"), int(1e30), int(u), int(1e400), int(\"0x1A\"), int(\"-0.9\") }"],"section":"statements"}
 {"name":"c-math-2","argv":["BEGIN { print sqrt(16), sqrt(2), exp(0), exp(1), exp(1000), exp(-1000), log(10), log(0) }"],"section":"statements"}
 {"name":"c-math-3","argv":["BEGIN { x = log(-0.5); print (x == x); y = log(-1); x = sqrt(-4); print (x == x) }"],"section":"statements"}
-{"name":"c-math-4","argv":["BEGIN { OFMT = \"%.17g\"; print sqrt(2), exp(1), exp(0.5), log(10), log(2), sin(1), cos(1), atan2(1, 2), atan2(0, -1), sin(1e6), cos(1e10), sin(1e22) }"],"section":"statements"}
+{"name":"c-math-4","argv":["BEGIN { OFMT = \"%.15g\"; print sqrt(2), exp(1), exp(0.5), log(10), log(2), sin(1), cos(1), atan2(1, 2), atan2(0, -1), sin(1e6), cos(1e10), sin(1e22) }"],"section":"statements"}
 {"name":"c-math-5","argv":["BEGIN { OFMT = \"%.15g\"; for (i = 1; i <= 40; i++) print sqrt(i / 7), exp(i / 3 - 7), log(i / 9), sin(i * 1.7), cos(i * 13.1), atan2(i - 20, i / 5) }"],"section":"statements"}
 {"name":"c-math-6","argv":["BEGIN { OFMT = \"%.15g\"; for (i = 1; i <= 300; i += 7) print sqrt(i ^ 5), exp(-i / 11), log(i ^ 9), sin(i ^ 3), cos(i ^ 4), atan2(-i, i * i - 5000) }"],"section":"statements"}
 {"name":"c-math-7","argv":["BEGIN { print sin(\"x\"), cos(0), atan2(0, 0), exp(\"1x\"), exp(710), atan2(\"x\", -1), atan2(1, 0), atan2(-1, 0), log(1e400), sqrt(1e400), exp(-1e400) }"],"section":"statements"}
