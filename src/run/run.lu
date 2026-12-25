@@ -2037,6 +2037,9 @@ fn each_key(
     let array = child(program, at, 1)
     let slot = program.nodes[array].value
     let k = array_of(program, mut m, slot, program.nodes[at].line)?
+    // Its variable is no array from now on, even when no key is given to it.
+    let name = program.nodes[child(program, at, 0)].value
+    if m.kinds[name] == record.UNSET { m.read[name] = true }
     var keys = List[byte]()
     var ends = List[int]()
     table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
