@@ -280,6 +280,7 @@
 {"name":"p-rs-start","argv":["BEGIN { RS = \"^a\" } { print NR \":\" $0 \":\" NF } END { print NR }"],"section":"patterns","stdin":{"text":"aab\nab\n"}}
 {"name":"p-rs-end","argv":["BEGIN { RS = \"b$\" } { print NR \":\" $0 \":\" NF } END { print NR }"],"section":"patterns","stdin":{"text":"ab\nab"}}
 {"name":"p-rs-bars","argv":["BEGIN { RS = \"||\" } { print NR \":\" $0 \":\" NF } END { print NR }"],"section":"patterns","stdin":{"text":"a||b"}}
+{"name":"p-rs-empty","argv":["BEGIN { RS = \"x*\" } { print NR \":\" $0 }"],"section":"patterns","stdin":{"text":"axxbxc"}}
 {"name":"p-rs-change","argv":["BEGIN { RS = \"ab\" } NR == 1 { RS = \"\\n\" } { print NR \":\" $0 }"],"section":"patterns","stdin":{"text":"1ab2ab\n3\n4"}}
 {"name":"p-rs-change-back","argv":["{ print NR \":\" $0; RS = NR % 2 ? \"[ ;]\" : \"\\n\" }"],"section":"patterns","stdin":{"text":"a b;c\nd e\nf;g\nh"}}
 {"name":"p-rs-wrong","argv":["BEGIN { print \"a\"; RS = \"((\" } { print }"],"section":"patterns","stdin":{"text":"a\n"}}

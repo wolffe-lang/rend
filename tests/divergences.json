@@ -47,6 +47,22 @@
   ],
   "rule": "lost-field"
  },
+ "p-rs-empty": {
+  "case_sha256": "ccf129b605f246df2049541d75688ff33280a477b985f1501f272c9c7d47bc07",
+  "gnu": [
+   "313a0a323a0a333a0a343a0a353a630a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "313a610a323a620a333a630a",
+   "",
+   0,
+   null
+  ],
+  "rule": "record-end"
+ },
  "v-infinite-1": {
   "case_sha256": "c805a3141f12e4cf05601f1f5a080e625c65d92117d51b4c106122c7495d4845",
   "gnu": [

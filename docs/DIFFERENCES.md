@@ -4,8 +4,8 @@ rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `lost-field`,
-`nan-sign`, `infinite-text` and `own-text` can be seen yet. When a difference
-becomes real, its exact cases, with both programs' bytes, go in
+`nan-sign`, `infinite-text`, `record-end` and `own-text` can be seen yet. When a
+difference becomes real, its exact cases, with both programs' bytes, go in
 `tests/divergences.json` under the name used here. A case that only needs its
 output lines compared in any order says so in the case itself.
 
@@ -56,6 +56,22 @@ together again. So `x = 1e400; print (x == "+inf")` prints 0, though
 writes four NUL bytes at the end. The same happens to a value that is not a
 number. rend uses the text that `print` shows, `+inf`, everywhere. The cases in
 `tests/divergences.json` are the comparisons.
+
+## `record-end`
+
+Two kinds of regular expression in `RS` go wrong in gawk 5.4.2, and rend does what
+gawk's manual says instead.
+
+- One that can match nothing. Its manual says that record splitting does not let a
+  regular expression match the empty string. With `RS = "x*"`, gawk reads `axxbxc`
+  as four empty records and `c`, and the `a` and `b` are lost. rend reads `a`, `b`
+  and `c`.
+- One that ends in `$`. Its manual says that the input counts as one long string,
+  so `$` can only match at its end. gawk also matches it wherever one of its reads
+  happens to end, so a long input is split at places that depend on the size of the
+  reads. rend matches it at the end of the input alone.
+
+The case in `tests/divergences.json` is the first kind.
 
 ## `own-text`
 
