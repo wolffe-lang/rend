@@ -91,11 +91,13 @@ Control: no separator between the items of a `print` list.
 
 ### M1, the language read whole
 
-Every statement and expression form is parsed, and printed back fully
-parenthesised by an option of rend's own. The proof is in two parts. Rend and
-gawk accept and refuse the same programs: gawk is given the text where it is
-parsed and never executed. And the printed-back program, run by gawk, gives the
-same output as the original.
+Every statement and expression form is parsed, and `--rend-parse`, an option of
+rend's own, prints it back with every operator in parentheses. The proof is in
+two parts (`tools/parse-oracle.py`). Rend and gawk accept and refuse the same
+programs: gawk is given the text under `-o/dev/null`, where it is parsed and
+never executed. And the printed-back program, run by gawk, gives the same output,
+status and files as the original, so it was grouped the same way. The messages
+for what is refused come in M9.
 
 - Lexer: numbers, strings and every escape, regular expression constants against
   division, reserved words, newline rules, `\` continuation, semicolons,
@@ -104,8 +106,10 @@ same output as the original.
   grouping; the unparenthesised `>` in `print`; concatenation against unary
   minus.
 
-Cases: 250 tables, 3,954 generated (every sequence of 1 to 3 of 14 tokens inside
-an action, 2,954; 1,000 seeded expression trees).
+Cases: 1,402 tables (818 programs through the grammar form by form, 584 that run
+a doubtful grouping under values that tell the readings apart), 3,954 generated
+(every sequence of 1 to 3 of 14 tokens as a `print` list, 2,954; 1,000 seeded
+expressions).
 Controls: `^` made left-associative; `!x ~ y` grouped the other way; a newline
 after `&&` refused.
 
@@ -215,7 +219,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 2,120 table cases and 30,211 generated ones.
+In all, M1 to M9 hold 3,272 table cases and 30,211 generated ones.
 
 ## The regular expression engine
 

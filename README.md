@@ -5,17 +5,24 @@ for byte with gawk 5.4.2.
 
 ## Status
 
-**Not an awk yet.** This is the scaffold. rend runs one kind of program: `BEGIN`
-actions that `print` string constants, such as
+**Not an awk yet.** rend reads the whole language and runs almost none of it. It
+runs `BEGIN` actions that `print` string constants, such as
 
 ```sh
 rend 'BEGIN { print "hello" }'
 ```
 
-It reads no input, has no fields, variables, patterns, functions or options, and
-refuses a program that uses them, naming the text it stopped at. Its messages
-are not gawk's yet. [CONTRACT.md](CONTRACT.md) lists what comes, in order, with
-what will prove each part.
+It takes and refuses the same programs as gawk on every case it is checked
+against, and shows how it reads one, every operator in parentheses:
+
+```sh
+$ rend --rend-parse '{ print a b -1 > "f" }'
+{ print (a (b - 1)) > "f"; }
+```
+
+A program it can read and not run is refused, naming the line. So are gawk's own
+extensions, by name. Its messages are not gawk's yet. [CONTRACT.md](CONTRACT.md)
+lists what comes, in order, with what will prove each part.
 
 ## How it is checked
 
@@ -30,6 +37,10 @@ is stored. A difference is either fixed or published by name in
 `tests/divergences.json` with its exact bytes; there is none so far. The
 differences already decided for later are in
 [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
+
+`tools/parse-oracle.py` asks the same gawk about the 5,356 programs in
+`tests/parse/`: whether it takes each one, and whether a program and rend's fully
+parenthesised copy of it do the same thing.
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
 beside gawk's. One of them can run today.
