@@ -1,0 +1,32 @@
+//! Where a match ends when some repeats are to be short, against what gawk 5.4.2 says.
+
+use pattern
+use re
+
+// Where the first match starts, from 1, and its length, as `match` gives them.
+fn found(text: str, asked: str) -> int {
+    var notes = pattern.notes()
+    let p = pattern.compile(asked.bytes(), mut notes) else return -99
+    var space = re.workspace_new(p.regex)
+    var others = pattern.others()
+    let bytes = text.bytes()
+    let span = pattern.find(p, mut space, mut others, bytes, 0, bytes.len) else return -1
+    100 * (span.lo + 1) + span.hi - span.lo
+}
+
+fn main() -> int {
+    var bad = 0
+    if found("aaaxxxzzz", "x+?") != 401 { bad += 1 }
+    if found("aaaxxxyzzz", "x+?y") != 404 { bad += 1 }
+    // The short ones take one each, and the whole is as long as it can be.
+    if found("aaaxxxxzzz", "(x+?)(x+)(x+?)(x+)") != 404 { bad += 1 }
+    if found("aaaxyxxyxxyxzzz", "((x+)(y+?)(x+))+") != 404 { bad += 1 }
+    // A match that met no short repeat gives way to a longer one, once.
+    if found("aaaa", ".|.+?") != 102 { bad += 1 }
+    if found("aaaa", "a|a*?") != 101 { bad += 1 }
+    if found("aaaa", "a{{1,2}}?a") != 102 { bad += 1 }
+    if found("abb", "(a??)*") != 100 { bad += 1 }
+    if found("bbb", "a+?") != -1 { bad += 1 }
+    if bad > 0 { print("short_test: {bad} wrong") }
+    bad
+}

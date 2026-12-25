@@ -28,3 +28,5 @@
   line and a caret under the place.
 - An expression may nest as deep as gawk takes it, whatever it is made of, and a text
   that grows through a function call is added to in place.
+- Repeats that match as little as they can, `a*?`, `a+?`, `a??` and `a{2,}?`.
+- Putting something before a long text, `t = "x" t`, moves the text as one block.

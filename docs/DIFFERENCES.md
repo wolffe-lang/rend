@@ -87,15 +87,6 @@ since the reference itself is not steady there; the cases print fifteen.
 
 `--help`, `--version` and the usage lines are rend's own words.
 
-## `lazy-repeat`
-
-A `?` after a repeat, as in `a*?`, `a+?`, `a??` or `a{2,}?`, asks for the shortest
-match. POSIX.1-2024 added it to extended regular expressions, and gawk 5.4 has it.
-rend does not yet: it stops with a message that says so, and never reads such a
-pattern another way. How gawk joins the shortest match to the longest match
-round it is still to be worked out. The operators are planned after everything else
-POSIX asks for.
-
 ## `refused-options`
 
 gawk's options for debugging, profiling, loading extensions and arbitrary

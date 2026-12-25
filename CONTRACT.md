@@ -56,7 +56,6 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
-| `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
 
 ## The compatibility target
@@ -345,6 +344,24 @@ Cases: 913 tables, 175 on the command line and 738 programs that are not ones, m
 as an argument and as a file; 1,500 generated (accepted programs with one token taken
 out).
 Controls: an assignment operand applied before `BEGIN`; the caret one column off.
+
+### M10, what gawk has beyond the rest
+
+First the shortest-match repeats of POSIX.1-2024, `a*?`, `a+?`, `a??` and `a{2,}?`.
+Neither POSIX nor gawk's manual says which match is meant when a pattern has both kinds.
+This is what gawk 5.4.2 does, found by asking it 15,000 patterns:
+
+- The match starts as far left as any does, short repeats or not.
+- Each way through the pattern costs the bytes it takes inside short repeats, those in a
+  repeat within a repeat once. Of the ways to one end the cheapest counts.
+- The ends are gone through from the nearest on. A match is given up for a longer one
+  unless that costs more than one held before. A way that meets no short repeat has no
+  cost, and is neither dearer nor cheaper.
+
+So `src/short/short.lu` goes along the text with a set of states, each with its least
+cost. The engine still finds where a match starts, and answers whether there is one.
+Five of the 15,000 answers do not follow the rule, and rend gives the rule's.
+Cases: 55 by hand, 1,500 generated from a seed.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with

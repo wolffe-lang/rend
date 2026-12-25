@@ -35,6 +35,9 @@ m9-broken.jsonl: programs from the slices above and from tests/parse/tables.json
 taken out, for what is said of them. Two rules before each leave at once, so that one which is still a
 program does nothing.
 
+m10-shortest.jsonl: seeded patterns of up to seven parts with shortest-match repeats, each found,
+replaced and split at in four lines.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -566,6 +569,41 @@ def broken():
         yield dict(name='m9-b-%04d' % k, argv=[program], section='m9-broken')
 
 
+SHORTEST_FLOOR = 1500
+
+
+def shortest_tree(rng, n):
+    """A pattern of n nodes as text, and whether it holds a shortest-match repeat."""
+    if n <= 1:
+        return rng.of(['a', 'a', 'b', '.', '[^b]', 'c']), False, 0
+    kind = rng.below(20)
+    if kind < 9:
+        text, short, joins = shortest_tree(rng, n - 1)
+        op = rng.of(['*', '+', '?', '{2}', '{1,2}', '{0,2}', '{2,}'])
+        mark = rng.below(9) < 5
+        return ('(%s)' % text if joins or len(text) > 1 and text != '[^b]' else text) + op + ('?' if mark else ''), short or mark, 0
+    m = 1 + rng.below(n - 1)
+    (a, s, i), (b, t, j) = shortest_tree(rng, m), shortest_tree(rng, n - m)
+    if kind < 17:
+        return ('(%s)' % a if i == 2 else a) + ('(%s)' % b if j == 2 else b), s or t, 1
+    return a + '|' + b, s or t, 2
+
+
+def shortest():
+    rng = Seeded(0x73686F72)
+    seen = set()
+    k = 0
+    while k < SHORTEST_FLOOR:
+        text, short, _ = shortest_tree(rng, 2 + rng.below(6))
+        if not short or text in seen:
+            continue
+        seen.add(text)
+        k += 1
+        lines = ''.join(''.join(rng.of('aaabbc') for _ in range(1 + rng.below(8))) + '\n' for _ in range(4))
+        program = '{ print match($0, /%s/), RSTART, RLENGTH; t = $0; print gsub(/%s/, "[&]", t), t; n = split($0, q, /%s/); print n, q[1] "|" q[n] }'
+        yield dict(name='m10-q-%04d' % k, argv=[program % (text, text, text)], stdin=dict(text=lines), section='m10-shortest')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -583,6 +621,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm6-arrays.jsonl', arrays, ARRAYS_FLOOR),
           (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
           (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
+          (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
