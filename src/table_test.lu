@@ -1,0 +1,110 @@
+//! member: false
+
+use num
+use record
+use table
+
+// The keys in the order a program goes through them, a comma after each.
+fn keys(t: table.Table) -> str {
+    var all = List[byte]()
+    var ends = List[int]()
+    table.list(t.hashes, t.starts, t.keys, mut all, mut ends)
+    var shown = List[byte]()
+    var from = 0
+    for end in ends {
+        for i in from..end { (mut shown).push(all[i]) }
+        (mut shown).push(44 as byte)
+        from = end
+    }
+    str_from_utf8(shown) else "?"
+}
+
+fn key_of(n: int) -> List[byte] {
+    var key = List[byte]()
+    num.put_int(mut key, n)
+    key
+}
+
+fn same(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len { if a[i] != b[i] { return false } }
+    true
+}
+
+fn text_of(mut t: table.Table, key: str) -> str {
+    let e = table.find(mut t, key.bytes())
+    if e < 0 { return "none" }
+    if t.kinds[e] != record.TEXT && t.kinds[e] != record.INPUT { return "" }
+    str_from_utf8(t.texts[t.places[e]]) else "?"
+}
+
+fn main() {
+    var t = table.new()
+    assert(table.find(mut t, "x".bytes()) == -1 && keys(t) == "" && t.live == 0)
+    // Made once, then found.
+    let e = table.make(mut t, "x".bytes())
+    assert(t.kinds[e] == record.UNSET && table.make(mut t, "x".bytes()) == e)
+    assert(table.find(mut t, "x".bytes()) == e && table.find(mut t, "".bytes()) == -1)
+    table.put(mut t, e, record.TEXT, 0.0, "12 text".bytes())
+    assert(text_of(mut t, "x") == "12 text")
+    table.put(mut t, e, record.NUMBER, 2.5, List[byte]())
+    assert(text_of(mut t, "x") == "" && t.numbers[e] == 2.5)
+    table.put(mut t, e, record.INPUT, 0.0, "7".bytes())
+    assert(text_of(mut t, "x") == "7" && t.texts.len == 1)
+
+    // Words as they were made, then whole numbers from the least; what is not
+    // written as awk writes a whole number is a word.
+    for key in ["10", "b", "9", "01", "a", "0", "-1", "", "1.0", "999999999999999999"] {
+        let _made = table.make(mut t, key.bytes())
+    }
+    assert(keys(t) == "x,b,01,a,-1,,1.0,0,9,10,999999999999999999,", keys(t))
+    assert(t.live == 11)
+
+    // Deleted ones are not found, and come back unset and last.
+    table.drop(mut t, "x".bytes())
+    table.drop(mut t, "x".bytes())
+    table.drop(mut t, "9".bytes())
+    assert(t.live == 9 && text_of(mut t, "x") == "none")
+    let again = table.make(mut t, "x".bytes())
+    assert(t.kinds[again] == record.UNSET && text_of(mut t, "x") == "")
+    assert(keys(t) == "b,01,a,-1,,1.0,x,0,10,999999999999999999,", keys(t))
+    table.put(mut t, again, record.TEXT, 0.0, "new".bytes())
+    // The text of the old one was used again.
+    assert(text_of(mut t, "x") == "new" && t.texts.len == 1)
+    table.clear(mut t)
+    assert(t.live == 0 && keys(t) == "" && text_of(mut t, "x") == "none")
+
+    // A window that moves: the table stays small, and every value stays its own.
+    for n in 0..3000 {
+        let at = table.make(mut t, key_of(n))
+        table.put(mut t, at, record.TEXT, 0.0, key_of(n * 7))
+        if n >= 20 { table.drop(mut t, key_of(n - 20)) }
+    }
+    assert(t.live == 20 && t.buckets.len <= 64 && t.texts.len <= 21)
+    for n in 2980..3000 {
+        let at = table.find(mut t, key_of(n))
+        assert(at >= 0 && same(t.texts[t.places[at]], key_of(n * 7)))
+    }
+    assert(table.find(mut t, key_of(2979)) == -1)
+
+    // Out of order, with holes.
+    var u = table.new()
+    for n in 0..500 {
+        let at = table.make(mut u, key_of(n * 77 % 500))
+        table.put(mut u, at, record.NUMBER, n as f64, List[byte]())
+    }
+    for n in 0..500 { if n % 3 != 0 { table.drop(mut u, key_of(n)) } }
+    var all = List[byte]()
+    var ends = List[int]()
+    table.list(u.hashes, u.starts, u.keys, mut all, mut ends)
+    assert(ends.len == 167 && u.live == 167)
+    var from = 0
+    for i in 0..167 {
+        assert(num.parse(all, from, ends[i]) == (i * 3) as f64)
+        from = ends[i]
+    }
+    // The last one out empties it.
+    for n in 0..500 { table.drop(mut u, key_of(n)) }
+    assert(u.live == 0 && u.hashes.len == 0 && u.keys.len == 0)
+    print("table: ok")
+}

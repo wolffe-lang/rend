@@ -1,0 +1,315 @@
+//! An awk array: values found by the bytes of their keys.
+//!
+//! Entries lie in flat lists in the order they were made, so a turn's region never
+//! holds a part of one, and a text is a list of its own only when there is one. A
+//! deleted entry stays where it is, marked, until the table is next made larger;
+//! then the marked ones go. So an entry's place holds from when it is found until
+//! another is made.
+
+use num
+use record
+
+/// The entries and where to look for them.
+pub struct Table {
+    /// Where an entry is, plus 1, or 0: a power of two of them, or none.
+    buckets: List[int],
+    /// Each entry's hash, or -1 when it is deleted; where its key starts in `keys`,
+    /// ending where the next one's starts.
+    hashes: List[int],
+    starts: List[int],
+    keys: List[byte],
+    /// Its value: one of record's kinds, its number, and which of `texts` is its
+    /// text, or -1.
+    kinds: List[int],
+    numbers: List[f64],
+    places: List[int],
+    texts: List[List[byte]],
+    /// The texts no entry has.
+    free: List[int],
+    /// How many entries are not deleted.
+    live: int,
+    /// The entry last found, or -1: a program often asks for one twice.
+    last: int,
+}
+
+/// An empty table.
+pub fn new() -> Table {
+    Table {
+        buckets: List[int](),
+        hashes: List[int](),
+        starts: List[int](),
+        keys: List[byte](),
+        kinds: List[int](),
+        numbers: List[f64](),
+        places: List[int](),
+        texts: List[List[byte]](),
+        free: List[int](),
+        live: 0,
+        last: -1,
+    }
+}
+
+fn hash(key: List[byte]) -> int {
+    var h: int = 2166136261
+    for b in key { h = (h ^ b as int) * 16777619 & 4294967295 }
+    h ^ h >> 15
+}
+
+// Whether the key that starts at `start` and ends at `end` is this one.
+fn same(keys: List[byte], start: int, end: int, key: List[byte]) -> bool {
+    if end - start != key.len { return false }
+    for i in 0..key.len {
+        if keys[start + i] != key[i] { return false }
+    }
+    true
+}
+
+fn end_of(starts: List[int], keys: List[byte], e: int) -> int {
+    if e + 1 < starts.len then starts[e + 1] else keys.len
+}
+
+fn search(mut t: Table, key: List[byte], h: int) -> int {
+    let mask = t.buckets.len - 1
+    var b = h & mask
+    while t.buckets[b] != 0 {
+        let e = t.buckets[b] - 1
+        if t.hashes[e] == h && same(t.keys, t.starts[e], end_of(t.starts, t.keys, e), key) {
+            t.last = e
+            return e
+        }
+        b = b + 1 & mask
+    }
+    -1
+}
+
+fn is_last(t: List[int], keys: List[byte], e: int, key: List[byte]) -> bool {
+    e >= 0 && same(keys, t[e], end_of(t, keys, e), key)
+}
+
+/// The entry with that key, or -1.
+pub fn find(mut t: Table, key: List[byte]) -> int {
+    if t.live == 0 { return -1 }
+    if is_last(t.starts, t.keys, t.last, key) { return t.last }
+    let h = hash(key)
+    search(mut t, key, h)
+}
+
+/// The entry with that key, made and unset when there was none.
+pub fn make(mut t: Table, key: List[byte]) -> int {
+    if is_last(t.starts, t.keys, t.last, key) { return t.last }
+    let h = hash(key)
+    if t.live > 0 {
+        let found = search(mut t, key, h)
+        if found >= 0 { return found }
+    }
+    // At most three entries to four buckets, the deleted ones counted.
+    if (t.hashes.len + 1) * 4 > t.buckets.len * 3 { enlarge(mut t) }
+    let e = t.hashes.len
+    (mut t.hashes).push(h)
+    (mut t.starts).push(t.keys.len)
+    for b in key { (mut t.keys).push(b) }
+    (mut t.kinds).push(record.UNSET)
+    (mut t.numbers).push(0.0)
+    (mut t.places).push(-1)
+    t.live += 1
+    link(mut t, e)
+    t.last = e
+    e
+}
+
+// Put an entry in the first empty bucket from its own.
+fn link(mut t: Table, e: int) {
+    let mask = t.buckets.len - 1
+    var b = t.hashes[e] & mask
+    while t.buckets[b] != 0 { b = b + 1 & mask }
+    t.buckets[b] = e + 1
+}
+
+// Drop the deleted entries, and double the buckets unless that made room enough.
+fn enlarge(mut t: Table) {
+    if t.live < t.hashes.len { compact(mut t) }
+    var size = if t.buckets.len == 0 then 8 else t.buckets.len
+    if t.live * 2 >= size { size = size * 2 }
+    if size == t.buckets.len {
+        for b in 0..size { t.buckets[b] = 0 }
+    } else {
+        (mut t.buckets).reset()
+        for _ in 0..size { (mut t.buckets).push(0) }
+    }
+    for e in 0..t.hashes.len { link(mut t, e) }
+}
+
+// Move every entry down over the deleted ones, in place.
+fn compact(mut t: Table) {
+    t.last = -1
+    let all = t.hashes.len
+    var kept: int = 0
+    var end: int = 0
+    for e in 0..all {
+        let from = t.starts[e]
+        let to = if e + 1 < all then t.starts[e + 1] else t.keys.len
+        if t.hashes[e] < 0 { continue }
+        t.hashes[kept] = t.hashes[e]
+        t.starts[kept] = end
+        t.kinds[kept] = t.kinds[e]
+        t.numbers[kept] = t.numbers[e]
+        t.places[kept] = t.places[e]
+        for i in from..to {
+            t.keys[end] = t.keys[i]
+            end += 1
+        }
+        kept += 1
+    }
+    while t.hashes.len > kept {
+        drop_last(mut t.hashes)
+        drop_last(mut t.starts)
+        drop_last(mut t.kinds)
+        drop_last(mut t.places)
+        let _gone = (mut t.numbers).pop() else 0.0
+    }
+    while t.keys.len > end { let _gone = (mut t.keys).pop() else 0 as byte }
+}
+
+fn drop_last(mut list: List[int]) {
+    let _gone = (mut list).pop() else 0
+}
+
+/// Give entry `e` a value. A number's text is not wanted.
+pub fn put(mut t: Table, e: int, kind: int, number: f64, text: List[byte]) {
+    t.kinds[e] = kind
+    t.numbers[e] = number
+    if kind != record.TEXT && kind != record.INPUT { return }
+    if t.places[e] < 0 {
+        if t.free.len > 0 {
+            t.places[e] = (mut t.free).pop() else -1
+        } else {
+            t.places[e] = t.texts.len
+            (mut t.texts).push(List[byte]())
+        }
+    }
+    keep(mut t.texts[t.places[e]], text)
+}
+
+/// Make `place` hold `bytes`, in the space it has. Stores by index over what is
+/// there become one block copy; only the difference in length costs a step a byte.
+pub fn keep(mut place: List[byte], bytes: List[byte]) {
+    if bytes.len == 0 {
+        (mut place).reset()
+        return
+    }
+    while place.len > bytes.len { let _gone = (mut place).pop() else 0 as byte }
+    let same = place.len
+    for i in 0..same { place[i] = bytes[i] }
+    for i in same..bytes.len { (mut place).push(bytes[i]) }
+}
+
+/// Delete the entry with that key, when there is one.
+pub fn drop(mut t: Table, key: List[byte]) {
+    let e = find(mut t, key)
+    if e < 0 { return }
+    t.hashes[e] = -1
+    t.last = -1
+    t.live -= 1
+    if t.places[e] >= 0 {
+        (mut t.texts[t.places[e]]).reset()
+        (mut t.free).push(t.places[e])
+    }
+    // The last one out leaves nothing behind.
+    if t.live == 0 { clear(mut t) }
+}
+
+/// Delete every entry.
+pub fn clear(mut t: Table) {
+    if t.hashes.len == 0 { return }
+    (mut t.free).reset()
+    for k in 0..t.texts.len {
+        (mut t.texts[k]).reset()
+        (mut t.free).push(k)
+    }
+    (mut t.hashes).reset()
+    (mut t.starts).reset()
+    (mut t.keys).reset()
+    (mut t.kinds).reset()
+    (mut t.numbers).reset()
+    (mut t.places).reset()
+    for b in 0..t.buckets.len { t.buckets[b] = 0 }
+    t.live = 0
+    t.last = -1
+}
+
+// The whole number a key spells as awk writes one, 0 or more, or -1.
+fn whole(keys: List[byte], from: int, to: int) -> int {
+    if to - from < 1 || to - from > 18 { return -1 }
+    if keys[from] as int == 48 && to - from > 1 { return -1 }
+    var n: int = 0
+    for i in from..to {
+        let c = keys[i] as int
+        if c < 48 || c > 57 { return -1 }
+        n = n * 10 + c - 48
+    }
+    n
+}
+
+/// Every key of a table's `hashes`, `starts` and `old` keys, one after another in
+/// `keys` with its end in `ends`: first those that are no whole number, as they were
+/// made, then the whole numbers from the least.
+pub fn list(
+    hashes: List[int],
+    starts: List[int],
+    old: List[byte],
+    mut keys: List[byte],
+    mut ends: List[int],
+) {
+    var numbers = List[int]()
+    var sorted = true
+    for e in 0..hashes.len {
+        if hashes[e] < 0 { continue }
+        let from = starts[e]
+        let to = end_of(starts, old, e)
+        let n = whole(old, from, to)
+        if n >= 0 {
+            if numbers.len > 0 && numbers[numbers.len - 1] > n { sorted = false }
+            (mut numbers).push(n)
+            continue
+        }
+        for i in from..to { (mut keys).push(old[i]) }
+        (mut ends).push(keys.len)
+    }
+    if !sorted { numbers = ordered(numbers) }
+    for n in numbers {
+        num.put_int(mut keys, n)
+        (mut ends).push(keys.len)
+    }
+}
+
+// The numbers from the least, merged from runs of twice the length each time.
+fn ordered(numbers: List[int]) -> List[int] {
+    var from = copy numbers
+    var to = copy numbers
+    let all = numbers.len
+    var run = 1
+    while run < all {
+        var lo = 0
+        while lo < all {
+            let middle = if lo + run < all then lo + run else all
+            let hi = if lo + 2 * run < all then lo + 2 * run else all
+            var a = lo
+            var b = middle
+            for k in lo..hi {
+                if a < middle && (b >= hi || from[a] <= from[b]) {
+                    to[k] = from[a]
+                    a += 1
+                } else {
+                    to[k] = from[b]
+                    b += 1
+                }
+            }
+            lo = hi
+        }
+        let done = to
+        to = from
+        from = done
+        run = run * 2
+    }
+    from
+}
