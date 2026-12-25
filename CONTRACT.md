@@ -53,9 +53,9 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `lost-field` | a field changed after `$0` is assigned a number | gawk loses the change; POSIX keeps it |
 | `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read yet |
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
-| `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end |
+| `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
-| `lazy-repeat` | `+?`, `*?` and `??` after an atom | new in gawk 5.4; POSIX leaves it undefined |
+| `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
 
 ## The compatibility target
@@ -67,10 +67,12 @@ refused by name, never ignored.
   `FS` as a null string, `RS` as a regular expression, `/dev/stdin`,
   `/dev/stdout`, `/dev/stderr` and `systime()`, `strftime()`, `mktime()`. gawk's
   manual lists each as shared with at least one of the other two common awks.
-- **After M9, as M10**, gawk's own: `gensub()`, `match()` with an array,
-  `asort()`, `asorti()`, `PROCINFO["sorted_in"]`, `IGNORECASE`, `RT`, the
-  operators `\y \< \> \w \s`, `BEGINFILE`, `ENDFILE`, `switch`, the bit
-  functions, `strtonum()`, and `--posix` as an option.
+- **After M9, as M10**, the shortest-match operators of POSIX.1-2024 (`a*?` and the
+  like), refused with a message until then; and gawk's own: `gensub()`, `match()`
+  with an array, `asort()`, `asorti()`, `PROCINFO["sorted_in"]`, `IGNORECASE`,
+  `RT`, `BEGINFILE`, `ENDFILE`, `switch`, the bit functions, `strtonum()`, and
+  `--posix` as an option. Its operators `\y \B \< \> \w \W \s \S` came with M4,
+  since the engine has them.
 - **Not planned**: loadable extensions, namespaces, arbitrary precision, the
   debugger and profiler, coprocesses and network files, arrays of arrays.
 
@@ -153,8 +155,8 @@ match; 700 seeded range and pattern programs).
 gawk 5.4.2 also takes the shortest-match operators of the 2024 standard, `a*?` and
 the like. How they combine with the longest match round them is not to be learnt
 from its manual, and black-box runs give answers no simple rule explains
-(`(a+?|b)*` takes one `a` of `aaa`). Until that is settled they are refused with a
-message.
+(`(a+?|b)*` takes one `a` of `aaa`). It is decided that they stay refused with a
+message until M10, as the named difference `lazy-repeat`.
 Controls: a range that starts again on the record that closed it; the shortest
 match instead of the longest; a `.` that refuses a newline.
 
