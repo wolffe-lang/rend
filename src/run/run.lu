@@ -88,6 +88,8 @@ pub struct Machine {
     nf_count: int,
     /// Awk's name, for messages.
     name: str,
+    /// The status `exit` asked for.
+    status: int,
     /// Why the run stopped, or nothing.
     problem: List[byte],
 }
@@ -170,11 +172,20 @@ fn beyond_statement(program: parse.Program, at: int) -> int {
     let runs = kind == parse.EMPTY ||
         kind == parse.BLOCK ||
         kind == parse.EXPRESSION ||
+        kind == parse.IF ||
+        kind == parse.WHILE ||
+        kind == parse.DO ||
+        kind == parse.FOR ||
+        kind == parse.BREAK ||
+        kind == parse.CONTINUE ||
+        kind == parse.NEXT ||
+        kind == parse.NEXTFILE ||
+        kind == parse.EXIT ||
         kind == parse.PRINT && program.nodes[at].value == 0
     if !runs { return program.nodes[at].line }
     for i in 0..program.nodes[at].count {
         let part = child(program, at, i)
-        let inner = if kind == parse.BLOCK {
+        let inner = if program.nodes[part].kind >= parse.BLOCK {
             beyond_statement(program, part)
         } else {
             beyond_expression(program, part)
@@ -196,7 +207,7 @@ pub fn unfinished(program: parse.Program) -> int {
 
 /// The line of the first thing in the program this build cannot run, or 0. It
 /// runs BEGIN, END and rules with their patterns, whose statements are `print`
-/// without a redirection and expressions over fields, variables, constants and
+/// without a redirection, tests, loops, `next`, `exit` and expressions over fields, variables, constants and
 /// `match`, with every operator but `in`.
 pub fn beyond(program: parse.Program) -> int {
     for item in program.items {
@@ -295,6 +306,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         nf_turn: -1,
         nf_count: 0,
         name: name,
+        status: 0,
         problem: List[byte](),
     }
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
@@ -1144,25 +1156,149 @@ fn join_added(
     append(program, mut m, mut s, child(program, at, 1), mut out, false)?
 }
 
+// What a statement leaves to do. Everything but GO is on its way out: BREAK and
+// CONTINUE to the loop round it, the rest to the reader of records.
+const GO: int = 0
+
+const BREAK: int = 1
+
+const CONTINUE: int = 2
+
+const NEXT: int = 3
+
+const NEXTFILE: int = 4
+
+const EXIT: int = 5
+
 fn statement(
     program: parse.Program,
     mut m: Machine,
     mut s: pattern.Spaces,
     at: int,
     mut out: List[byte],
-) -> () ! {halt} {
+) -> int ! {halt} {
     let kind = program.nodes[at].kind
+    if kind == parse.EXPRESSION {
+        let expression = child(program, at, 0)
+        if m.grows[expression] && grow(program, mut m, mut s, expression)? { return GO }
+        let _dropped = value(program, mut m, mut s, expression)?
+        return GO
+    }
     if kind == parse.PRINT {
         print_statement(program, mut m, mut s, at, mut out)?
-    } else if kind == parse.BLOCK {
-        for i in 0..program.nodes[at].count {
-            statement(program, mut m, mut s, child(program, at, i), mut out)?
-        }
-    } else if kind == parse.EXPRESSION {
-        let expression = child(program, at, 0)
-        if m.grows[expression] && grow(program, mut m, mut s, expression)? { return }
-        let _dropped = value(program, mut m, mut s, expression)?
+        return GO
     }
+    if kind == parse.BLOCK {
+        for i in 0..program.nodes[at].count {
+            let code = statement(program, mut m, mut s, child(program, at, i), mut out)?
+            if code != GO { return code }
+        }
+        return GO
+    }
+    if kind == parse.IF {
+        if truth(program, mut m, mut s, child(program, at, 0))? {
+            return statement(program, mut m, mut s, child(program, at, 1), mut out)?
+        }
+        if program.nodes[at].count < 3 { return GO }
+        return statement(program, mut m, mut s, child(program, at, 2), mut out)?
+    }
+    if kind == parse.WHILE || kind == parse.DO || kind == parse.FOR {
+        return repeat(program, mut m, mut s, at, mut out)?
+    }
+    if kind == parse.BREAK { return BREAK }
+    if kind == parse.CONTINUE { return CONTINUE }
+    if kind == parse.NEXT { return NEXT }
+    if kind == parse.NEXTFILE { return NEXTFILE }
+    if kind == parse.EXIT {
+        if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
+            m.status = exit_status(number(program, mut m, mut s, child(program, at, 0))?)
+        }
+        return EXIT
+    }
+    GO
+}
+
+// The low eight bits of a number as C's int holds it.
+fn exit_status(x: f64) -> int {
+    if x != x { return 0 }
+    let n = if x >= 2147483647.0 {
+        2147483647
+    } else if x <= -2147483648.0 {
+        -2147483648
+    } else {
+        x as int
+    }
+    n & 255
+}
+
+// How many times a loop goes round in the turn it was started in. A short loop
+// costs no region of its own.
+const SHORT_LOOP: int = 16
+
+// What one time round a loop is counted as having made, whatever it did.
+const ROUND_BYTES: int = 64
+
+// Run a loop. After the first few times round, what it makes is held in turns of
+// its own (CONTRACT.md, "Memory while a program runs"): nothing outside a turn
+// needs what is made inside one.
+fn repeat(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    mut out: List[byte],
+) -> int ! {halt} {
+    if program.nodes[at].kind == parse.FOR {
+        let start = child(program, at, 0)
+        if program.nodes[start].kind != parse.EMPTY {
+            let _code = statement(program, mut m, mut s, start, mut out)?
+        }
+    }
+    // The body of `do` comes before its test the first time.
+    var tested = program.nodes[at].kind != parse.DO
+    var rounds = 0
+    while rounds < SHORT_LOOP {
+        rounds += 1
+        let code = round(program, mut m, mut s, at, tested, mut out)?
+        if code != GO { return if code == BREAK then GO else code }
+        tested = true
+    }
+    var code = GO
+    while code == GO {
+        region turn {
+            var inner = pattern.spaces()
+            while code == GO && inner.bytes < TURN_BYTES {
+                code = round(program, mut m, mut inner, at, true, mut out)?
+            }
+            sound(mut m, inner.others.stuck)?
+        }
+    }
+    if code == BREAK then GO else code
+}
+
+// Go round a loop once: GO to go on, BREAK when it is over, or what is on its way
+// out through it.
+fn round(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    tested: bool,
+    mut out: List[byte],
+) -> int ! {halt} {
+    let kind = program.nodes[at].kind
+    s.bytes += ROUND_BYTES
+    let test = if kind == parse.WHILE then 0 else 1
+    let body = if kind == parse.WHILE then 1 else if kind == parse.DO then 0 else 3
+    if tested && program.nodes[child(program, at, test)].kind != parse.EMPTY {
+        if !truth(program, mut m, mut s, child(program, at, test))? { return BREAK }
+    }
+    let code = statement(program, mut m, mut s, child(program, at, body), mut out)?
+    if code != GO && code != CONTINUE { return code }
+    if kind == parse.FOR && program.nodes[child(program, at, 2)].kind != parse.EMPTY {
+        let _code = statement(program, mut m, mut s, child(program, at, 2), mut out)?
+    }
+    GO
 }
 
 // Whether a rule's patterns choose this record. A range opens at a record its
@@ -1187,14 +1323,15 @@ fn items(
     mut s: pattern.Spaces,
     kind: int,
     mut out: List[byte],
-) -> () ! {halt} {
+) -> int ! {halt} {
     for k in 0..program.items.len {
         let item = program.items[k]
         if program.nodes[item].kind != kind { continue }
         if kind == parse.RULE && !chosen(program, mut m, mut s, k)? { continue }
         let action = child(program, item, program.nodes[item].count - 1)
         if program.nodes[action].kind != parse.EMPTY {
-            statement(program, mut m, mut s, action, mut out)?
+            let code = statement(program, mut m, mut s, action, mut out)?
+            if code != GO { return code }
             continue
         }
         // A pattern alone prints the record.
@@ -1202,6 +1339,7 @@ fn items(
         append_bytes(mut out, m.ors)
         if out.len >= FULL { flush(mut m, mut out)? }
     }
+    GO
 }
 
 // A search that could not be made has answered no, and what followed from it may be
@@ -1229,8 +1367,9 @@ const TURN_BYTES: int = 4194304
 // make and need no longer, and frees it at the turn's end; what lasts, the
 // record, the variables and the output, is kept in buffers of the machine's own
 // that are emptied and filled again.
-fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {halt} {
     var more = true
+    var code = GO
     while more {
         region turn {
             var s = pattern.spaces()
@@ -1238,16 +1377,20 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
             while more && left > 0 && s.bytes < TURN_BYTES {
                 left -= 1
                 more = record.next(mut m.record, mut s) else |_| {
-                    return stop(mut m, "standard input cannot be read")?
+                    stop(mut m, "standard input cannot be read")?
+                    return halt
                 }
                 if more {
                     count_record(mut m)
-                    items(program, mut m, mut s, parse.RULE, mut out)?
+                    code = items(program, mut m, mut s, parse.RULE, mut out)?
+                    // Standard input is the only file there is.
+                    if code == EXIT || code == NEXTFILE { more = false }
                 }
                 sound(mut m, s.others.stuck)?
             }
         }
     }
+    code
 }
 
 fn count_record(mut m: Machine) {
@@ -1277,10 +1420,13 @@ pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () 
 /// it halts, `problem` says why; what was printed is still to be flushed.
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
-    items(program, mut m, mut s, parse.BEGIN, mut out)?
+    let code = items(program, mut m, mut s, parse.BEGIN, mut out)?
     sound(mut m, s.others.stuck)?
     if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
-    records(program, mut m, mut out)?
-    items(program, mut m, mut s, parse.END, mut out)?
+    // `exit` in BEGIN leaves the input unread; END still runs.
+    if code != EXIT {
+        let _code = records(program, mut m, mut out)?
+    }
+    let _last = items(program, mut m, mut s, parse.END, mut out)?
     sound(mut m, s.others.stuck)?
 }
