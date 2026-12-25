@@ -263,28 +263,29 @@ turns it on in the same change, with gawk's numbers beside rend's.
 - **The target** is gawk's own time. A row more than twice gawk's when its
   milestone closes is a named open item in the README.
 
-gawk 5.4.2's numbers from a macOS arm64 build, for scale only: the median CPU
-time and highest peak memory of three runs. The numbers that gate come from the
-pinned Linux build.
+gawk 5.4.2's numbers, from the pinned build in the pinned image on one Linux
+x86-64 machine (2026-12-25): the median CPU time and highest peak memory of five
+runs. They are for scale. A gate compares programs run side by side in the same
+run, never against this table.
 
 | Workload | First run | gawk CPU | gawk peak |
 | --- | --- | --- | --- |
-| `hello` | M0 | not timed | 2.4 MiB |
-| `count-lines` | M2 | not timed | 2.5 MiB |
-| `print-fields` | M2 | 0.61 s | 2.5 MiB |
-| `colon-fields` | M2 | 0.61 s | 2.5 MiB |
-| `rebuild` | M2 | 0.61 s | 2.5 MiB |
-| `long-line` | M2 | not timed | 183.0 MiB |
-| `field-sum` | M3 | 0.25 s | 2.5 MiB |
-| `regex-filter` | M4 | 0.34 s | 2.5 MiB |
-| `regex-fields` | M4 | 0.95 s | 2.6 MiB |
-| `integer-loop` | M5 | 1.02 s | 2.5 MiB |
-| `substitute` | M5 | 1.00 s | 2.6 MiB |
-| `string-build` | M5 | 0.28 s | 7.2 MiB |
-| `word-count` | M6 | 1.94 s | 15.4 MiB |
-| `distinct-keys` | M6 | not timed | 74.7 MiB |
-| `printf` | M7 | 1.28 s | 2.6 MiB |
-| `recursion` | M8 | 0.55 s | 2.5 MiB |
+| `hello` | M0 | not timed | 2.6 MiB |
+| `count-lines` | M2 | not timed | 2.7 MiB |
+| `print-fields` | M2 | 0.46 s | 2.7 MiB |
+| `colon-fields` | M2 | 0.47 s | 2.8 MiB |
+| `rebuild` | M2 | 0.55 s | 2.7 MiB |
+| `long-line` | M2 | not timed | 163.1 MiB |
+| `field-sum` | M3 | 0.38 s | 2.7 MiB |
+| `regex-filter` | M4 | 0.37 s | 2.8 MiB |
+| `regex-fields` | M4 | 0.39 s | 2.7 MiB |
+| `integer-loop` | M5 | 0.92 s | 2.8 MiB |
+| `substitute` | M5 | 0.44 s | 2.6 MiB |
+| `string-build` | M5 | 0.29 s | 5.3 MiB |
+| `word-count` | M6 | 2.26 s | 14.2 MiB |
+| `distinct-keys` | M6 | not timed | 67.2 MiB |
+| `printf` | M7 | 1.79 s | 2.8 MiB |
+| `recursion` | M8 | 0.80 s | 2.8 MiB |
 
 Design rules that follow. The first two come from open compiler issues.
 
