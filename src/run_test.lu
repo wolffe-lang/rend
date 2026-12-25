@@ -59,7 +59,7 @@ fn main() {
             ) ==
                 0 &&
             beyond("{{ x = sprintf(\"a\") system(\"b\") close(\"c\"); fflush() }}") == 0 &&
-            beyond("function f(a) {{ }}\n{{ x }}") == 1,
+            beyond("function f(a) {{ return a[1] }}\n{{ x = f(y) }}") == 0,
     )
     assert(beyond("{{ print \"\\u00e9\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
     assert(beyond("{{ print 0x10 % 010 ^ 2 / 3, !a && b || c ? d : e < f }}") == 0)
