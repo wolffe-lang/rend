@@ -46,7 +46,8 @@ fn main() {
     assert(
         beyond("BEGIN {{ }}\nBEGIN {{ x = y in SYMTAB }}") == 2 &&
             beyond("{{ x = SYMTAB[1] }}") == 1 &&
-            beyond("{{ delete PROCINFO }}") == 1 &&
+            beyond("{{ x = PROCINFO[\"pid\"] }}") == 1 &&
+            beyond("{{ delete PROCINFO[\"sorted_in\"] }}") == 0 &&
             beyond("{{ (1, 2) in SYMTAB }}") == 1 &&
             beyond("{{ for (k in SYMTAB) x }}") == 1,
     )

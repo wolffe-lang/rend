@@ -626,7 +626,7 @@
 {"name":"t-builtin-078","program":"{strftime(1,2,3,4)}"}
 {"name":"t-builtin-079","program":"{mktime()}"}
 {"name":"t-builtin-080","program":"{systime(1)}"}
-{"name":"t-builtin-081","program":"{gensub(/a/,b,c);asort(a);and(1,2)}","later":"gawk functions"}
+{"name":"t-builtin-081","program":"{gensub(/a/,b,c);asort(a);and(1,2)}"}
 {"name":"t-exit-012","program":"{nextfile;}"}
 {"name":"t-exit-013","program":"{nextfile x}"}
 {"name":"t-delete-007","program":"{delete a;b}"}

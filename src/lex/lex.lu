@@ -302,8 +302,12 @@ fn words() -> List[str] {
 /// The built-in functions; a BUILTIN token's `value` is a place in this list.
 pub fn builtins() -> List[str] {
     [
+        "and",
+        "asort",
+        "asorti",
         "atan2",
         "close",
+        "compl",
         "cos",
         "exp",
         "fflush",
@@ -313,21 +317,26 @@ pub fn builtins() -> List[str] {
         "int",
         "length",
         "log",
+        "lshift",
         "match",
         "mktime",
+        "or",
         "rand",
+        "rshift",
         "sin",
         "split",
         "sprintf",
         "sqrt",
         "srand",
         "strftime",
+        "strtonum",
         "sub",
         "substr",
         "system",
         "systime",
         "tolower",
         "toupper",
+        "xor",
     ]
 }
 
@@ -336,25 +345,16 @@ fn later() -> List[str] {
     [
         "BEGINFILE",
         "ENDFILE",
-        "and",
-        "asort",
-        "asorti",
         "bindtextdomain",
         "case",
-        "compl",
         "dcgettext",
         "dcngettext",
         "default",
         "isarray",
-        "lshift",
         "mkbool",
-        "or",
         "patsplit",
-        "rshift",
-        "strtonum",
         "switch",
         "typeof",
-        "xor",
     ]
 }
 

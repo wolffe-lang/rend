@@ -57,3 +57,30 @@
 {"name":"b-057","argv":["function xor(a) { }"],"section":"bits"}
 {"name":"b-058","argv":["BEGIN { print and(1, 2, a) + 0; a[1]; print or(1, 2) or(3, 4) }"],"section":"bits"}
 {"name":"b-059","argv":["BEGIN { print lshift(1, 1e30), rshift(1, 1e30), lshift(0, 5), rshift(7, 0.9), and(0.5, 0.5) }"],"section":"bits"}
+{"name":"b-060","argv":["BEGIN { print \"a\"; exit; and(1) }"],"section":"bits"}
+{"name":"b-061","argv":["BEGIN { print \"a\"; exit } function f() { return xor() }"],"section":"bits"}
+{"name":"b-062","argv":["BEGIN { print and(-1.5, 2) }"],"section":"bits"}
+{"name":"b-063","argv":["BEGIN { print or(-1e20, 2) }"],"section":"bits"}
+{"name":"b-064","argv":["BEGIN { print and(1, -0.5), compl(-0.5), lshift(-0.5, 1) }"],"section":"bits"}
+{"name":"b-065","argv":["BEGIN { print and(-0.0, 1), or(\"-3x\", 1) }"],"section":"bits"}
+{"name":"b-066","argv":["BEGIN { x = log(-1); print and(x, 1) }"],"section":"bits"}
+{"name":"b-067","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"011abc\n"}}
+{"name":"b-068","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0778\n"}}
+{"name":"b-069","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"011e1\n"}}
+{"name":"b-070","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0x1p\n"}}
+{"name":"b-071","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0x1pz\n"}}
+{"name":"b-072","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0x.8p1\n"}}
+{"name":"b-073","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0x1.p1\n"}}
+{"name":"b-074","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"0x10p-1x\n"}}
+{"name":"b-075","argv":["{ print strtonum($0 \"\") }"],"section":"bits","stdin":{"text":"011 \n"}}
+{"name":"b-076","argv":["{ print strtonum($0 \"\") }"],"section":"bits","stdin":{"text":"\t 0x11 9\n"}}
+{"name":"b-077","argv":["{ print strtonum($0 \"\") }"],"section":"bits","stdin":{"text":"0 11\n"}}
+{"name":"b-078","argv":["{ print strtonum($0) }"],"section":"bits","stdin":{"text":"011 12\n"}}
+{"name":"b-079","argv":["{ print strtonum($0) }"],"section":"bits","stdin":{"text":"011 \n"}}
+{"name":"b-080","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x1.\n"}}
+{"name":"b-081","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x1.g\n"}}
+{"name":"b-082","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x1p+4\n"}}
+{"name":"b-083","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0\n"}}
+{"name":"b-084","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"00\n"}}
+{"name":"b-085","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x.1\n"}}
+{"name":"b-086","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x.\n"}}

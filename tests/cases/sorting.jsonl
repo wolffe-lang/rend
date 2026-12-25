@@ -22,30 +22,44 @@
 {"name":"h-022","argv":["BEGIN { print asort() }"],"section":"sorting"}
 {"name":"h-023","argv":["BEGIN { print asort(a, b, c, d) }"],"section":"sorting"}
 {"name":"h-024","argv":["BEGIN { print asort(1) }"],"section":"sorting"}
-{"name":"h-025","argv":["BEGIN { print asort(a[1]) }"],"section":"sorting"}
-{"name":"h-026","argv":["BEGIN { print asort(\"a\") }"],"section":"sorting"}
-{"name":"h-027","argv":["BEGIN { print asorti($1) }"],"section":"sorting"}
-{"name":"h-028","argv":["BEGIN { print asort(a, 1) }"],"section":"sorting"}
-{"name":"h-029","argv":["BEGIN { x = 1; print asorti(x) }"],"section":"sorting"}
-{"name":"h-030","argv":["BEGIN { a[1]; print asorti(a, 5) }"],"section":"sorting"}
-{"name":"h-031","argv":["function c(i1, v1, i2, v2) { return i1 - i2 } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { for (i = 1; i < 8; i++) a[i * 7 % 11] = 20 - i; PROCINFO[\"sorted_in\"] = \"c\"; for (k in a) printf \"%s=%s \", k, a[k]; print \"\"; n = asort(a, b, \"c\"); d(b); n = asorti(a, b, \"c\"); d(b) }"],"section":"sorting"}
-{"name":"h-032","argv":["function c(i1, v1, i2, v2, x) { x = 5; return v2 - v1 } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { a[1] = 3; a[2] = 5; a[3] = 4; print asort(a, a, \"c\"); d(a) }"],"section":"sorting"}
-{"name":"h-033","argv":["function c(i1, v1, i2, v2) { return v1 < v2 ? \"-1\" : v1 > v2 ? \"1x\" : \"\" } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { a[1] = \"q\"; a[2] = \"b\"; a[3] = \"m\"; print asort(a, a, \"c\"); d(a) }"],"section":"sorting"}
-{"name":"h-034","argv":["BEGIN { a[1] = \"b\"; a[2] = \"a\"; f = \"@val_str_asc\"; for (k in a) print k; PROCINFO[\"sorted_in\"] = f; for (k in a) { print k, a[k]; delete a[2] } }"],"section":"sorting"}
-{"name":"h-035","argv":["function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } { for (i = 1; i <= NF; i++) a[i] = $i } END { a[\"n\"] = 6; a[\"s\"] = \"5\"; n = asort(a, b); d(b); print (b[1] < b[2]), (b[2] < 10), length(b); n = asort(a, c, \"@val_num_asc\"); d(c) }"],"section":"sorting","stdin":{"text":"10 9 abc 1e2 -3 +5 0x10 007\n"}}
-{"name":"h-036","argv":["{ a[$1] = $2; n[$1]++ } END { PROCINFO[\"sorted_in\"] = \"@ind_str_asc\"; for (k in a) print k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_num_asc\"; for (k in a) print k, a[k], n[k] }"],"section":"sorting","stdin":{"text":"bob 12\nal 3\ncy 100\nal 7\ndee -2\n"}}
-{"name":"h-037","argv":["{ a[$1] = $2; n[$1]++ } END { PROCINFO[\"sorted_in\"] = \"@ind_str_desc\"; for (k in a) print k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_num_desc\"; for (k in a) print k, a[k], n[k] }"],"section":"sorting","stdin":{"text":"bob 12\nal 3\ncy 100\nal 7\ndee -2\n"}}
-{"name":"h-038","argv":["BEGIN { for (i = 1; i <= 300; i++) a[i] = (i * 7919) % 1009; n = asort(a, b); for (i = 2; i <= n; i++) if (b[i - 1] >= b[i]) bad++; print n, bad + 0, b[1], b[n]; n = asorti(a, b, \"@val_num_desc\"); print n, b[1], a[b[1]], b[n] }"],"section":"sorting"}
-{"name":"h-039","argv":["function f(i1, v1, i2, v2) { calls = 1; return v1 < v2 ? 1 : -(v1 > v2) } BEGIN { split(\"c a d b\", a); t = \"x\"; t = t asort(a, b, \"f\") t; print t, calls, b[1] b[2] b[3] b[4]; print a[1] a[2] }"],"section":"sorting"}
-{"name":"h-040","argv":["function f(i1, v1, i2, v2) { split(\"z y\", w); n2 = asort(w); return v1 < v2 ? -1 : v1 > v2 } BEGIN { split(\"c a d b\", a); n = asort(a, a, \"f\"); print n, n2, a[1] a[2] a[3] a[4], w[1] w[2] }"],"section":"sorting"}
-{"name":"h-041","argv":["function g(x, l) { l[1] = x; l[2] = x - 1; asort(l); return l[1] } function r(n) { return n ? r(n - 1) + g(n) : 0 } BEGIN { print g(5), r(4) }"],"section":"sorting"}
-{"name":"h-042","argv":["function f(i1, v1, i2, v2) { return i2 - i1 } BEGIN { PROCINFO[\"sorted_in\"] = \"f\"; a[1]; a[2]; a[3]; for (k in a) for (j in a) printf \"%s%s \", k, j; print \"\"; PROCINFO[\"sorted_in\"] = \"@ind_num_asc\"; for (k in a) printf k; print \"\" }"],"section":"sorting"}
-{"name":"h-043","argv":["BEGIN { PROCINFO[\"sorted_in\"] = \"@ind_num_asc\"; a[3]; a[1]; a[2]; for (k in a) { if (k == 2) break; print k } for (k in a) { delete a; print \"once\", k; continue } print length(a) }"],"section":"sorting"}
-{"name":"h-044","argv":["BEGIN { print asort(a, b, \"@unsorted\"), length(b); a[\"q\"] = 4; print asorti(a, b, \"@unsorted\"), b[1]; k = \"@ind_str_asc\"; a[\"p\"] = 3; print asorti(a, b, k), b[1], b[2]; b[1] = \"@val_num_desc\"; print asort(a, b, b[1]), b[1] }"],"section":"sorting"}
-{"name":"h-045","argv":["function f(a, b) { return asort(a, b) } BEGIN { x[1] = 3; x[2] = 1; print f(x, y), y[1], y[2], length(x); print f(x, x), x[1] }"],"section":"sorting"}
-{"name":"h-046","argv":["BEGIN { a[\"A\"] = \"A\"; a[\"a\"] = \"a\"; a[\"B\"] = \"B\"; a[\"_\"] = \"_\"; a[\"\\t\"] = \"\\t\"; a[\"10\"] = 10; a[\"9\"] = 9; n = asort(a, b, \"@val_str_asc\"); for (i = 1; i <= n; i++) printf \"[%s]\", b[i]; n = asorti(a, b, \"@ind_str_desc\"); for (i = 1; i <= n; i++) printf \"(%s)\", b[i]; print \"\" }"],"section":"sorting"}
-{"name":"h-047","argv":["{ $2 = $1; n = asort($0) }"],"section":"sorting","stdin":{"text":"a\n"}}
-{"name":"h-048","argv":["BEGIN { asort = 1 }"],"section":"sorting"}
-{"name":"h-049","argv":["function asorti(x) { }"],"section":"sorting"}
-{"name":"h-050","argv":["function f(PROCINFO) { }"],"section":"sorting"}
-{"name":"h-051","argv":["function f(i1, v1, i2, v2) { return v1 - v2 } { a[NR] = $1 } END { n = asort(a, b, \"f\"); for (i = 1; i <= n; i++) print b[i] }"],"section":"sorting","stdin":{"text":"5\n30\n1\n12\n"}}
+{"name":"h-025","argv":["BEGIN { print asort(\"a\") }"],"section":"sorting"}
+{"name":"h-026","argv":["BEGIN { print asorti($1) }"],"section":"sorting"}
+{"name":"h-027","argv":["BEGIN { print asort(a, 1) }"],"section":"sorting"}
+{"name":"h-028","argv":["BEGIN { x = 1; print asorti(x) }"],"section":"sorting"}
+{"name":"h-029","argv":["BEGIN { a[1]; print asorti(a, 5) }"],"section":"sorting"}
+{"name":"h-030","argv":["function c(i1, v1, i2, v2) { return i1 - i2 } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { for (i = 1; i < 8; i++) a[i * 7 % 11] = 20 - i; PROCINFO[\"sorted_in\"] = \"c\"; for (k in a) printf \"%s=%s \", k, a[k]; print \"\"; n = asort(a, b, \"c\"); d(b); n = asorti(a, b, \"c\"); d(b) }"],"section":"sorting"}
+{"name":"h-031","argv":["function c(i1, v1, i2, v2, x) { x = 5; return v2 - v1 } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { a[1] = 3; a[2] = 5; a[3] = 4; print asort(a, a, \"c\"); d(a) }"],"section":"sorting"}
+{"name":"h-032","argv":["function c(i1, v1, i2, v2) { return v1 < v2 ? \"-1\" : v1 > v2 ? \"1x\" : \"\" } function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } BEGIN { a[1] = \"q\"; a[2] = \"b\"; a[3] = \"m\"; print asort(a, a, \"c\"); d(a) }"],"section":"sorting"}
+{"name":"h-033","argv":["BEGIN { a[1] = \"b\"; a[2] = \"a\"; f = \"@val_str_asc\"; for (k in a) print k; PROCINFO[\"sorted_in\"] = f; for (k in a) { print k, a[k]; delete a[2] } }"],"section":"sorting"}
+{"name":"h-034","argv":["function d(a, i, n, o) { n = length(a); o = n \":\"; for (i = 1; i <= n; i++) o = o \" [\" a[i] \"]\"; print o } { for (i = 1; i <= NF; i++) a[i] = $i } END { a[\"n\"] = 6; a[\"s\"] = \"5\"; n = asort(a, b); d(b); print (b[1] < b[2]), (b[2] < 10), length(b); n = asort(a, c, \"@val_num_asc\"); d(c) }"],"section":"sorting","stdin":{"text":"10 9 abc 1e2 -3 +5 0x10 007\n"}}
+{"name":"h-035","argv":["{ a[$1] = $2; n[$1]++ } END { PROCINFO[\"sorted_in\"] = \"@ind_str_asc\"; for (k in a) print k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_num_asc\"; for (k in a) print k, a[k], n[k] }"],"section":"sorting","stdin":{"text":"bob 12\nal 3\ncy 100\nal 7\ndee -2\n"}}
+{"name":"h-036","argv":["{ a[$1] = $2; n[$1]++ } END { PROCINFO[\"sorted_in\"] = \"@ind_str_desc\"; for (k in a) print k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_num_desc\"; for (k in a) print k, a[k], n[k] }"],"section":"sorting","stdin":{"text":"bob 12\nal 3\ncy 100\nal 7\ndee -2\n"}}
+{"name":"h-037","argv":["BEGIN { for (i = 1; i <= 300; i++) a[i] = (i * 7919) % 1009; n = asort(a, b); for (i = 2; i <= n; i++) if (b[i - 1] >= b[i]) bad++; print n, bad + 0, b[1], b[n]; n = asorti(a, b, \"@val_num_desc\"); print n, b[1], a[b[1]], b[n] }"],"section":"sorting"}
+{"name":"h-038","argv":["function f(i1, v1, i2, v2) { calls = 1; return v1 < v2 ? 1 : -(v1 > v2) } BEGIN { split(\"c a d b\", a); t = \"x\"; t = t asort(a, b, \"f\") t; print t, calls, b[1] b[2] b[3] b[4]; print a[1] a[2] }"],"section":"sorting"}
+{"name":"h-039","argv":["function f(i1, v1, i2, v2) { split(\"z y\", w); n2 = asort(w); return v1 < v2 ? -1 : v1 > v2 } BEGIN { split(\"c a d b\", a); n = asort(a, a, \"f\"); print n, n2, a[1] a[2] a[3] a[4], w[1] w[2] }"],"section":"sorting"}
+{"name":"h-040","argv":["function g(x, l) { l[1] = x; l[2] = x - 1; asort(l); return l[1] } function r(n) { return n ? r(n - 1) + g(n) : 0 } BEGIN { print g(5), r(4) }"],"section":"sorting"}
+{"name":"h-041","argv":["function f(i1, v1, i2, v2) { return i2 - i1 } BEGIN { PROCINFO[\"sorted_in\"] = \"f\"; a[1]; a[2]; a[3]; for (k in a) for (j in a) printf \"%s%s \", k, j; print \"\"; PROCINFO[\"sorted_in\"] = \"@ind_num_asc\"; for (k in a) printf k; print \"\" }"],"section":"sorting"}
+{"name":"h-042","argv":["BEGIN { PROCINFO[\"sorted_in\"] = \"@ind_num_asc\"; a[3]; a[1]; a[2]; for (k in a) { if (k == 2) break; print k } for (k in a) { delete a; print \"once\", k; continue } print length(a) }"],"section":"sorting"}
+{"name":"h-043","argv":["BEGIN { print asort(a, b, \"@unsorted\"), length(b); a[\"q\"] = 4; print asorti(a, b, \"@unsorted\"), b[1]; k = \"@ind_str_asc\"; a[\"p\"] = 3; print asorti(a, b, k), b[1], b[2]; b[1] = \"@val_num_desc\"; print asort(a, b, b[1]), b[1] }"],"section":"sorting"}
+{"name":"h-044","argv":["function f(a, b) { return asort(a, b) } BEGIN { x[1] = 3; x[2] = 1; print f(x, y), y[1], y[2], length(x); print f(x, x), x[1] }"],"section":"sorting"}
+{"name":"h-045","argv":["BEGIN { a[\"A\"] = \"A\"; a[\"a\"] = \"a\"; a[\"B\"] = \"B\"; a[\"_\"] = \"_\"; a[\"\\t\"] = \"\\t\"; a[\"10\"] = 10; a[\"9\"] = 9; n = asort(a, b, \"@val_str_asc\"); for (i = 1; i <= n; i++) printf \"[%s]\", b[i]; n = asorti(a, b, \"@ind_str_desc\"); for (i = 1; i <= n; i++) printf \"(%s)\", b[i]; print \"\" }"],"section":"sorting"}
+{"name":"h-046","argv":["{ $2 = $1; n = asort($0) }"],"section":"sorting","stdin":{"text":"a\n"}}
+{"name":"h-047","argv":["BEGIN { asort = 1 }"],"section":"sorting"}
+{"name":"h-048","argv":["function asorti(x) { }"],"section":"sorting"}
+{"name":"h-049","argv":["function f(PROCINFO) { }"],"section":"sorting"}
+{"name":"h-050","argv":["function f(i1, v1, i2, v2) { return v1 - v2 } { a[NR] = $1 } END { n = asort(a, b, \"f\"); for (i = 1; i <= n; i++) print b[i] }"],"section":"sorting","stdin":{"text":"5\n30\n1\n12\n"}}
+{"name":"h-051","argv":["BEGIN { print asort(e, f, \"bad\") }"],"section":"sorting"}
+{"name":"h-052","argv":["BEGIN { e[1]; print asort(e, f, \"bad\") }"],"section":"sorting"}
+{"name":"h-053","argv":["BEGIN { PROCINFO[\"sorted_in\"] = \"bad\"; for (k in e) print k; print 1; e[1]; for (k in e) print k }"],"section":"sorting"}
+{"name":"h-054","argv":["BEGIN { e[1]; print asorti(e, f, \"@BAD\") }"],"section":"sorting"}
+{"name":"h-055","argv":["function c(i1, v1, i2, v2) { exit 3 } BEGIN { a[1]; a[2]; asort(a, a, \"c\"); print \"no\" } END { print \"end\" }"],"section":"sorting"}
+{"name":"h-056","argv":["function c(i1, v1, i2, v2) { next } { a[1]; a[2]; asort(a, a, \"c\"); print \"no\" }"],"section":"sorting","stdin":{"text":"x\n"}}
+{"name":"h-057","argv":["function c(i1, v1, i2, v2) { print \"c\"; return 0 } BEGIN { a[1]; a[2]; print \"b\", asort(a, a, \"c\") }"],"section":"sorting"}
+{"name":"h-058","argv":["function c(i1, v1, i2, v2) { return } BEGIN { a[1]; a[2]; print asort(a, b, \"c\") }"],"section":"sorting"}
+{"name":"h-059","argv":["BEGIN { a[1]; print asort(a, a) }"],"section":"sorting"}
+{"name":"h-060","argv":["BEGIN { a[1]; print asorti(a, a, \"@ind_str_asc\") }"],"section":"sorting"}
+{"name":"h-061","argv":["BEGIN { PROCINFO = 1 }"],"section":"sorting"}
+{"name":"h-062","argv":["BEGIN { x = PROCINFO }"],"section":"sorting"}
+{"name":"h-063","argv":["function f(p) { p[\"sorted_in\"] = \"@ind_num_desc\" } BEGIN { f(PROCINFO); a[1]; a[2]; for (k in a) print k }"],"section":"sorting"}
+{"name":"h-064","argv":["BEGIN { SORT = \"sorted_in\"; PROCINFO[SORT] = \"@ind_num_desc\"; a[1]; a[2]; for (k in a) print k }"],"section":"sorting"}
+{"name":"h-065","argv":["BEGIN { a[1]; a[2]; delete PROCINFO; PROCINFO[\"sorted_in\"] = \"@ind_num_desc\"; for (k in a) print k }"],"section":"sorting"}

@@ -96,12 +96,7 @@ fn main() {
         ";{{ x }}",
     ] { assert(fault(text) == lex.SYNTAX, text) }
     // A program gawk takes and this build refuses by name.
-    for text in [
-        "{{ x |& getline }}",
-        "{{ a[1][2] }}",
-        "{{ strtonum(a) }}",
-        "{{ patsplit(a, b) }}",
-    ] {
+    for text in ["{{ x |& getline }}", "{{ a[1][2] }}", "{{ typeof(a) }}", "{{ patsplit(a, b) }}"] {
         assert(fault(text) == lex.LATER, text)
     }
     let p = parse.program("\n\n{{ x = }}".bytes())

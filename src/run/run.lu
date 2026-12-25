@@ -177,6 +177,8 @@ pub struct Machine {
     argc_at: int,
     argv_at: int,
     environ_at: int,
+    /// And PROCINFO, or -1.
+    procinfo_at: int,
     file_at: int,
     told: List[str],
     tells: bool,
@@ -208,7 +210,6 @@ fn unkept(name: List[byte]) -> bool {
         "IGNORECASE",
         "LINT",
         "PREC",
-        "PROCINFO",
         "ROUNDMODE",
         "RT",
         "SYMTAB",
@@ -224,7 +225,23 @@ fn unrun(program: parse.Program, at: int) -> bool {
     let kind = program.nodes[at].kind
     let value = program.nodes[at].value
     if kind == parse.STRING { return program.pools.unread[value] }
-    if names_variable(kind) { return unkept(program.pools.names[value]) }
+    if names_variable(kind) {
+        let name = copy program.pools.names[value]
+        // Of PROCINFO only how loops go is kept.
+        if kind == parse.INDEX && lex.spells(name, 0, name.len, "PROCINFO") {
+            let key = child(program, at, 0)
+            if program.nodes[at].count > 1 { return true }
+            if program.nodes[key].kind != parse.STRING { return false }
+            let text = copy program.pools.strings[program.nodes[key].value]
+            return !lex.spells(text, 0, text.len, "sorted_in")
+        }
+        return unkept(name)
+    }
+    if kind == parse.FOR_IN {
+        let array = child(program, at, 1)
+        let name = copy program.pools.names[program.nodes[array].value]
+        if lex.spells(name, 0, name.len, "PROCINFO") { return true }
+    }
     if kind == parse.BUILTIN { return function_of(lex.builtin(value)) == NO_FUNCTION }
     // What `print (a, b)` was read from is left among the nodes, under none.
     for i in 0..program.nodes[at].count {
@@ -338,7 +355,13 @@ fn leaves(program: parse.Program, first: int, last: int, name: int) -> bool {
         }
         if kind == parse.BUILTIN {
             let function = function_of(lex.builtin(program.nodes[at].value))
-            if function == NO_FUNCTION || function == SUB || function == GSUB { return false }
+            if function == NO_FUNCTION ||
+                function == SUB ||
+                function == GSUB ||
+                function == ASORT ||
+                function == ASORTI {
+                return false
+            }
         }
         if kind == parse.ASSIGN || kind == parse.BEFORE || kind == parse.AFTER {
             let place = child(program, at, 0)
@@ -355,7 +378,11 @@ fn stirs(program: parse.Program, at: int) -> bool {
     let kind = program.nodes[at].kind
     if kind == parse.BUILTIN {
         let function = function_of(lex.builtin(program.nodes[at].value))
-        return function == NO_FUNCTION || function == SUB || function == GSUB
+        return function == NO_FUNCTION ||
+            function == SUB ||
+            function == GSUB ||
+            function == ASORT ||
+            function == ASORTI
     }
     kind == parse.CALL ||
         kind == parse.GETLINE ||
@@ -371,7 +398,11 @@ fn writes(program: parse.Program, at: int) -> bool {
     if kind == parse.CALL || kind == parse.PIPE_GETLINE { return true }
     if kind != parse.BUILTIN { return false }
     let function = function_of(lex.builtin(program.nodes[at].value))
-    function == SYSTEM || function == CLOSE || function == FFLUSH
+    function == SYSTEM ||
+        function == CLOSE ||
+        function == FFLUSH ||
+        function == ASORT ||
+        function == ASORTI
 }
 
 // Whether a node assigns CONVFMT, or SUBSEP.
@@ -422,16 +453,34 @@ const CLOSE: int = 17
 
 const FFLUSH: int = 18
 
+const ASORT: int = 19
+
+const ASORTI: int = 20
+
+const AND: int = 21
+
+const OR: int = 22
+
+const XOR: int = 23
+
+const COMPL: int = 24
+
+const LSHIFT: int = 25
+
+const RSHIFT: int = 26
+
+const STRTONUM: int = 27
+
 // From here on they give text.
-const SUBSTR: int = 19
+const SUBSTR: int = 28
 
-const TOLOWER: int = 20
+const TOLOWER: int = 29
 
-const TOUPPER: int = 21
+const TOUPPER: int = 30
 
-const SPRINTF: int = 22
+const SPRINTF: int = 31
 
-const GENSUB: int = 23
+const GENSUB: int = 32
 
 fn function_of(name: str) -> int {
     match name {
@@ -453,6 +502,15 @@ fn function_of(name: str) -> int {
         "system" => SYSTEM,
         "close" => CLOSE,
         "fflush" => FFLUSH,
+        "asort" => ASORT,
+        "asorti" => ASORTI,
+        "and" => AND,
+        "or" => OR,
+        "xor" => XOR,
+        "compl" => COMPL,
+        "lshift" => LSHIFT,
+        "rshift" => RSHIFT,
+        "strtonum" => STRTONUM,
         "sprintf" => SPRINTF,
         "gensub" => GENSUB,
         "substr" => SUBSTR,
@@ -646,6 +704,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         argc_at: -1,
         argv_at: -1,
         environ_at: -1,
+        procinfo_at: -1,
         file_at: -1,
         told: List[str](),
         tells: false,
@@ -709,6 +768,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         if lex.spells(own, 0, own.len, "ARGC") { m.argc_at = i }
         if lex.spells(own, 0, own.len, "ARGV") { m.argv_at = i }
         if lex.spells(own, 0, own.len, "FILENAME") { m.file_at = i }
+        if lex.spells(own, 0, own.len, "PROCINFO") { m.procinfo_at = i }
         if lex.spells(own, 0, own.len, "ENVIRON") {
             m.environ_at = i
             m.tells = i < program.known
@@ -1173,6 +1233,14 @@ fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int
         let _slot = new_slot(mut m, program.nodes[child(program, function, i)].value)
     }
     hide(mut m, program.hidden[item])
+    enter(mut m, base, answer, program.starts[3 * item])
+}
+
+// The place of an answer that is for a sort, which began the call itself.
+const ASKED: int = -2
+
+// Go to the steps of a function whose places begin at `base`, and note where to go back to.
+fn enter(mut m: Machine, base: int, answer: int, start: int) {
     if m.deep == m.calls.len { for _ in 0..CALL_TAKES { (mut m.calls).push(0) } }
     m.calls[m.deep] = m.at
     m.calls[m.deep + 1] = base
@@ -1181,11 +1249,11 @@ fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int
     m.calls[m.deep + 4] = m.next.len
     m.deep += CALL_TAKES
     m.frame = base
-    m.at = program.starts[3 * item]
+    m.at = start
 }
 
 // Go back from the call that was begun last, whose answer is in the machine. False when
-// none was: the steps are a rule's.
+// none was, for the steps are a rule's, or when a sort began it.
 fn back(mut m: Machine) -> bool {
     let last = m.deep - CALL_TAKES
     if last < 0 { return false }
@@ -1204,7 +1272,7 @@ fn back(mut m: Machine) -> bool {
             table.keep(mut m.texts[slot], m.returned_text)
         }
     }
-    true
+    answer != ASKED
 }
 
 // Forget the keys of the loop over an array that was begun last.
@@ -1317,7 +1385,7 @@ fn follow(
                 keep(mut m, slot, v)
             }
         } else if op == steps.KEYS {
-            list_keys(program, mut m, mut s, a)?
+            list_keys(program, mut m, mut out, mut s, a)?
         } else {
             next_key(program, mut m, mut s, a, b)?
         }
@@ -1325,10 +1393,43 @@ fn follow(
     MORE
 }
 
+// The keys of an array in the order a loop goes over them: PROCINFO["sorted_in"]'s, when it
+// has any.
+fn in_order(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+    k: int,
+    line: int,
+    mut keys: List[byte],
+    mut ends: List[int],
+) -> () ! {halt} {
+    var how = List[byte]()
+    if m.procinfo_at >= 0 && m.kinds[m.procinfo_at] == ARRAY {
+        let t = m.table_of[m.procinfo_at]
+        let e = table.find(mut m.tables[t], "sorted_in".bytes())
+        if e >= 0 { append_element(mut m, ELEMENT + t * PER_TABLE + e, mut how, false)? }
+    }
+    if how.len == 0 || lex.spells(how, 0, how.len, "@unsorted") || m.tables[k].live == 0 {
+        table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+        return
+    }
+    let items = items_of(mut m, k)?
+    for i in ranked(program, mut m, mut out, mut s, items, how, line)? {
+        append_bytes(mut keys, items.keys[i])
+        (mut ends).push(keys.len)
+    }
+}
+
 // List the keys an array has as a loop over it begins.
-fn list_keys(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> () ! {
-    halt,
-} {
+fn list_keys(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> () ! {halt} {
     let slot = slot_at(m.slots, m.frame, child(program, at, 1))
     let k = array_of(program, mut m, slot, program.nodes[at].line)?
     // Its variable is no array from now on, even when no key is given to it.
@@ -1336,7 +1437,7 @@ fn list_keys(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: 
     if untouched(mut m, name) { scalar(program, mut m, name, program.nodes[at].line)? }
     var keys = List[byte]()
     var ends = List[int]()
-    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    in_order(program, mut m, mut out, mut s, k, program.nodes[at].line, mut keys, mut ends)?
     s.bytes += keys.len + 8 * ends.len
     (mut m.keys).push(copy keys)
     (mut m.ends).push(copy ends)
@@ -2093,6 +2194,19 @@ fn number_function(
         return stream_function(program, mut m, mut output, mut s, at)?
     }
     if function == SPLIT { return split(program, mut m, mut output, mut s, at)? as f64 }
+    if function == ASORT || function == ASORTI {
+        return sort(program, mut m, mut output, mut s, at, function == ASORTI)? as f64
+    }
+    if function >= AND && function <= RSHIFT { return bits(program, mut m, mut output, mut s, at)? }
+    if function == STRTONUM {
+        let v = value(program, mut m, mut output, mut s, child(program, at, 0))?
+        if v.kind != record.TEXT && v.kind != record.INPUT { return v.number }
+        if v.kind == record.INPUT && num.looks(v.text, 0, v.text.len) { return number_of(v) }
+        return num.any_base(v.text) else |_| {
+            fatal(mut m, m.line, "hexadecimal floating point constants require an exponent")?
+            return halt
+        }
+    }
     if function == LENGTH {
         let text = argument_text(program, mut m, mut output, mut s, at, 0)?
         return text.len as f64
@@ -2470,6 +2584,324 @@ fn substitute(
         assign(program, mut m, mut s, where, v, program.nodes[at].line)?
     }
     count as f64
+}
+
+// What an array holds, in the order a loop finds it, with what a sort may ask of it.
+struct Items {
+    keys: List[List[byte]],
+    values: List[form.Value],
+    /// Each value as text and as a number, and each key as one.
+    texts: List[List[byte]],
+    numbers: List[f64],
+    indexes: List[f64],
+}
+
+fn items_of(mut m: Machine, k: int) -> Items ! {halt} {
+    var keys = List[byte]()
+    var ends = List[int]()
+    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    var items = Items {
+        keys: List[List[byte]](),
+        values: List[form.Value](),
+        texts: List[List[byte]](),
+        numbers: List[f64](),
+        indexes: List[f64](),
+    }
+    for i in 0..ends.len {
+        let key = lex.slice(keys, if i == 0 then 0 else ends[i - 1], ends[i])
+        let e = table.find(mut m.tables[k], key)
+        let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
+        let text = text_of(mut m, v)?
+        (mut items.numbers).push(number_of(v))
+        (mut items.indexes).push(num.parse(key, 0, key.len))
+        (mut items.texts).push(text)
+        (mut items.values).push(v)
+        (mut items.keys).push(key)
+    }
+    items
+}
+
+// How a sort may go, each upwards; twice that and 1 is the same downwards. The first is by
+// the keys as text.
+const BY_KEY_NUMBER: int = 1
+
+const BY_TYPE: int = 2
+
+const BY_TEXT: int = 3
+
+const BY_NUMBER: int = 4
+
+// The places of some items in the order `how` asks for, one of gawk's names or a
+// function of the program's.
+fn ranked(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+    items: Items,
+    how: List[byte],
+    line: int,
+) -> List[int] ! {halt} {
+    var from = List[int]()
+    for i in 0..items.keys.len { (mut from).push(i) }
+    if lex.spells(how, 0, how.len, "@unsorted") { return from }
+    var way = -1
+    let names = ["@ind_str_", "@ind_num_", "@val_type_", "@val_str_", "@val_num_"]
+    for i in 0..names.len {
+        if lex.spells(how, 0, how.len, "{names[i]}asc") { way = 2 * i }
+        if lex.spells(how, 0, how.len, "{names[i]}desc") { way = 2 * i + 1 }
+    }
+    var item = -1
+    if way < 0 {
+        for i in 0..program.items.len {
+            let node = program.items[i]
+            if program.nodes[node].kind == parse.FUNCTION &&
+                order(program.pools.names[program.nodes[node].value], how) == 0 {
+                item = i
+            }
+        }
+        if item < 0 {
+            let shown = str_from_utf8(how) else "?"
+            fatal(mut m, line, "sort comparison function `{shown}' is not defined")?
+        }
+    }
+    // Runs that are in order, merged into runs of twice the length each time.
+    var to = copy from
+    let all = from.len
+    var run = 1
+    while run < all {
+        var lo = 0
+        while lo < all {
+            let middle = if lo + run < all then lo + run else all
+            let hi = if lo + 2 * run < all then lo + 2 * run else all
+            var a = lo
+            var b = middle
+            for k in lo..hi {
+                var first = a < middle
+                if first && b < hi {
+                    let c = if item >= 0 {
+                        ask(program, mut m, mut out, item, items, from[a], from[b], line)?
+                    } else {
+                        ranks(items, way / 2, from[a], from[b])
+                    }
+                    first = if item < 0 && way % 2 == 1 then c >= 0.0 else c <= 0.0
+                }
+                if first {
+                    to[k] = from[a]
+                    a += 1
+                } else {
+                    to[k] = from[b]
+                    b += 1
+                }
+            }
+            lo = hi
+        }
+        let done = to
+        to = from
+        from = done
+        run = run * 2
+    }
+    s.bytes += 64 * all
+    from
+}
+
+fn differ(x: f64, y: f64) -> f64 {
+    if x < y then -1.0 else if x > y then 1.0 else 0.0
+}
+
+fn is_number(v: form.Value) -> bool {
+    v.kind == record.NUMBER ||
+        v.kind == record.UNSET ||
+        v.kind == record.INPUT && num.looks(v.text, 0, v.text.len)
+}
+
+// Below 0, 0 or above it, as item `a` goes before, with or after item `b`. What is the
+// same goes by the next thing: a number by its text, a text by its key.
+fn ranks(items: Items, way: int, a: int, b: int) -> f64 {
+    var c = 0.0
+    if way == BY_KEY_NUMBER { c = differ(items.indexes[a], items.indexes[b]) }
+    if way == BY_NUMBER { c = differ(items.numbers[a], items.numbers[b]) }
+    if way == BY_TYPE {
+        let x = is_number(items.values[a])
+        let y = is_number(items.values[b])
+        if x != y { return if x then -1.0 else 1.0 }
+        c = if x {
+            differ(items.numbers[a], items.numbers[b])
+        } else {
+            order(items.texts[a], items.texts[b]) as f64
+        }
+    }
+    if c == 0.0 && (way == BY_NUMBER || way == BY_TEXT) {
+        c = order(items.texts[a], items.texts[b]) as f64
+    }
+    if c == 0.0 { c = order(items.keys[a], items.keys[b]) as f64 }
+    c
+}
+
+// What a function of the program's says of two items: a call that is begun here, not by a
+// step, and that comes back here.
+fn ask(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    item: int,
+    items: Items,
+    a: int,
+    b: int,
+    line: int,
+) -> f64 ! {halt} {
+    let function = program.items[item]
+    let most = program.nodes[function].count - 1
+    if most < 4 {
+        let name = str_from_utf8(program.pools.names[program.nodes[function].value]) else "?"
+        let where = place(m, line)
+        eprint(
+            "{m.name}: {where}warning: function `{name}' called with more arguments than declared",
+        )
+    }
+    let base = m.top
+    for i in 0..most {
+        let slot = new_slot(mut m, program.nodes[child(program, function, i)].value)
+        if i < 4 {
+            let who = if i < 2 then a else b
+            let v = if i % 2 == 1 {
+                copy items.values[who]
+            } else {
+                form.Value { kind: record.TEXT, number: 0.0, text: copy items.keys[who] }
+            }
+            if v.kind != record.UNSET { keep(mut m, slot, v) }
+        }
+    }
+    hide(mut m, program.hidden[item])
+    enter(mut m, base, ASKED, program.starts[3 * item])
+    var code = MORE
+    while code == MORE {
+        region turn {
+            var inner = pattern.spaces()
+            code = follow(program, mut m, mut inner, mut out)?
+            sound(mut m, inner.others.stuck)?
+        }
+    }
+    m.line = line
+    if code == EXIT { fatal(mut m, line, "`exit' cannot be called in the current context")? }
+    if code != RETURN {
+        let word = if code == NEXT then "next" else "nextfile"
+        fatal(mut m, line, "`{word}' cannot be called from a `?' rule")?
+    }
+    if m.returned == record.TEXT || m.returned == record.INPUT {
+        return num.parse(m.returned_text, 0, m.returned_text.len)
+    }
+    m.returned_number
+}
+
+// asort(a), asort(a, b) and asort(a, b, how), and asorti with the keys for the values: how
+// many there are. They go into `b`, or `a` without one, by the numbers from 1.
+fn sort(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    by_key: bool,
+) -> int ! {halt} {
+    let line = program.nodes[at].line
+    let count = program.nodes[at].count
+    let name = if by_key then "asorti" else "asort"
+    let first = child(program, at, 0)
+    let from = filled(program, mut m, mut output, mut s, first, line, "{name}: first")?
+    var to = from
+    if count > 1 {
+        let second = child(program, at, 1)
+        to = filled(program, mut m, mut output, mut s, second, line, "{name}: second")?
+        if to == from && count == 2 {
+            let where = place(m, line)
+            eprint(
+                "{m.name}: {where}warning: asort/asorti: using the same array as source and destination without a third argument is silly.",
+            )
+        }
+    }
+    var how = List[byte]()
+    if count > 2 { how = argument_text(program, mut m, mut output, mut s, at, 2)? }
+    if how.len == 0 { how = (if by_key then "@ind_str_asc" else "@val_type_asc").bytes() }
+    let items = items_of(mut m, from)?
+    let places = ranked(program, mut m, mut output, mut s, items, how, line)?
+    table.clear(mut m.tables[to])
+    var key = List[byte]()
+    for i in 0..places.len {
+        (mut key).reset()
+        num.put_int(mut key, i + 1)
+        let e = table.make(mut m.tables[to], key)
+        if by_key {
+            table.put(mut m.tables[to], e, record.TEXT, 0.0, items.keys[places[i]])
+        } else {
+            let v = copy items.values[places[i]]
+            table.put(mut m.tables[to], e, v.kind, v.number, v.text)
+            s.bytes += v.text.len
+        }
+    }
+    places.len
+}
+
+// The bit functions: whole numbers from 0 up to 64 bits.
+fn bits(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
+    let which = program.nodes[at].value
+    let function = m.functions[which]
+    let name = lex.builtin(which)
+    let line = program.nodes[at].line
+    let count = program.nodes[at].count
+    if function <= XOR && count < 2 {
+        fatal(mut m, line, "{name}: called with less than two arguments")?
+    }
+    var all = List[f64]()
+    for i in 0..count {
+        let x = number(program, mut m, mut output, mut s, child(program, at, i))?
+        if function <= XOR && x < 0.0 {
+            var shown = List[byte]()
+            append_number(mut m, mut shown, x, true)?
+            let text = str_from_utf8(shown) else "?"
+            fatal(mut m, line, "{name}: argument {i + 1} negative value {text} is not allowed")?
+        }
+        (mut all).push(x)
+    }
+    if function == COMPL && all[0] < 0.0 {
+        let shown = six(mut m, all[0])
+        fatal(mut m, line, "compl({shown}): negative value is not allowed")?
+    }
+    if (function == LSHIFT || function == RSHIFT) && (all[0] < 0.0 || all[1] < 0.0) {
+        let one = six(mut m, all[0])
+        let two = six(mut m, all[1])
+        fatal(mut m, line, "{name}({one}, {two}): negative values are not allowed")?
+    }
+    var word = num.word(all[0])
+    if function == COMPL { return num.from_word(num.flipped(word)) }
+    if function == LSHIFT || function == RSHIFT {
+        let by = if all[1] < 64.0 then all[1] as int else 64
+        return num.from_word(num.shifted(word, by, function == LSHIFT))
+    }
+    for i in 1..count {
+        let next = num.word(all[i])
+        word = if function == AND {
+            num.Word { high: word.high & next.high, low: word.low & next.low }
+        } else if function == OR {
+            num.Word { high: word.high | next.high, low: word.low | next.low }
+        } else {
+            num.Word { high: word.high ^ next.high, low: word.low ^ next.low }
+        }
+    }
+    num.from_word(word)
+}
+
+// A number as `%f` writes it.
+fn six(mut m: Machine, x: f64) -> str {
+    var out = List[byte]()
+    digits.put(mut m.work, mut out, digits.format("%.6f".bytes()), x)
+    str_from_utf8(out) else "?"
 }
 
 // split(s, a) or split(s, a, separator): how many pieces there are. The text and the
@@ -3605,7 +4037,7 @@ fn each_key(
     if untouched(mut m, name) { scalar(program, mut m, name, program.nodes[at].line)? }
     var keys = List[byte]()
     var ends = List[int]()
-    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    in_order(program, mut m, mut out, mut s, k, program.nodes[at].line, mut keys, mut ends)?
     s.bytes += keys.len + 8 * ends.len
     var i = 0
     var code = GO
@@ -3851,6 +4283,7 @@ pub fn given(
     m.sources = copy sources
     // Nothing is read yet: the first file is looked for when a record is wanted.
     record.finish(mut m.record)
+    if m.procinfo_at >= 0 { let _info = array_of(program, mut m, m.procinfo_at, 0)? }
     let environ = array_of(program, mut m, m.environ_at, 0)?
     for pair in env_vars() {
         let bytes = pair.bytes()

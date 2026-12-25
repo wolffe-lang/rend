@@ -547,3 +547,105 @@ pub fn power(x: f64, y: f64) -> f64 {
     if size == infinity() { return if y > 0.0 then infinity() else 0.0 }
     if x < 0.0 then nan() else raised(x, y)
 }
+
+/// What a text is worth as `strtonum` has it: hexadecimal after `0x`, octal after another
+/// 0 when no more than that is there, else decimal. What follows it is ignored. `invalid`
+/// for a hexadecimal fraction without an exponent.
+pub fn any_base(text: List[byte]) -> f64 ! {invalid} {
+    if text.len < 2 || text[0] as int != 48 { return parse(text, 0, text.len) }
+    var i = 1
+    if small(text, 1) == 120 {
+        i = 2
+        while i < text.len && is_hex(small(text, i)) { i += 1 }
+        let whole = i
+        if i < text.len && text[i] as int == 46 {
+            i += 1
+            while i < text.len && is_hex(small(text, i)) { i += 1 }
+        }
+        let point = i > whole
+        var end = i
+        if i < text.len && small(text, i) == 112 && i > 2 {
+            var j = i + 1
+            if j < text.len && (text[j] as int == 43 || text[j] as int == 45) { j += 1 }
+            let first = j
+            while j < text.len && text[j] as int >= 48 && text[j] as int <= 57 { j += 1 }
+            if j > first { end = j }
+        }
+        if point && end == i { return invalid }
+        if end == 2 { return 0.0 }
+        return constant(cut(text, end))
+    }
+    while i < text.len && text[i] as int >= 48 && text[i] as int <= 57 { i += 1 }
+    let decimal = i < text.len && (text[i] as int == 46 || small(text, i) == 101)
+    if decimal { return parse(text, 0, text.len) }
+    constant(cut(text, i))
+}
+
+fn is_hex(c: int) -> bool {
+    c >= 48 && c <= 57 || c >= 97 && c <= 102
+}
+
+fn cut(text: List[byte], end: int) -> List[byte] {
+    var out = List[byte]()
+    for i in 0..end { (mut out).push(text[i]) }
+    out
+}
+
+/// 64 bits, 32 in each half.
+pub struct Word {
+    high: int,
+    low: int,
+}
+
+const HALF: int = 4294967296
+
+/// A number's whole part as 64 bits; one too large for them has them all.
+pub fn word(x: f64) -> Word {
+    if x != x || x < 1.0 { return Word { high: 0, low: 0 } }
+    if x >= 18446744073709551616.0 { return Word { high: HALF - 1, low: HALF - 1 } }
+    let high = (x / 4294967296.0) as int
+    Word { high: high, low: (x - high as f64 * 4294967296.0) as int }
+}
+
+/// Every bit the other way round.
+pub fn flipped(w: Word) -> Word {
+    Word { high: HALF - 1 - w.high, low: HALF - 1 - w.low }
+}
+
+/// The bits moved `by` places, up or down.
+pub fn shifted(w: Word, by: int, up: bool) -> Word {
+    var high = w.high
+    var low = w.low
+    if by >= 64 { return Word { high: 0, low: 0 } }
+    for _ in 0..by {
+        if up {
+            high = (high * 2 + low / 2147483648) % HALF
+            low = low * 2 % HALF
+        } else {
+            low = low / 2 + high % 2 * 2147483648
+            high = high / 2
+        }
+    }
+    Word { high: high, low: low }
+}
+
+/// 64 bits as a number. A double has room for 53: gawk 5.4.2 keeps those from the lowest
+/// that is set, not the highest.
+pub fn from_word(w: Word) -> f64 {
+    if w.high == 0 { return w.low as f64 }
+    var zeros: int = 0
+    var rest = if w.low != 0 then w.low else w.high
+    while rest % 2 == 0 {
+        rest = rest / 2
+        zeros += 1
+    }
+    if w.low == 0 { zeros += 32 }
+    let above = zeros + 53 - 32
+    var high = w.high
+    if above < 32 {
+        var limit = 1
+        for _ in 0..above { limit = limit * 2 }
+        high = high % limit
+    }
+    high as f64 * 4294967296.0 + w.low as f64
+}
