@@ -305,14 +305,15 @@ is a place to come back to, in a list the machine keeps.
   node is made after all that is under it. Before, each of 40,000 joins looked through the
   chain below it again, for 21 seconds in all.
 
-Cases: 12 by hand. Six are recursions, three shapes at 100,000 and at 1,000,000 calls
-deep; gawk takes 445 to 593 MiB for the deepest. Four nest in the program's text to just
+Cases: 13 by hand. Seven are recursions: three shapes at 100,000 and at 1,000,000 calls
+deep, for which gawk takes 445 to 593 MiB, and a variable nothing has used, given on
+100,000 times. Four nest in the program's text to just
 under gawk's limit, and two are chains of 40,000. All pass in both builds.
 Speed: the rule for the frozen workloads holds. Three more are frozen before the change:
 `call-loop`, `call-text`, and `call-deep`, the recursion 1,000,000 deep, which may take
 no more than twice gawk's memory.
-Control: a call run as one of the evaluator's own again, which fails the six recursions
-and nothing else.
+Control: a call run as one of the evaluator's own again, which fails the seven recursions,
+and the workload `call-deep`, and nothing else.
 
 ### M9, the command line and errors
 
@@ -329,7 +330,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,726 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,727 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 
