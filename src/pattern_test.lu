@@ -33,6 +33,8 @@ fn main() {
     assert(found("\\y", " ab") == 101 && found("\\B", "ab") == 101 && found("\\B", "") == 0)
     assert(found("b|\\B", "aab") == 101 && found("(|a)", "a") == 1)
     assert(found("^*", "ab") == 0 && found("(^)*a", "ba") == 102 && found("^+b", "ab") == -1)
+    // Nothing at the start gives way to something that starts there.
+    assert(found("^a*", "aab") == 2 && found("a|^", "ab") == 1 && found("^|b", "ab") == 0)
     // Escapes, by letter and by number; a number may spell an operator.
     assert(
         found("\\101", "xA") == 102 && found("\\x41", "xA") == 102 && found("a\\056c", "abc") == 3,
