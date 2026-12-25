@@ -30,6 +30,11 @@ fn line_end(text: List[byte], at: int) -> int {
     i
 }
 
+// In a module that is imported lupin finds no method on a constant, so not `X.bytes()`.
+fn bytes_of(text: str) -> List[byte] {
+    text.bytes()
+}
+
 const UNFINISHED: str = "unexpected newline or end of string"
 
 const INCOMPLETE: str = "source files / command-line arguments must contain complete functions or rules"
@@ -83,10 +88,10 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
         let noted = p.remark >= lo
         if own && at == s.text.len - 1 {
             let where = if noted then p.remark else read
-            return show(mut out, head, s, number, where, true, INCOMPLETE.bytes())
+            return show(mut out, head, s, number, where, true, bytes_of(INCOMPLETE))
         }
         if noted { return show(mut out, head, s, number, p.remark, false, "syntax error".bytes()) }
-        return show(mut out, head, s, number, at, false, UNFINISHED.bytes())
+        return show(mut out, head, s, number, at, false, bytes_of(UNFINISHED))
     }
     // After these gawk looks for more past any newline.
     let wants = p.last_kind == lex.AND ||
@@ -96,18 +101,18 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
     // The last line goes on, and there is nothing it goes on with.
     if !own && end > 0 && s.text[end - 1] as int == 92 && p.remark < last {
         let number = if wants then lines + 2 else lines + 1
-        return show(mut out, head, s, number, end, false, UNFINISHED.bytes())
+        return show(mut out, head, s, number, end, false, bytes_of(UNFINISHED))
     }
     if wants {
         let number = if own then lines + 1 else lines + 2
-        return show(mut out, head, s, number, p.last, true, INCOMPLETE.bytes())
+        return show(mut out, head, s, number, p.last, true, bytes_of(INCOMPLETE))
     }
     if p.remark >= last {
-        return show(mut out, head, s, lines, p.remark, true, INCOMPLETE.bytes())
+        return show(mut out, head, s, lines, p.remark, true, bytes_of(INCOMPLETE))
     }
-    if !s.file { return show(mut out, head, s, lines, s.text.len - 1, false, UNFINISHED.bytes()) }
+    if !s.file { return show(mut out, head, s, lines, s.text.len - 1, false, bytes_of(UNFINISHED)) }
     let where = if own then read else last
-    show(mut out, head, s, lines, where, true, INCOMPLETE.bytes())
+    show(mut out, head, s, lines, where, true, bytes_of(INCOMPLETE))
 }
 
 // Whether gawk looks past a token to know that it is over.
@@ -188,7 +193,7 @@ pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
     let s = sources[which]
     // A slash that opens a pattern with nothing after it.
     if p.fault_note == UNFINISHED && s.file && !s.ended && p.fault_at == s.text.len - 1 {
-        show(mut out, head, s, number + 1, p.fault_at - 1, true, INCOMPLETE.bytes())
+        show(mut out, head, s, number + 1, p.fault_at - 1, true, bytes_of(INCOMPLETE))
         return out
     }
     if p.fault_note.len == 0 && p.fault_at + p.fault_text.len == s.text.len - 1 {
@@ -198,7 +203,7 @@ pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
             p.fault_kind == lex.QUESTION
         if wants || own && looks_on(p.fault_text) {
             let line = if own then number else number + 1
-            show(mut out, head, s, line, p.fault_at, true, INCOMPLETE.bytes())
+            show(mut out, head, s, line, p.fault_at, true, bytes_of(INCOMPLETE))
             return out
         }
     }
