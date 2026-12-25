@@ -244,12 +244,12 @@ A format's text that is no conversion stays as it is written: `%z` and `%lld` ar
 name, being gawk's own.
 
 Not asked, since gawk's answer is the machine's or the C library's: `%c` of a number
-below 0 or past 64 bits, `%x` of exactly 2^64, `%a` with a precision, and `%a` of a
-number too small to have a leading 1. rend rounds `%a` to the even digit. With
+below 0 or past 64 bits, `%x` of exactly 2^64, `%a` with a precision, `%a` of a
+number too small to have a leading 1, and the sign of infinity less infinity. rend rounds `%a` to the even digit. With
 `CONVFMT = "%s"` gawk 5.4.2 crashes; rend writes the number by `%.6g`. A name or a
 command that is not UTF-8 is refused.
 
-Cases: 365 by hand (`printf` 95, streams 270), 3,000 generated (`printf` over 14 conversions
+Cases: 367 by hand (`printf` 95, streams 272), 3,000 generated (`printf` over 14 conversions
 x 12 forms x 12 values, 2,016; 984 seeded redirection programs, whose files are compared
 too).
 Controls: a `getline < file` that counts `NR`; a `close` that loses the command's status;
