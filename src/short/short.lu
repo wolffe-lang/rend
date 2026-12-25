@@ -416,7 +416,7 @@ pub fn end_of(p: Program, text: List[byte], lo: int, hi: int, from: int) -> int 
                     }
                 } else if kind == DONE {
                     // The first to come is the cheapest.
-                    if !ended && (cost == FREE || least == FREE || cost <= least) {
+                    if !ended {
                         held = at
                         if cost != FREE { least = cost }
                     }
@@ -448,7 +448,6 @@ pub fn end_of(p: Program, text: List[byte], lo: int, hi: int, from: int) -> int 
         states = List[int]()
         costs = List[int]()
         for i in 0..next.len {
-            if spent[i] != FREE && least != FREE && spent[i] > least { continue }
             (mut states).push(next[i])
             (mut costs).push(spent[i])
         }
