@@ -512,7 +512,7 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
             if r.out.len == begins { refuse(mut n, "unbalanced [")? }
             atom(mut r, begins, 0, false)
         } else if c == 46 {
-            (mut r.out).push(46 as byte)
+            say(mut r.out, "[^\n]")
             atom(mut r, begins, 0, false)
         } else if c == 94 || c == 36 {
             (mut r.out).push(c as byte)
