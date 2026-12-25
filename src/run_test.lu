@@ -1,30 +1,80 @@
 //! member: false
 
+use lex
+use num
 use parse
+use record
 use run
 
-fn same(a: List[byte], text: str) -> bool {
-    if a.len != text.len { return false }
-    var i = 0
-    for b in text.bytes() {
-        if a[i] != b { return false }
-        i += 1
-    }
-    true
+fn is(a: List[byte], text: str) -> bool {
+    lex.spells(a, 0, a.len, text)
 }
 
-// The run's bytes go to standard output, where the oracle rows compare them;
-// here, that a run succeeds and leaves nothing behind in the buffer.
+fn beyond(text: str) -> int {
+    let p = parse.program(text.bytes())
+    assert(p.fault == lex.FINE, text)
+    run.beyond(p)
+}
+
+fn field(mut r: record.Record, i: int) -> List[byte] {
+    var out = List[byte]()
+    if record.has(mut r, i) { record.put_field(r, i, mut out) }
+    out
+}
+
+fn whole(mut r: record.Record, ofs: str) -> List[byte] {
+    var out = List[byte]()
+    record.whole(mut r, ofs.bytes())
+    record.put_whole(r, mut out)
+    out
+}
+
+fn digits(x: f64) -> List[byte] {
+    var out = List[byte]()
+    num.put(mut out, x) else |_| { return "FRACTION".bytes() }
+    out
+}
+
+fn worth(text: str) -> f64 {
+    let bytes = text.bytes()
+    num.parse(bytes, 0, bytes.len)
+}
+
 fn main() {
-    let program = parse.program("BEGIN {{ print \"a\", \"b\"; print }}".bytes())
-    assert(run.beyond(program) == 0)
     // What this build reads and cannot run is found before anything runs.
-    assert(run.beyond(parse.program("BEGIN {{ }}\nBEGIN {{ print 1 }}".bytes())) == 2)
-    assert(run.beyond(parse.program("{{ print }}".bytes())) == 1)
-    assert(run.beyond(parse.program("BEGIN {{ print \"\\q\" }}".bytes())) == 1)
-    var out = run.out_new()
-    run.begins(program, mut out) else |_| { assert(false, "the run writes") }
-    assert(same(out.buf, "a b\n\n"), "OFS between, ORS after, and an empty record")
-    run.flush(mut out) else |_| { assert(false, "the flush writes") }
-    assert(out.buf.len == 0)
+    assert(beyond("BEGIN {{ print }}\n{{ $1 = NF; print }}\nEND {{ print NR }}") == 0)
+    assert(beyond("BEGIN {{ }}\nBEGIN {{ x = 1 / 2 }}") == 2)
+    assert(
+        beyond("/x/") == 1 && beyond("{{ if (x) y }}") == 1 && beyond("{{ print > \"f\" }}") == 1,
+    )
+    assert(beyond("{{ print \"\\q\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
+    assert(beyond("{{ print 0x10 }}") == 1 && beyond("{{ print 010 }}") == 1)
+
+    var r = record.new()
+    assert(record.count(mut r) == 0)
+    record.set_whole(mut r, " a  b\tc ".bytes())
+    // Only the fields asked for are looked for.
+    assert(is(field(mut r, 1), "a") && r.starts.len == 1)
+    assert(record.count(mut r) == 3 && is(field(mut r, 3), "c") && !record.has(mut r, 4))
+    assert(is(whole(mut r, "-"), " a  b\tc "), "an unchanged record keeps its text")
+    record.set_field(mut r, 2, "X Y".bytes())
+    assert(is(whole(mut r, "-"), "a-X Y-c") && record.count(mut r) == 3)
+    record.set_field(mut r, 5, "e".bytes())
+    assert(is(whole(mut r, "-"), "a-X Y-c--e"))
+    record.resize(mut r, 1)
+    assert(is(whole(mut r, "-"), "a") && field(mut r, 2).len == 0)
+    r.field_mode = record.BYTE
+    r.field_byte = 58 as byte
+    record.set_whole(mut r, ":a:".bytes())
+    assert(record.count(mut r) == 3 && field(mut r, 3).len == 0 && is(field(mut r, 2), "a"))
+
+    assert(is(digits(0.0), "0") && is(digits(-12.0), "-12") && is(digits(1000000.0), "1000000"))
+    assert(is(digits(0.5), "FRACTION") && is(digits(1e18), "FRACTION"))
+    assert(worth(" +12x") == 12.0 && worth("-3") == -3.0 && worth("x") == 0.0 && worth("") == 0.0)
+    assert(worth("1.5e1z") == 15.0 && worth(".5") == 0.5 && worth("5.") == 5.0 && worth(".") == 0.0)
+    assert(
+        worth("1e") == 1.0 &&
+            worth("1e+") == 1.0 &&
+            worth("12345678901234567890") == 1.2345678901234567e19,
+    )
 }

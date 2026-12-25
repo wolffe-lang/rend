@@ -40,9 +40,8 @@ fn main() -> int {
         eprint("{name}: line {program.fault_line}: syntax error at `{what}'")
         return 1
     }
-    var out = run.out_new()
     if o.action == "parse" {
-        run.write(mut out, show.program(program)) else |_| { return 2 }
+        fs_write_chunk(1, show.program(program)) else |_| { return 2 }
         return 0
     }
     let line = run.beyond(program)
@@ -50,7 +49,15 @@ fn main() -> int {
         eprint("{name}: line {line}: this build reads this and does not run it yet")
         return 2
     }
-    run.begins(program, mut out) else |_| { return 2 }
-    run.flush(mut out) else |_| { return 2 }
-    0
+    var machine = run.new(program)
+    var status = 0
+    if o.separated {
+        run.separate(program, mut machine, lex.unescape(o.separator)) else |_| { status = 2 }
+    }
+    if status == 0 { run.run(program, mut machine) else |_| { status = 2 } }
+    // What was printed before a run stopped is still written, and before the
+    // message, as gawk does.
+    run.flush(mut machine) else |_| { status = 2 }
+    if status != 0 { eprint("{name}: {machine.problem}") }
+    status
 }

@@ -1,0 +1,96 @@
+//! Numbers and their texts, as far as whole numbers go: what a string is worth
+//! as a number, and how a whole number is written. A number that needs a
+//! fraction written is left to the milestone on values (CONTRACT.md, M3).
+
+use std.fmt.decimal
+
+fn is_digit(b: byte) -> bool {
+    let c = b as int
+    c >= 48 && c <= 57
+}
+
+fn digits(text: List[byte], from: int, hi: int) -> int {
+    var i = from
+    while i < hi && is_digit(text[i]) { i += 1 }
+    i
+}
+
+/// The number bytes lo..hi start with, after blanks: a sign, digits with a
+/// fraction and an exponent, or 0 when there is none. What follows it is
+/// ignored.
+pub fn parse(text: List[byte], lo: int, hi: int) -> f64 {
+    var i = lo
+    while i < hi && (text[i] as int == 32 || text[i] as int >= 9 && text[i] as int <= 13) { i += 1 }
+    var negative = false
+    if i < hi && (text[i] as int == 43 || text[i] as int == 45) {
+        negative = text[i] as int == 45
+        i += 1
+    }
+    let first = i
+    let whole = digits(text, i, hi)
+    var end = whole
+    if end < hi && text[end] as int == 46 { end = digits(text, end + 1, hi) }
+    // A point with no digit on either side is no number.
+    if end == first || end == first + 1 && whole == first { return 0.0 }
+    if end < hi && (text[end] as int == 101 || text[end] as int == 69) {
+        var from = end + 1
+        if from < hi && (text[from] as int == 43 || text[from] as int == 45) { from += 1 }
+        let after = digits(text, from, hi)
+        if after > from { end = after }
+    }
+    var out = 0.0
+    if end == whole && whole - first <= 15 {
+        var n = 0
+        i = first
+        while i < whole {
+            n = n * 10 + (text[i] as int - 48)
+            i += 1
+        }
+        out = n as f64
+    } else {
+        out = exact(text, first, whole, end)
+    }
+    if negative then -out else out
+}
+
+// The nearest double to an unsigned decimal, its whole part ending at `whole`.
+fn exact(text: List[byte], first: int, whole: int, end: int) -> f64 {
+    var spelled = List[byte]()
+    // The library wants a digit on both sides of a point.
+    if whole == first { (mut spelled).push(48 as byte) }
+    var i = first
+    while i < end {
+        (mut spelled).push(text[i])
+        if text[i] as int == 46 && (i + 1 >= end || !is_digit(text[i + 1])) {
+            (mut spelled).push(48 as byte)
+        }
+        i += 1
+    }
+    let word = str_from_utf8(spelled) else "0"
+    decimal.parse_float(word) else 0.0
+}
+
+/// Write a whole number; `fraction` when it is not one, or too large for the
+/// digits to be exact here.
+pub fn put(mut out: List[byte], x: f64) -> () ! {fraction} {
+    if !(x > -1e18 && x < 1e18) { return fraction }
+    let n = x as int
+    if n as f64 != x { return fraction }
+    put_int(mut out, n)
+}
+
+/// Write an integer's decimal digits.
+pub fn put_int(mut out: List[byte], n: int) {
+    if n < 0 { (mut out).push(45 as byte) }
+    if n > -10 && n < 10 {
+        (mut out).push((48 + (if n < 0 then -n else n)) as byte)
+        return
+    }
+    var scale = 1
+    let size = if n < 0 then -n else n
+    while size / scale >= 10 { scale = scale * 10 }
+    while scale > 0 {
+        (mut out).push((48 + size / scale % 10) as byte)
+        scale = scale / 10
+    }
+}

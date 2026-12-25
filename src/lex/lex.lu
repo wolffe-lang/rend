@@ -473,6 +473,28 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     halt
 }
 
+/// A text with its escapes read as in a string constant, for `-F`.
+pub fn unescape(text: List[byte]) -> List[byte] {
+    var quoted = "\"".bytes()
+    var i = 0
+    while i < text.len {
+        let c = text[i] as int
+        // A quote is plain here, and a backslash at the end stands for itself.
+        if c == 34 || c == 92 && i + 1 == text.len { (mut quoted).push(92 as byte) }
+        (mut quoted).push(text[i])
+        if c == 92 && i + 1 < text.len {
+            i += 1
+            (mut quoted).push(text[i])
+        }
+        i += 1
+    }
+    (mut quoted).push(34 as byte)
+    var s = scan_new()
+    var p = pools_new()
+    next(mut s, quoted, mut p) else |_| { return copy text }
+    copy p.strings[s.value]
+}
+
 /// Read the token at s.start again as a regular expression between slashes.
 /// The parser calls this where an operand belongs and a `/` or `/=` stands.
 pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {

@@ -22,7 +22,12 @@ fn main() {
     let shown = cli.parse(args(["--rend-parse", "-x"]))
     assert(shown.action == "parse" && shown.program.len == 2)
     assert(cli.parse(args(["--rend-parse"])).action == "usage")
+    let joined = cli.parse(args(["-F:", "x"]))
+    assert(joined.action == "run" && joined.separated && joined.separator.len == 1)
+    let apart = cli.parse(args(["-F,", "-F", "t", "--", "-x"]))
+    assert(apart.program.len == 2 && apart.separator.len == 1)
+    assert(cli.parse(args(["-F"])).action == "usage" && cli.parse(args(["-F:"])).action == "usage")
     // What this build cannot do yet is refused, never ignored.
-    assert(cli.parse(args(["-F:", "x"])).action == "refused")
+    assert(cli.parse(args(["-v", "a=1", "x"])).action == "refused")
     assert(cli.parse(args(["x", "file"])).action == "refused")
 }

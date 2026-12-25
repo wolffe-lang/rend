@@ -1,5 +1,5 @@
-//! The command line: the program text as the first operand, `--version` and
-//! `--help`. Every option of awk (`-F`, `-v`, `-f`) and every operand after
+//! The command line: `-F` with a separator, the program text as the first
+//! operand, `--version` and `--help`. The other options of awk (`-v`, `-f`) and every operand after
 //! the program is refused by name until its milestone (CONTRACT.md, M9).
 //! `--rend-parse` is rend's own: it prints the program back as it was read. The
 //! version and help texts are rend's own.
@@ -13,6 +13,9 @@ pub struct Options {
     program: List[byte],
     /// What is refused, for "refused".
     problem: str,
+    /// The last `-F`'s text as given, when there was one.
+    separated: bool,
+    separator: List[byte],
 }
 
 /// The version text: rend's own, not gawk's.
@@ -23,16 +26,17 @@ pub fn version_lines() -> List[str] {
 /// The usage text for an invocation named `name`.
 pub fn usage_lines(name: str) -> List[str] {
     [
-        "Usage: {name} 'program'",
+        "Usage: {name} [-F separator] 'program'",
         "",
+        "  -F separator   set FS, to one character for now",
         "      --help     display this help and exit",
         "      --rend-parse 'program'",
         "                 print the program as rend reads it, every operator in",
         "                 parentheses, and do not run it",
         "      --version  output version information and exit",
         "",
-        "This build of rend reads the whole language and runs only BEGIN actions that",
-        "print string constants.",
+        "This build of rend reads the whole language and runs a part of it: rules",
+        "without patterns, fields, records, print, and whole-number arithmetic.",
         "The rest of awk is listed, not yet done, in CONTRACT.md.",
         "rend home page: <https://github.com/wolffe-lang/rend>.",
     ]
@@ -49,11 +53,19 @@ fn is(arg: List[byte], text: str) -> bool {
 }
 
 fn plain(action: str) -> Options {
-    Options { action: action, program: List[byte](), problem: "" }
+    Options {
+        action: action,
+        program: List[byte](),
+        problem: "",
+        separated: false,
+        separator: List[byte](),
+    }
 }
 
 fn refused(problem: str) -> Options {
-    Options { action: "refused", program: List[byte](), problem: problem }
+    var o = plain("refused")
+    o.problem = problem
+    o
 }
 
 /// Read the arguments after argv[0].
@@ -62,12 +74,26 @@ pub fn parse(args: List[List[byte]]) -> Options {
     if is(args[0], "--version") { return plain("version") }
     if is(args[0], "--help") { return plain("help") }
     let parsing = is(args[0], "--rend-parse")
-    var at = if parsing || is(args[0], "--") then 1 else 0
-    if at == 1 {
-        if args.len == 1 { return plain("usage") }
-    } else if args[0].len > 1 && args[0][0] == 45 as byte {
-        return refused("this build takes no options yet")
+    var o = plain(if parsing then "parse" else "run")
+    var at = if parsing then 1 else 0
+    while !parsing && at < args.len && args[at].len > 1 && args[at][0] as int == 45 {
+        if is(args[at], "--") {
+            at += 1
+            break
+        }
+        if args[at][1] as int != 70 { return refused("this build takes no option but -F yet") }
+        if args[at].len > 2 {
+            o.separator = args[at][2..args[at].len]
+        } else {
+            at += 1
+            if at == args.len { return plain("usage") }
+            o.separator = copy args[at]
+        }
+        o.separated = true
+        at += 1
     }
+    if at == args.len { return plain("usage") }
     if args.len > at + 1 { return refused("this build takes no operand after the program yet") }
-    Options { action: if parsing then "parse" else "run", program: copy args[at], problem: "" }
+    o.program = copy args[at]
+    o
 }

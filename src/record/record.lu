@@ -1,0 +1,395 @@
+//! The current record: where its bytes are, its fields, and the input it comes
+//! from.
+//!
+//! A record read whole from one chunk of input stays in that chunk, and a field
+//! is a pair of offsets, found only when it or a later one is asked for. A
+//! changed field's bytes go in a pool, and the record's own text is put together
+//! again only when something reads it. FS counts as it was when the record was
+//! read and OFS as it was when a field was changed, so whoever changes either
+//! first calls `split_all` or `whole` (gawk 5.4.2, measured).
+
+/// Fields are runs of anything but blanks, tabs and newlines.
+pub const BLANKS: int = 0
+
+/// Fields end at one given byte.
+pub const BYTE: int = 1
+
+/// Every byte is a field.
+pub const EACH: int = 2
+
+/// Records are paragraphs, and a newline ends a field too.
+pub const PARAGRAPHS: int = 2
+
+/// The record, its fields and the input.
+pub struct Record {
+    /// The last bytes read, and the first of them not yet in a record.
+    chunk: List[byte],
+    at: int,
+    ended: bool,
+    /// The record is bytes lo..hi of `text` when `apart`, else of `chunk`.
+    text: List[byte],
+    apart: bool,
+    lo: int,
+    hi: int,
+    /// Fields 1 on, at index 0 on. A start below 0 is place -start - 1 in `pool`.
+    starts: List[int],
+    ends: List[int],
+    /// Where the search for the next field goes on, or -1 when all are found.
+    next: int,
+    pool: List[byte],
+    /// Whether a field changed since the record's text was made.
+    stale: bool,
+    /// How fields are separated, by which byte, and whether a newline does too.
+    field_mode: int,
+    field_byte: byte,
+    lines_too: bool,
+    /// BYTE or PARAGRAPHS, and the byte.
+    record_mode: int,
+    record_byte: byte,
+    /// Whether the last record was a paragraph: the empty lines after it are its
+    /// own, whatever RS has become.
+    after_paragraph: bool,
+}
+
+/// An empty record, with awk's first separators.
+pub fn new() -> Record {
+    Record {
+        chunk: List[byte](),
+        at: 0,
+        ended: false,
+        text: List[byte](),
+        apart: true,
+        lo: 0,
+        hi: 0,
+        starts: List[int](),
+        ends: List[int](),
+        next: -1,
+        pool: List[byte](),
+        stale: false,
+        field_mode: BLANKS,
+        field_byte: 32 as byte,
+        lines_too: false,
+        record_mode: BYTE,
+        record_byte: 10 as byte,
+        after_paragraph: false,
+    }
+}
+
+fn copy_range(mut out: List[byte], from: List[byte], lo: int, hi: int) {
+    var i = lo
+    while i < hi {
+        (mut out).push(from[i])
+        i += 1
+    }
+}
+
+// Runs of bytes that are no blank, tab or newline, from `from` until `want`
+// fields are known: where to go on, or -1 at the end.
+fn find_blanks(
+    bytes: List[byte],
+    from: int,
+    hi: int,
+    want: int,
+    mut starts: List[int],
+    mut ends: List[int],
+) -> int {
+    var i = from
+    while starts.len < want {
+        while i < hi {
+            let c = bytes[i] as int
+            if c != 32 && c != 9 && c != 10 { break }
+            i += 1
+        }
+        if i >= hi { return -1 }
+        (mut starts).push(i)
+        while i < hi {
+            let c = bytes[i] as int
+            if c == 32 || c == 9 || c == 10 { break }
+            i += 1
+        }
+        (mut ends).push(i)
+    }
+    i
+}
+
+fn find_bytes(
+    bytes: List[byte],
+    from: int,
+    hi: int,
+    want: int,
+    separator: byte,
+    lines_too: bool,
+    mut starts: List[int],
+    mut ends: List[int],
+) -> int {
+    var i = from
+    var other = separator
+    if lines_too { other = 10 as byte }
+    while starts.len < want {
+        (mut starts).push(i)
+        while i < hi && bytes[i] != separator && bytes[i] != other { i += 1 }
+        (mut ends).push(i)
+        if i >= hi { return -1 }
+        i += 1
+    }
+    i
+}
+
+fn find_each(from: int, hi: int, want: int, mut starts: List[int], mut ends: List[int]) -> int {
+    var i = from
+    while starts.len < want {
+        if i >= hi { return -1 }
+        (mut starts).push(i)
+        i += 1
+        (mut ends).push(i)
+    }
+    i
+}
+
+// Find fields until `want` are known or there are no more.
+fn find(mut r: Record, want: int) {
+    if r.next < 0 || r.starts.len >= want { return }
+    if r.field_mode == EACH {
+        r.next = find_each(r.next, r.hi, want, mut r.starts, mut r.ends)
+    } else if r.field_mode == BLANKS {
+        r.next = if r.apart {
+            find_blanks(r.text, r.next, r.hi, want, mut r.starts, mut r.ends)
+        } else {
+            find_blanks(r.chunk, r.next, r.hi, want, mut r.starts, mut r.ends)
+        }
+    } else if r.apart {
+        r.next = find_bytes(
+            r.text,
+            r.next,
+            r.hi,
+            want,
+            r.field_byte,
+            r.lines_too,
+            mut r.starts,
+            mut r.ends,
+        )
+    } else {
+        r.next = find_bytes(
+            r.chunk,
+            r.next,
+            r.hi,
+            want,
+            r.field_byte,
+            r.lines_too,
+            mut r.starts,
+            mut r.ends,
+        )
+    }
+}
+
+/// Find every field, by the separators as they stand.
+pub fn split_all(mut r: Record) {
+    // No record has this many fields.
+    find(mut r, 1 << 60)
+}
+
+/// NF: how many fields there are.
+pub fn count(mut r: Record) -> int {
+    if r.next >= 0 { split_all(mut r) }
+    r.starts.len
+}
+
+// A new record: bytes lo..hi of `text` or `chunk`, not yet split.
+fn begin(mut r: Record, apart: bool, lo: int, hi: int) {
+    r.apart = apart
+    r.lo = lo
+    r.hi = hi
+    (mut r.starts).reset()
+    (mut r.ends).reset()
+    (mut r.pool).reset()
+    r.stale = false
+    r.lines_too = r.record_mode == PARAGRAPHS
+    r.next = if lo < hi then lo else -1
+}
+
+/// Make `bytes` the record, as an assignment to $0 does.
+pub fn set_whole(mut r: Record, bytes: List[byte]) {
+    (mut r.text).reset()
+    copy_range(mut r.text, bytes, 0, bytes.len)
+    begin(mut r, true, 0, bytes.len)
+}
+
+/// Make the record's text again when a field has changed, joined by `ofs`.
+pub fn whole(mut r: Record, ofs: List[byte]) {
+    if !r.stale { return }
+    var made = List[byte]()
+    for i in 0..r.starts.len {
+        if i > 0 { copy_range(mut made, ofs, 0, ofs.len) }
+        let from = made.len
+        put_field(r, i + 1, mut made)
+        r.starts[i] = from
+        r.ends[i] = made.len
+    }
+    r.lo = 0
+    r.hi = made.len
+    (mut r.text).reset()
+    copy_range(mut r.text, made, 0, made.len)
+    r.apart = true
+    (mut r.pool).reset()
+    r.stale = false
+}
+
+/// Add the record to `out`; `whole` has made it.
+pub fn put_whole(r: Record, mut out: List[byte]) {
+    if r.apart {
+        copy_range(mut out, r.text, r.lo, r.hi)
+    } else {
+        copy_range(mut out, r.chunk, r.lo, r.hi)
+    }
+}
+
+/// Find field `i` (1 on); false when the record has no such field.
+pub fn has(mut r: Record, i: int) -> bool {
+    if r.starts.len < i { find(mut r, i) }
+    i <= r.starts.len
+}
+
+/// Add field `i` to `out`; `has` has found it.
+pub fn put_field(r: Record, i: int, mut out: List[byte]) {
+    let start = r.starts[i - 1]
+    let end = r.ends[i - 1]
+    if start < 0 {
+        copy_range(mut out, r.pool, -start - 1, end)
+    } else if r.apart {
+        copy_range(mut out, r.text, start, end)
+    } else {
+        copy_range(mut out, r.chunk, start, end)
+    }
+}
+
+/// Give the record `n` fields, dropping the last ones or adding empty ones.
+pub fn resize(mut r: Record, n: int) {
+    split_all(mut r)
+    while r.starts.len > n {
+        drop_last(mut r.starts)
+        drop_last(mut r.ends)
+    }
+    while r.starts.len < n {
+        (mut r.starts).push(-1)
+        (mut r.ends).push(0)
+    }
+    r.stale = true
+}
+
+fn drop_last(mut list: List[int]) {
+    let _gone = (mut list).pop() else 0
+}
+
+/// Make `bytes` field `i` (1 on), adding empty fields before it when needed.
+pub fn set_field(mut r: Record, i: int, bytes: List[byte]) {
+    split_all(mut r)
+    if r.starts.len < i { resize(mut r, i) }
+    let from = r.pool.len
+    copy_range(mut r.pool, bytes, 0, bytes.len)
+    r.starts[i - 1] = -from - 1
+    r.ends[i - 1] = r.pool.len
+    r.stale = true
+}
+
+// Another chunk of standard input; false at its end.
+fn refill(mut r: Record) -> bool ! {io} {
+    if r.ended { return false }
+    let chunk = fs_read_chunk(0, 65536) else |e| match e {
+        eof => {
+            r.ended = true
+            return false
+        },
+        io => return io,
+    }
+    r.chunk = chunk
+    r.at = 0
+    true
+}
+
+// Read a record that ends at record_byte. Nothing of the last record is touched
+// until there is another: END still sees it.
+fn next_ended(mut r: Record) -> bool ! {io} {
+    var carried = false
+    while true {
+        let from = r.at
+        let end = bytes_find(r.chunk, r.record_byte, from) else -1
+        if end >= 0 {
+            r.at = end + 1
+            if carried {
+                copy_range(mut r.text, r.chunk, from, end)
+                let hi = r.text.len
+                begin(mut r, true, 0, hi)
+            } else {
+                begin(mut r, false, from, end)
+            }
+            return true
+        }
+        if from < r.chunk.len {
+            if !carried { (mut r.text).reset() }
+            carried = true
+            copy_range(mut r.text, r.chunk, from, r.chunk.len)
+            r.at = r.chunk.len
+            // The last record's place in `text` or `chunk` is gone.
+            let hi = r.text.len
+            begin(mut r, true, 0, hi)
+        }
+        if !refill(mut r)? {
+            if carried {
+                let hi = r.text.len
+                begin(mut r, true, 0, hi)
+            }
+            return carried
+        }
+    }
+    false
+}
+
+// Read a paragraph: lines up to an empty one, after any empty ones.
+fn next_paragraph(mut r: Record) -> bool ! {io} {
+    var started = false
+    var pending = false
+    while true {
+        while r.at < r.chunk.len {
+            let b = r.chunk[r.at]
+            r.at += 1
+            if b as int == 10 {
+                if pending {
+                    r.after_paragraph = true
+                    let hi = r.text.len
+                    begin(mut r, true, 0, hi)
+                    return true
+                }
+                pending = started
+                continue
+            }
+            if !started {
+                (mut r.text).reset()
+                started = true
+            }
+            if pending {
+                (mut r.text).push(10 as byte)
+                pending = false
+            }
+            (mut r.text).push(b)
+        }
+        if !refill(mut r)? {
+            if started {
+                let hi = r.text.len
+                begin(mut r, true, 0, hi)
+            }
+            return started
+        }
+    }
+    false
+}
+
+/// Read the next record; false at the end of the input, with the last record
+/// left as it is.
+pub fn next(mut r: Record) -> bool ! {io} {
+    while r.after_paragraph {
+        while r.at < r.chunk.len && r.chunk[r.at] as int == 10 { r.at += 1 }
+        if r.at < r.chunk.len || !refill(mut r)? { r.after_paragraph = false }
+    }
+    if r.record_mode == PARAGRAPHS { return next_paragraph(mut r)? }
+    next_ended(mut r)?
+}
