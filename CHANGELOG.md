@@ -14,3 +14,6 @@
 - Values: numbers, strings, and input that looks like a number; every operator but
   `~`, `!~` and `in`; `OFMT` and `CONVFMT`; octal and hexadecimal constants; numbers
   written with gawk's digits, checked on 20,000.
+- Patterns: expressions and ranges choose records; regular expressions, constant or
+  made while running, with `~`, `!~` and `match`; `FS` and `RS` as regular
+  expressions. The shortest-match operators, `a*?` and the like, are refused.

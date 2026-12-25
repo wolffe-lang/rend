@@ -146,7 +146,7 @@ Controls: a field compared as a string; an integral value past 2^53 put through
 with constants and with strings read as patterns, whose escapes are read twice;
 `$0` in `END`; `FS` and `RS` as regular expressions. The engine is described
 below.
-Cases: 289 tables, 8,920 generated (every pattern of 1 to 3 of 20 symbols, each
+Cases: 295 tables, 8,920 generated (every pattern of 1 to 3 of 20 symbols, each
 through `match()` on six strings, 8,220 without the 200 that ask for a shortest
 match; 700 seeded range and pattern programs).
 gawk 5.4.2 also takes the shortest-match operators of the 2024 standard, `a*?` and
@@ -228,7 +228,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,474 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,480 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 
@@ -236,13 +236,17 @@ awk's extended regular expressions fit the engine scent wrote and molt carries.
 rend carries the same files (`src/re/`), and `src/re_fit_test.lu` pins what they
 already answer: leftmost-longest spans, intervals, classes, and `^` and `$` at
 the ends of the string only. Between awk and the engine stand four things, which
-go in rend's own `awk_*.lu` files:
+are in rend's own `src/pattern/pattern.lu`:
 
 1. **Newlines.** The engine never lets a match cross its line terminator; awk's
-   `.` and `[^x]` match a newline. As in molt, each search uses a compile whose
-   terminator is a byte that neither the pattern nor the text holds.
+   `.` and `[^x]` match a newline. A pattern is compiled with NUL as its
+   terminator; when a text holds a NUL, a stand-in with another byte, one that
+   neither the pattern nor the text holds, serves that text and those after it.
+   When the text holds every byte there is, the run stops with a message.
 2. **Empty matches.** The engine reports nonempty spans only. `gsub` and `match`
-   need the empty ones placed.
+   need the empty ones placed. Whether a pattern can match nothing at a place
+   depends only on whether that is the start, the end, after a word's byte or
+   before one, so it is worked out once, as sixteen bits.
 3. **Strictness.** gawk refuses a repeat with nothing before it (`/+a/`), which
    the engine, like grep, accepts. A check runs before the compile, with gawk's
    messages.
