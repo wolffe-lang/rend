@@ -19,6 +19,9 @@ m5-flow.jsonl: seeded programs of nested loops and tests, with break, continue, 
 Every loop counts a variable of its own up to at most 4, and they nest at most 3 deep.
 m5-substr.jsonl: substr of 9 starts, 9 lengths and 5 texts. m5-gsub.jsonl: gsub of 30 patterns, 12
 replacements and 8 texts.
+m6-arrays.jsonl: seeded programs that store, read, count, delete, split and go through two arrays,
+printed whole at the end and compared as sorted lines. An array has at most a few dozen keys, a
+stored text at most 12 bytes, and what a `for (k in a)` does here is the same in any order.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -341,6 +344,53 @@ def flow():
                    stdin={'text': '1 b\na 2\n3\n\nb a c\n'}, section='m5-flow')
 
 
+ARRAYS_FLOOR = 2000
+
+
+def arrays():
+    rng = Seeded(0x61727261)
+
+    def key():
+        return rng.of(['$1', '$2', 'NR', 'n', 'n % 3', '1', '"1"', '01', '"01"', '"x"', '"a b"', 'u', '0.1 + 0.2', '1.5', '-1', '1, 2', '$1, NR', '$1 $2', 'NF', '1e3',
+                       'b[1]', 'a[$1]', 'length(a)', '"n" n % 4', '$1 + 0'])
+
+    def value():
+        return rng.of(['n', '$1', '$2', '"v"', '3', '0.5', 'u', 'NR', '$0', 'a[%s]' % key(), 'b[%s]' % key(), '(%s) in a' % rng.of(['1', '$1', '$1, NR', 'n % 3']), 'length(b)',
+                       'substr(a[%s] $1, 1, 12)' % key()])
+
+    def test():
+        return rng.of(['%s in a' % rng.of(['$1', '"x"', 'n', '1', '"1.5"']), '!(%s in b)' % rng.of(['$2', 'NR', '3']), '(1, 2) in a', 'a[%s]' % key(), '!b[%s]++' % key(), 'a[%s] > b[%s]' % (key(), key()),
+                       'a[%s] == %s' % (key(), rng.of(['1', '"1"', '$1', '""'])), 'length(a) > %d' % (1 + rng.below(6)), 'n % 2'])
+
+    def statement(depth):
+        kind, name = rng.below(13), rng.of(['a', 'a', 'b'])
+        if kind < 4:
+            return '%s[%s] = %s' % (name, key(), value())
+        if kind == 4:
+            return '%s[%s]%s' % (name, key(), rng.of(['++', '--', ' += 2', ' *= 3', ' -= n', '']))
+        if kind == 5:
+            return 'n += split(%s, %s%s)' % (rng.of(['$0', '$1', '"3 1 2"', '"b,c d"', 'a[1]']), name, rng.of(['', ', " "', ', ","', ', /[ ,]/', ', ""', ', 1']))
+        if kind == 6:
+            return 'delete %s%s' % (name, rng.of(['[%s]' % key(), '[%s]' % key(), '[$1]', '']))
+        if kind == 7:
+            return '%s(/[a-c1]/, "<&>", %s[%s])' % (rng.of(['sub', 'gsub']), name, rng.of(['$1', '1', '"x"']))
+        if kind == 8:
+            other = 'b' if name == 'a' else 'a'
+            return 'for (k in %s) %s' % (name, rng.of(['print NR, k, %s[k], (k in %s)' % (name, other), 'c[k] = %s[k]' % name, 'delete %s[k]' % other, 'n += length(k)', 'if (k + 0 > 1) delete %s[k]' % name,
+                                                          '{ if (k ~ /[2-9]/) continue; print k }', 'if (k in %s) n++' % other]))
+        if kind == 9:
+            return 'print %s, %s' % (value(), value())
+        if kind == 10:
+            return 'n++'
+        if depth == 0:
+            return 'a[$1] = a[$1] + 1'
+        return 'if (%s) { %s }' % (test(), statement(depth - 1)) + (' else { %s }' % statement(depth - 1) if rng.below(2) else '')
+    for k in range(1, ARRAYS_FLOOR + 1):
+        yield dict(name='m6-a-%04d' % k, argv=['{ %s } END { for (k in a) print "a", k, a[k]; for (k in b) print "b", k, b[k]; for (k in c) print "c", k; print n, length(a) }' % (
+            '; '.join(statement(2) for _ in range(2 + rng.below(4))))],
+                   stdin={'text': rng.of(['1 b\na 2\n\n3 c,d\na 1\n', 'x y\n2 1.5\nx 01\n1 1\n', '10 9\n9 10\nb,c 1\nb a\n'])}, section='m6-arrays', order='free')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -355,6 +405,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm4-rules.jsonl', rules, RULES_FLOOR),
           (CASES / 'm5-flow.jsonl', flow, FLOW_FLOOR), (CASES / 'm5-substr.jsonl', substrings, SUBSTR_FLOOR),
           (CASES / 'm5-gsub.jsonl', replacements, GSUB_FLOOR),
+          (CASES / 'm6-arrays.jsonl', arrays, ARRAYS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
