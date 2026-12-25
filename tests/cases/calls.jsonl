@@ -265,3 +265,7 @@
 {"name":"u-order-43","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { x[\"a\"] = 1; y = x[\"a\"] = n(); print y, x[\"a\"]; y = z = n(); print y, z; print (q = n()) + q }"],"section":"calls"}
 {"name":"u-order-44","argv":["function f(x) { return x * 2 } BEGIN { print f(f(f(f(1)))), f(1) + f(2) * f(3) - f(4) / f(1), f(1) f(2) f(3), f(f(1) + f(2)) }"],"section":"calls"}
 {"name":"u-order-45","argv":["function f(x) { return x } BEGIN { \"echo \" f(\"one\") | getline v; print v; print f(\"two\") | (\"ca\" f(\"t\")); close(\"ca\" f(\"t\")); print system(\"exit \" f(3)) }"],"section":"calls"}
+{"name":"u-chain-1","argv":["BEGIN { x = 3; y = \"4\"; z = x += y -= 1; print x, y, z; a[1] = a[2] = b = \"s\"; print a[1] a[2] b; $3 = x = $1 = \"f\"; print; print NF }"],"section":"calls"}
+{"name":"u-chain-2","argv":["BEGIN { i = 1; $(i++) = a[i++] = i++; print $1, a[2], i; x = y = u; print x == 0, x == \"\", length(y); k = j *= m = 2; print k, j, m }"],"section":"calls"}
+{"name":"u-chain-3","argv":["BEGIN { x = 5; y = x /= x = 2; print x, y; z = 0; w = x %= z }"],"section":"calls"}
+{"name":"u-chain-4","argv":["function f(v) { return v \"!\" } BEGIN { x = y = f(z = 7); print x, y, z; a[f(1)] = b = f(2); for (k in a) print k, a[k], b }"],"section":"calls"}
