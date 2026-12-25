@@ -791,6 +791,25 @@ fn alike(a: Places, b: Places) -> bool {
     true
 }
 
+// Of some places those that were not come to before, for fewer turns lead there. So each
+// place of a text is gone on from once.
+fn fresh(p: Places, mut seen: List[bool], from: int) -> Places {
+    var out = Places { at: List[int](), costs: List[int]() }
+    for i in 0..p.at.len {
+        if seen[p.at[i] - from] { continue }
+        seen[p.at[i] - from] = true
+        (mut out.at).push(p.at[i])
+        (mut out.costs).push(p.costs[i])
+    }
+    out
+}
+
+fn unseen(r: Room) -> List[bool] {
+    var seen = List[bool]()
+    for _ in r.from..r.to + 1 { (mut seen).push(false) }
+    seen
+}
+
 // The turns of a repeat: as few as will do, and the last, which alone has a say in the
 // groups, starts as late as it can.
 fn long_turns(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
@@ -803,14 +822,17 @@ fn long_turns(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part
     var before = only(p.from)
     var best = only(p.from)
     var least = -1
+    var seen = unseen(r)
     for done in 1..most + 1 {
-        let ends = reach(g.ahead[n.a], g.sets, text, r, before, false, p.flat)
+        var ends = reach(g.ahead[n.a], g.sets, text, r, before, false, p.flat)
         let cost = cost_at(ends, p.to)
         if done >= fewest && cost >= 0 && (least < 0 || cost < least) {
             least = cost
             best = copy before
             if free { break }
         }
+        // Where a turn costs, a longer way may be the cheaper one.
+        if free && done >= fewest { ends = fresh(ends, mut seen, r.from) }
         if ends.at.len == 0 || done > fewest && alike(ends, before) { break }
         before = ends
     }
@@ -831,11 +853,12 @@ fn few_turns(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]
     let n = copy g.nodes[p.node]
     let least = if n.low > 1 then n.low else 1
     var after = [only(p.to)]
+    var seen = unseen(r)
     while after.len - 1 < least || cost_at(after[after.len - 1], p.from) < 0 {
         if n.high >= 0 && after.len > n.high { return }
-        let before = reach(g.back[n.a], g.sets, text, r, after[after.len - 1], true, true)
+        var before = reach(g.back[n.a], g.sets, text, r, after[after.len - 1], true, true)
+        if after.len >= least { before = fresh(before, mut seen, r.from) }
         if before.at.len == 0 { return }
-        if after.len > least && alike(before, after[after.len - 1]) { return }
         (mut after).push(before)
     }
     var at = p.from
