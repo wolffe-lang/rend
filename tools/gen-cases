@@ -31,6 +31,10 @@ end before its status is asked for, and nothing is printed that two processes co
 m8-calls.jsonl: seeded programs of three functions. Each calls only those before it, but for one that
 calls itself at most 4 deep and at most twice at each depth; loops go round at most 3 times and a text
 kept is at most 12 bytes. Arrays are printed whole at the end and compared as sorted lines.
+m9-broken.jsonl: programs from the slices above and from tests/parse/tables.jsonl with one token
+taken out, for what is said of them. Two rules before each leave at once, so that one which is still a
+program does nothing.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -51,6 +55,7 @@ import argparse
 import itertools
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -533,6 +538,34 @@ def calls():
                    stdin={'text': rng.of(['1 b\na 2\n3\n', 'x y\n2 1.5\n0 7\nq\n', '2 9\n1 10\n'])}, section='m8-calls', order='free')
 
 
+BROKEN_FLOOR = 1500
+TOKEN = re.compile(r'"(?:[^"\\\n]|\\.)*"|[A-Za-z_]\w*|\d+\.?\d*|&&|\|\||\+\+|--|>>|[-+*/%^<>=!]=|[^ \t]')
+# What only gawk has, and rend refuses by name.
+GAWKS = re.compile(r'BEGINFILE|ENDFILE|\b(and|asorti?|bindtextdomain|case|compl|dcn?gettext|default|gensub|isarray|lshift|mkbool|or|'
+                   r'patsplit|rshift|strtonum|switch|typeof|xor)\b|@|\]\s*\[|\|&|/dev/|\?\?|[*+}]\?|[^\x00-\x7f]')
+
+
+def broken():
+    rng = Seeded(0x62726F6B)
+    tables = [json.loads(line)['program'] for line in (PARSE / 'tables.jsonl').read_text().splitlines()]
+    pools = [tables, tables] + [[c['argv'][-1] for c in rows()] for rows in (flow, calls, rules, streams, arrays)]
+    pools = [[p for p in pool if not GAWKS.search(p)] for pool in pools]
+    seen = set()
+    k = 0
+    while k < BROKEN_FLOOR:
+        text = rng.of(rng.of(pools))
+        tokens = list(TOKEN.finditer(text))
+        if len(tokens) < 3:
+            continue
+        gone = rng.of(tokens)
+        program = 'BEGIN { exit } END { exit }\n' + text[:gone.start()] + text[gone.end():]
+        if program in seen or GAWKS.search(program):
+            continue
+        seen.add(program)
+        k += 1
+        yield dict(name='m9-b-%04d' % k, argv=[program], section='m9-broken')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -549,7 +582,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm5-gsub.jsonl', replacements, GSUB_FLOOR),
           (CASES / 'm6-arrays.jsonl', arrays, ARRAYS_FLOOR),
           (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
-          (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR),
+          (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
