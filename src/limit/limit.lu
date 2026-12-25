@@ -1,0 +1,105 @@
+//! How large the system lets this process's stack grow, for stopping with a message
+//! before function calls pass its end. All of this goes when calls no longer take
+//! stack (CONTRACT.md, M8b).
+//!
+//! wolf has no call that asks. Linux shows a process its limits as a table in
+//! `/proc/self/limits`; elsewhere a shell, which is given the same limits as the
+//! process that starts it, answers `ulimit -s`.
+
+use stream
+
+/// No limit is set.
+pub const ENDLESS: int = 1000000000000000
+
+/// What calls may take when the limit cannot be read: three quarters of a megabyte.
+pub const UNREAD: int = 786432
+
+/// What calls may take before it is worth asking: three quarters of 256 KiB.
+pub const UNASKED: int = 196608
+
+// More than either answer is long.
+const MOST: int = 65536
+
+// The amount written at `from`, after blanks: ENDLESS for the word or for more than
+// that, or -1 when there is none.
+fn amount(text: List[byte], from: int) -> int {
+    var i = from
+    while i < text.len && text[i] as int == 32 { i += 1 }
+    if holds(text, i, "unlimited") { return ENDLESS }
+    var n: int = -1
+    while i < text.len && text[i] as int >= 48 && text[i] as int <= 57 {
+        n = (if n < 0 then 0 else n * 10) + text[i] as int - 48
+        if n >= ENDLESS { return ENDLESS }
+        i += 1
+    }
+    n
+}
+
+// Whether `word` stands at `from`.
+fn holds(text: List[byte], from: int, word: str) -> bool {
+    var i = from
+    for b in word.bytes() {
+        if i >= text.len || text[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+/// The stack's limit in bytes in the text of `/proc/self/limits`, the one in force
+/// and not the highest it may be raised to; ENDLESS, or -1 when it is not there.
+pub fn from_table(text: List[byte]) -> int {
+    let row = "Max stack size"
+    for i in 0..text.len {
+        if (i == 0 || text[i - 1] as int == 10) && holds(text, i, row) {
+            return amount(text, i + row.len)
+        }
+    }
+    -1
+}
+
+/// The stack's limit in bytes in what `ulimit -s` prints, which counts in units of
+/// 1024; ENDLESS, or -1 when it is no answer.
+pub fn from_shell(text: List[byte]) -> int {
+    let n = amount(text, 0)
+    if n < 0 || n >= ENDLESS / 1024 { return if n < 0 then -1 else ENDLESS }
+    n * 1024
+}
+
+/// How much of a stack of that limit calls may take. The arguments and the
+/// environment lie on it too, and may fill a quarter.
+pub fn for_calls(limit: int) -> int {
+    if limit < 0 then UNREAD else limit - limit / 4
+}
+
+fn contents(fd: int) -> List[byte] {
+    var all = List[byte]()
+    while all.len < MOST {
+        let got = fs_read_chunk(fd, 4096) else |_| { return all }
+        for b in got { (mut all).push(b) }
+    }
+    all
+}
+
+fn table() -> List[byte] {
+    let fd = fs_open("/proc/self/limits") else |_| { return List[byte]() }
+    let text = contents(fd)
+    fs_close(fd) else |_| {}
+    text
+}
+
+fn shell() -> List[byte] {
+    let (ours, theirs) = os_pipe() else |_| { return List[byte]() }
+    let words = "ulimit -s 2>/dev/null".bytes()
+    let child = stream.start(words, 0, theirs) else |_| { -1 }
+    fs_close(theirs) else |_| {}
+    let text = if child < 0 then List[byte]() else contents(ours)
+    fs_close(ours) else |_| {}
+    if child >= 0 { let _status = stream.ended(child) }
+    text
+}
+
+/// The limit of this process's stack in bytes: ENDLESS, or -1 when neither way tells.
+pub fn of_stack() -> int {
+    let shown = from_table(table())
+    if shown >= 0 then shown else from_shell(shell())
+}

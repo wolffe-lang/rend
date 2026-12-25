@@ -147,9 +147,9 @@ pub fn find_in(ins: List[In], name: List[byte], command: bool) -> int {
     -1
 }
 
-// Start `sh -c text` with `input` and `out` as its standard input and output. The
-// last word is what the shell calls itself.
-fn start(text: List[byte], input: int, out: int) -> int ! {failed} {
+/// Start `sh -c text` with `input` and `out` as its standard input and output. The
+/// last word is what the shell calls itself.
+pub fn start(text: List[byte], input: int, out: int) -> int ! {failed} {
     let words = str_from_utf8(text) else { return failed }
     var args = List[str]()
     (mut args).push("-c")
@@ -165,9 +165,9 @@ fn start(text: List[byte], input: int, out: int) -> int ! {failed} {
     os_spawn_fds("/bin/sh", args, map) else |_| { return failed }
 }
 
-// How a command ended: its status, or 256 and the signal, or 512 and the signal when
-// it left a core.
-fn ended(child: int) -> int {
+/// How a command ended: its status, or 256 and the signal, or 512 and the signal when
+/// it left a core.
+pub fn ended(child: int) -> int {
     let status = os_wait_status_core(child) else |_| { return -1 }
     if status < 0 then 256 - status else status
 }
