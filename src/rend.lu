@@ -44,12 +44,19 @@ fn main() -> int {
         fs_write_chunk(1, show.program(program)) else |_| { return 2 }
         return 0
     }
+    let refused = run.unfinished(program)
+    if refused > 0 {
+        eprint(
+            "{name}: cmd. line:{refused}: fatal: hexadecimal floating point constants require an exponent",
+        )
+        return 2
+    }
     let line = run.beyond(program)
     if line > 0 {
         eprint("{name}: line {line}: this build reads this and does not run it yet")
         return 2
     }
-    var machine = run.new(program)
+    var machine = run.new(program, name)
     var out = List[byte]()
     var status = 0
     if o.separated {

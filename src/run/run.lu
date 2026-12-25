@@ -8,20 +8,15 @@
 //!
 //! `beyond` finds, before anything runs, what this build reads and cannot run
 //! yet. A few things only show while running: a separator that is a regular
-//! expression, and a number that is not whole.
+//! expression, and a number format that is not one of a double.
 
+use digits
 use lex
 use num
 use parse
 use record
 
-/// Never assigned: both "" and 0.
-const UNSET: int = 0
-
-const NUMBER: int = 1
-
-const TEXT: int = 2
-
+// `kind` is one of record's. An INPUT value's number is not found until asked for.
 struct Value {
     kind: int,
     number: f64,
@@ -45,6 +40,10 @@ const OFS: int = 6
 
 const ORS: int = 7
 
+const OFMT: int = 8
+
+const CONVFMT: int = 9
+
 /// The state of a run.
 pub struct Machine {
     /// Each variable, by its name's index: its value in three lists, and what is
@@ -63,6 +62,17 @@ pub struct Machine {
     record: record.Record,
     ofs: List[byte],
     ors: List[byte],
+    ofmt: digits.Format,
+    convfmt: digits.Format,
+    work: digits.Work,
+    /// The formats already warned of.
+    warned: List[List[byte]],
+    /// NF's own value, as it was assigned, holds for this turn of the record and
+    /// this many fields.
+    nf_turn: int,
+    nf_count: int,
+    /// Awk's name, for messages.
+    name: str,
     /// Why the run stopped, or nothing.
     problem: List[byte],
 }
@@ -73,7 +83,7 @@ fn child(program: parse.Program, at: int, i: int) -> int {
 
 // The roles and names of the variables this build keeps.
 fn role_of(name: List[byte]) -> int {
-    let known = ["NF", "NR", "FNR", "FS", "RS", "OFS", "ORS"]
+    let known = ["NF", "NR", "FNR", "FS", "RS", "OFS", "ORS", "OFMT", "CONVFMT"]
     for i in 0..known.len {
         if lex.spells(name, 0, name.len, known[i]) { return i + 1 }
     }
@@ -88,7 +98,6 @@ fn unkept(name: List[byte]) -> bool {
         "ARGIND",
         "ARGV",
         "BINMODE",
-        "CONVFMT",
         "ENVIRON",
         "ERRNO",
         "FIELDWIDTHS",
@@ -97,7 +106,6 @@ fn unkept(name: List[byte]) -> bool {
         "FUNCTAB",
         "IGNORECASE",
         "LINT",
-        "OFMT",
         "PREC",
         "PROCINFO",
         "RLENGTH",
@@ -113,22 +121,12 @@ fn unkept(name: List[byte]) -> bool {
     false
 }
 
-// A decimal constant: digits, a point, digits. Hexadecimal, octal and exponents
-// come with the milestone on values.
-fn plain_number(raw: List[byte]) -> bool {
-    for b in raw {
-        let c = b as int
-        if c != 46 && (c < 48 || c > 57) { return false }
-    }
-    raw.len == 1 || raw[0] as int != 48 || raw[1] as int == 46
-}
-
 // The line of the first thing under an expression that this cannot run, or 0.
 fn beyond_expression(program: parse.Program, at: int) -> int {
     let kind = program.nodes[at].kind
     let value = program.nodes[at].value
     let line = program.nodes[at].line
-    if kind == parse.NUMBER { return if plain_number(program.pools.raws[value]) then 0 else line }
+    if kind == parse.NUMBER { return 0 }
     if kind == parse.STRING { return if program.pools.unread[value] then line else 0 }
     if kind == parse.NAME { return if unkept(program.pools.names[value]) then line else 0 }
     let runs = kind == parse.FIELD ||
@@ -136,9 +134,13 @@ fn beyond_expression(program: parse.Program, at: int) -> int {
         kind == parse.BEFORE ||
         kind == parse.AFTER ||
         kind == parse.PAREN ||
-        kind == parse.ASSIGN && value != 47 && value != 37 && value != 94 ||
-        kind == parse.BINARY && value != 47 && value != 37 && value != 94 ||
-        kind == parse.UNARY && value != 33
+        kind == parse.ASSIGN ||
+        kind == parse.BINARY ||
+        kind == parse.UNARY ||
+        kind == parse.COMPARE ||
+        kind == parse.AND ||
+        kind == parse.OR ||
+        kind == parse.CONDITION
     if !runs { return line }
     for i in 0..program.nodes[at].count {
         let inner = beyond_expression(program, child(program, at, i))
@@ -166,10 +168,20 @@ fn beyond_statement(program: parse.Program, at: int) -> int {
     0
 }
 
+/// The line of a constant gawk refuses before running, or 0.
+pub fn unfinished(program: parse.Program) -> int {
+    for node in program.nodes {
+        if node.kind == parse.NUMBER && num.unfinished(program.pools.raws[node.value]) {
+            return node.line
+        }
+    }
+    0
+}
+
 /// The line of the first thing in the program this build cannot run, or 0. It
 /// runs BEGIN, END and rules without a pattern, whose statements are `print`
-/// without a redirection and expressions over fields, variables, constants,
-/// whole-number arithmetic and concatenation.
+/// without a redirection and expressions over fields, variables and constants
+/// with every operator but `~`, `!~` and `in`.
 pub fn beyond(program: parse.Program) -> int {
     for item in program.items {
         let kind = program.nodes[item].kind
@@ -182,7 +194,7 @@ pub fn beyond(program: parse.Program) -> int {
 }
 
 /// A machine at the start of a run.
-pub fn new(program: parse.Program) -> Machine {
+pub fn new(program: parse.Program, name: str) -> Machine {
     var m = Machine {
         kinds: List[int](),
         numbers: List[f64](),
@@ -196,9 +208,16 @@ pub fn new(program: parse.Program) -> Machine {
         record: record.new(),
         ofs: " ".bytes(),
         ors: "\n".bytes(),
+        ofmt: digits.format("%.6g".bytes()),
+        convfmt: digits.format("%.6g".bytes()),
+        work: digits.new(),
+        warned: List[List[byte]](),
+        nf_turn: -1,
+        nf_count: 0,
+        name: name,
         problem: List[byte](),
     }
-    for raw in program.pools.raws { (mut m.constants).push(num.parse(raw, 0, raw.len)) }
+    for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i])
         if role == NR { m.nr_at = i }
@@ -207,13 +226,23 @@ pub fn new(program: parse.Program) -> Machine {
             " "
         } else if role == RS || role == ORS {
             "\n"
+        } else if role == OFMT || role == CONVFMT {
+            "%.6g"
         } else {
             ""
         }
         (mut m.roles).push(role)
         (mut m.texts).push(first.bytes())
         (mut m.numbers).push(0.0)
-        (mut m.kinds).push(if role == PLAIN then UNSET else if role <= FNR then NUMBER else TEXT)
+        (mut m.kinds).push(
+            if role == PLAIN {
+                record.UNSET
+            } else if role <= FNR {
+                record.NUMBER
+            } else {
+                record.TEXT
+            },
+        )
     }
     m
 }
@@ -222,6 +251,18 @@ fn stop(mut m: Machine, problem: str) -> () ! {halt} {
     (mut m.problem).reset()
     for b in problem.bytes() { (mut m.problem).push(b) }
     halt
+}
+
+// Where the run is, as gawk says it: the program's line, and the input's when a
+// record has been read.
+fn place(m: Machine, line: int) -> str {
+    let n = m.fnr as int
+    if n > 0 then "cmd. line:{line}: (FILENAME=- FNR={n})" else "cmd. line:{line}:"
+}
+
+fn fatal(mut m: Machine, line: int, what: str) -> () ! {halt} {
+    let whole = "{place(m, line)} fatal: {what}"
+    stop(mut m, whole)?
 }
 
 const FULL: int = 65536
@@ -243,9 +284,16 @@ fn keep(mut place: List[byte], bytes: List[byte]) {
     append_bytes(mut place, bytes)
 }
 
-fn append_number(mut m: Machine, mut out: List[byte], x: f64) -> () ! {halt} {
-    num.put(mut out, x) else |_| {
-        return stop(mut m, "this build does not write a number that is not whole yet")?
+// Add a number's text, by OFMT when it is printed and CONVFMT otherwise.
+fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> () ! {halt} {
+    if x == x && x - x == 0.0 && !(if printed then m.ofmt.known else m.convfmt.known) {
+        let whole = x > -1e18 && x < 1e18 && x as int as f64 != x
+        if whole { stop(mut m, "this build does not write numbers by that format yet")? }
+    }
+    if printed {
+        num.put(mut out, x, m.ofmt, mut m.work)
+    } else {
+        num.put(mut out, x, m.convfmt, mut m.work)
     }
 }
 
@@ -253,80 +301,190 @@ fn append_number(mut m: Machine, mut out: List[byte], x: f64) -> () ! {halt} {
 fn field_number(program: parse.Program, mut m: Machine, at: int) -> int ! {halt} {
     let operand = child(program, at, 0)
     let x = number(program, mut m, operand)?
-    if x <= -1.0 { stop(mut m, "attempt to access field {x as int}")? }
+    if x <= -1.0 { fatal(mut m, program.nodes[at].line, "attempt to access field {x as int}")? }
     if x > 1e9 { return 1000000000 }
     x as int
 }
 
-fn append_field(mut m: Machine, i: int, mut out: List[byte]) {
+fn append_field(mut m: Machine, i: int, mut out: List[byte], printed: bool) -> () ! {halt} {
     if i == 0 {
-        record.whole(mut m.record, m.ofs)
-        record.put_whole(m.record, mut out)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        if m.record.kind == record.NUMBER {
+            let x = m.record.number
+            append_number(mut m, mut out, x, printed)?
+        } else {
+            record.put_whole(m.record, mut out)
+        }
     } else if record.has(mut m.record, i) {
-        record.put_field(m.record, i, mut out)
+        if record.kind_of(m.record, i) == record.NUMBER {
+            let x = record.number(mut m.record, i)
+            append_number(mut m, mut out, x, printed)?
+        } else {
+            record.put_field(m.record, i, mut out)
+        }
     }
 }
 
-fn append_variable(mut m: Machine, slot: int, mut out: List[byte]) -> () ! {halt} {
-    if m.roles[slot] == NF {
+// Whether NF still has the value it was assigned, not just that many fields.
+fn nf_kept(mut m: Machine) -> bool {
+    m.nf_turn == m.record.turn && m.nf_count == record.count(mut m.record)
+}
+
+fn append_variable(mut m: Machine, slot: int, mut out: List[byte], printed: bool) -> () ! {halt} {
+    if m.roles[slot] == NF && !nf_kept(mut m) {
         num.put_int(mut out, record.count(mut m.record))
         return
     }
     let kind = m.kinds[slot]
-    if kind == TEXT {
-        append_bytes(mut out, m.texts[slot])
-    } else if kind == NUMBER {
+    if kind == record.NUMBER {
         let x = m.numbers[slot]
-        append_number(mut m, mut out, x)?
+        append_number(mut m, mut out, x, printed)?
+    } else if kind != record.UNSET {
+        append_bytes(mut out, m.texts[slot])
     }
 }
 
-// Add an expression's text to `out`.
-fn append(program: parse.Program, mut m: Machine, at: int, mut out: List[byte]) -> () ! {halt} {
+fn append_value(mut m: Machine, v: Value, mut out: List[byte], printed: bool) -> () ! {halt} {
+    if v.kind == record.NUMBER {
+        append_number(mut m, mut out, v.number, printed)?
+    } else {
+        append_bytes(mut out, v.text)
+    }
+}
+
+// Add an expression's text to `out`. `printed` is for the whole of an item of
+// `print`, whose number goes by OFMT.
+fn append(
+    program: parse.Program,
+    mut m: Machine,
+    at: int,
+    mut out: List[byte],
+    printed: bool,
+) -> () ! {halt} {
     let kind = program.nodes[at].kind
     let slot = program.nodes[at].value
     if kind == parse.FIELD {
         let i = field_number(program, mut m, at)?
-        append_field(mut m, i, mut out)
+        append_field(mut m, i, mut out, printed)?
     } else if kind == parse.STRING {
         append_bytes(mut out, program.pools.strings[slot])
     } else if kind == parse.NAME {
-        append_variable(mut m, slot, mut out)?
+        append_variable(mut m, slot, mut out, printed)?
     } else if kind == parse.CONCAT {
-        append(program, mut m, child(program, at, 0), mut out)?
-        append(program, mut m, child(program, at, 1), mut out)?
+        append(program, mut m, child(program, at, 0), mut out, false)?
+        append(program, mut m, child(program, at, 1), mut out, false)?
     } else if kind == parse.PAREN {
-        append(program, mut m, child(program, at, 0), mut out)?
-    } else if kind == parse.ASSIGN && program.nodes[at].value == 0 {
+        append(program, mut m, child(program, at, 0), mut out, printed)?
+    } else if kind == parse.CONDITION {
+        let chosen = if truth(program, mut m, child(program, at, 0))? then 1 else 2
+        append(program, mut m, child(program, at, chosen), mut out, printed)?
+    } else if kind == parse.ASSIGN && slot == 0 {
         let v = value(program, mut m, at)?
-        if v.kind == TEXT {
-            append_bytes(mut out, v.text)
-        } else if v.kind == NUMBER {
-            append_number(mut m, mut out, v.number)?
-        }
+        append_value(mut m, v, mut out, printed)?
     } else {
         let x = number(program, mut m, at)?
-        append_number(mut m, mut out, x)?
+        append_number(mut m, mut out, x, printed)?
     }
 }
 
 fn variable_number(mut m: Machine, slot: int) -> f64 {
-    if m.roles[slot] == NF { return record.count(mut m.record) as f64 }
-    if m.kinds[slot] == TEXT { return num.parse(m.texts[slot], 0, m.texts[slot].len) }
+    if m.roles[slot] == NF && !nf_kept(mut m) { return record.count(mut m.record) as f64 }
+    let kind = m.kinds[slot]
+    if kind == record.TEXT || kind == record.INPUT {
+        return num.parse(m.texts[slot], 0, m.texts[slot].len)
+    }
     m.numbers[slot]
 }
 
-fn field_value(mut m: Machine, i: int) -> f64 {
+fn field_worth(mut m: Machine, i: int) -> f64 ! {halt} {
     if i > 0 { return record.number(mut m.record, i) }
+    if m.record.kind == record.NUMBER && !m.record.stale { return m.record.number }
     var text = List[byte]()
-    append_field(mut m, i, mut text)
+    append_field(mut m, i, mut text, false)?
     num.parse(text, 0, text.len)
 }
 
-fn calculate(op: int, a: f64, b: f64) -> f64 {
+// `line` is the program's, for the message when there is nothing to divide by.
+fn calculate(mut m: Machine, op: int, a: f64, b: f64, line: int, assigning: bool) -> f64 ! {halt} {
     if op == 43 { return a + b }
     if op == 45 { return a - b }
-    a * b
+    if op == 42 { return a * b }
+    if op == 94 { return num.power(a, b) }
+    if b == 0.0 {
+        let where = if op == 37 {
+            if assigning then " in `%='" else " in `%'"
+        } else if assigning then " in `/='" else ""
+        fatal(mut m, line, "division by zero attempted{where}")?
+    }
+    if op == 47 then a / b else a % b
+}
+
+// Whether a value is true: a number that is not 0, or text that is not empty.
+// Input that looks like a number is one.
+fn true_value(v: Value) -> bool {
+    if v.kind == record.NUMBER { return v.number != 0.0 }
+    if v.kind == record.INPUT && num.looks(v.text, 0, v.text.len) {
+        return num.parse(v.text, 0, v.text.len) != 0.0
+    }
+    v.text.len > 0
+}
+
+fn truth(program: parse.Program, mut m: Machine, at: int) -> bool ! {halt} {
+    let kind = program.nodes[at].kind
+    if kind == parse.AND {
+        return truth(program, mut m, child(program, at, 0))? &&
+            truth(program, mut m, child(program, at, 1))?
+    }
+    if kind == parse.OR {
+        return truth(program, mut m, child(program, at, 0))? ||
+            truth(program, mut m, child(program, at, 1))?
+    }
+    if kind == parse.UNARY && program.nodes[at].value == 33 {
+        return !truth(program, mut m, child(program, at, 0))?
+    }
+    if kind == parse.COMPARE { return compare(program, mut m, at)? }
+    let v = value(program, mut m, at)?
+    true_value(v)
+}
+
+fn numeric(v: Value) -> bool {
+    v.kind == record.NUMBER ||
+        v.kind == record.UNSET ||
+        v.kind == record.INPUT && num.looks(v.text, 0, v.text.len)
+}
+
+// Below 0, 0 or above it, as `a` sorts before, with or after `b` by its bytes.
+fn order(a: List[byte], b: List[byte]) -> int {
+    var i = 0
+    while i < a.len && i < b.len {
+        if a[i] != b[i] { return a[i] as int - b[i] as int }
+        i += 1
+    }
+    a.len - b.len
+}
+
+fn compare(program: parse.Program, mut m: Machine, at: int) -> bool ! {halt} {
+    let op = program.nodes[at].value
+    let a = value(program, mut m, child(program, at, 0))?
+    let b = value(program, mut m, child(program, at, 1))?
+    if numeric(a) && numeric(b) {
+        let x = number_of(a)
+        let y = number_of(b)
+        if op == lex.LESS { return x < y }
+        if op == lex.LESS_EQUAL { return x <= y }
+        if op == lex.EQUAL { return x == y }
+        if op == lex.NOT_EQUAL { return x != y }
+        if op == lex.GREATER { return x > y }
+        return x >= y
+    }
+    let left = text_of(mut m, a)?
+    let right = text_of(mut m, b)?
+    let c = order(left, right)
+    if op == lex.LESS { return c < 0 }
+    if op == lex.LESS_EQUAL { return c <= 0 }
+    if op == lex.EQUAL { return c == 0 }
+    if op == lex.NOT_EQUAL { return c != 0 }
+    if op == lex.GREATER then c > 0 else c >= 0
 }
 
 // An expression's number.
@@ -337,12 +495,22 @@ fn number(program: parse.Program, mut m: Machine, at: int) -> f64 ! {halt} {
     if kind == parse.NAME { return variable_number(mut m, op) }
     if kind == parse.FIELD {
         let i = field_number(program, mut m, at)?
-        return field_value(mut m, i)
+        return field_worth(mut m, i)?
     }
     if kind == parse.BINARY {
         let a = number(program, mut m, child(program, at, 0))?
         let b = number(program, mut m, child(program, at, 1))?
-        return calculate(op, a, b)
+        return calculate(mut m, op, a, b, program.nodes[at].line, false)?
+    }
+    if kind == parse.COMPARE ||
+        kind == parse.AND ||
+        kind == parse.OR ||
+        kind == parse.UNARY && op == 33 {
+        return if truth(program, mut m, at)? then 1.0 else 0.0
+    }
+    if kind == parse.CONDITION {
+        let chosen = if truth(program, mut m, child(program, at, 0))? then 1 else 2
+        return number(program, mut m, child(program, at, chosen))?
     }
     if kind == parse.UNARY {
         let a = number(program, mut m, child(program, at, 0))?
@@ -352,13 +520,18 @@ fn number(program: parse.Program, mut m: Machine, at: int) -> f64 ! {halt} {
     if kind == parse.BEFORE || kind == parse.AFTER {
         let place = child(program, at, 0)
         let i = target(program, mut m, place)?
-        let old = if i < 0 then variable_number(mut m, -i - 1) else field_value(mut m, i)
+        let old = if i < 0 then variable_number(mut m, -i - 1) else field_worth(mut m, i)?
         let new = if op == 43 then old + 1.0 else old - 1.0
-        assign(mut m, i, Value { kind: NUMBER, number: new, text: List[byte]() })?
+        assign(
+            mut m,
+            i,
+            Value { kind: record.NUMBER, number: new, text: List[byte]() },
+            program.nodes[at].line,
+        )?
         return if kind == parse.BEFORE then new else old
     }
     let v = value(program, mut m, at)?
-    if v.kind == TEXT then num.parse(v.text, 0, v.text.len) else v.number
+    number_of(v)
 }
 
 // The place an assignment changes: a field's number, or -1 - a variable's.
@@ -371,7 +544,7 @@ fn target(program: parse.Program, mut m: Machine, at: int) -> int ! {halt} {
 fn value(program: parse.Program, mut m: Machine, at: int) -> Value ! {halt} {
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
-    if kind == parse.NAME && m.roles[op] != NF {
+    if kind == parse.NAME && (m.roles[op] != NF || nf_kept(mut m)) {
         return Value { kind: m.kinds[op], number: m.numbers[op], text: copy m.texts[op] }
     }
     if kind == parse.PAREN { return value(program, mut m, child(program, at, 0))? }
@@ -381,73 +554,155 @@ fn value(program: parse.Program, mut m: Machine, at: int) -> Value ! {halt} {
             // The value first: `$(i++) = i` is settled by gawk's order.
             let v = value(program, mut m, child(program, at, 1))?
             let i = target(program, mut m, place)?
-            assign(mut m, i, v)?
+            assign(mut m, i, v, program.nodes[at].line)?
             return v
         }
         let b = number(program, mut m, child(program, at, 1))?
         let i = target(program, mut m, place)?
-        let a = if i < 0 then variable_number(mut m, -i - 1) else field_value(mut m, i)
-        let x = calculate(op, a, b)
-        assign(mut m, i, Value { kind: NUMBER, number: x, text: List[byte]() })?
-        return Value { kind: NUMBER, number: x, text: List[byte]() }
+        let a = if i < 0 then variable_number(mut m, -i - 1) else field_worth(mut m, i)?
+        let x = calculate(mut m, op, a, b, program.nodes[at].line, true)?
+        assign(
+            mut m,
+            i,
+            Value { kind: record.NUMBER, number: x, text: List[byte]() },
+            program.nodes[at].line,
+        )?
+        return Value { kind: record.NUMBER, number: x, text: List[byte]() }
     }
-    if kind == parse.STRING || kind == parse.CONCAT || kind == parse.FIELD {
+    if kind == parse.CONDITION {
+        let chosen = if truth(program, mut m, child(program, at, 0))? then 1 else 2
+        return value(program, mut m, child(program, at, chosen))?
+    }
+    if kind == parse.FIELD {
+        let i = field_number(program, mut m, at)?
+        return field_value(mut m, i)?
+    }
+    if kind == parse.STRING || kind == parse.CONCAT {
         var text = List[byte]()
-        append(program, mut m, at, mut text)?
-        return Value { kind: TEXT, number: 0.0, text: text }
+        append(program, mut m, at, mut text, false)?
+        return Value { kind: record.TEXT, number: 0.0, text: text }
     }
     let x = number(program, mut m, at)?
-    Value { kind: NUMBER, number: x, text: List[byte]() }
+    Value { kind: record.NUMBER, number: x, text: List[byte]() }
+}
+
+// A field's value. One that is not there is empty text, not an unset variable.
+fn field_value(mut m: Machine, i: int) -> Value ! {halt} {
+    var kind = record.TEXT
+    var x = 0.0
+    if i == 0 {
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        kind = m.record.kind
+        x = m.record.number
+    } else if record.has(mut m.record, i) {
+        kind = record.kind_of(m.record, i)
+        if kind == record.NUMBER { x = record.number(mut m.record, i) }
+    }
+    var text = List[byte]()
+    if kind != record.NUMBER { append_field(mut m, i, mut text, false)? }
+    Value { kind: kind, number: x, text: text }
 }
 
 // A value's text.
 fn text_of(mut m: Machine, v: Value) -> List[byte] ! {halt} {
-    if v.kind == TEXT { return copy v.text }
+    if v.kind != record.NUMBER { return copy v.text }
     var out = List[byte]()
-    if v.kind == NUMBER { append_number(mut m, mut out, v.number)? }
+    append_number(mut m, mut out, v.number, false)?
     out
 }
 
-fn assign(mut m: Machine, place: int, v: Value) -> () ! {halt} {
+fn assign(mut m: Machine, place: int, v: Value, line: int) -> () ! {halt} {
     if place >= 0 {
-        let text = text_of(mut m, v)?
         if place == 0 {
-            record.set_whole(mut m.record, text)
+            let text = text_of(mut m, v)?
+            record.set_whole(mut m.record, text, v.kind, v.number)
         } else {
-            record.set_field(mut m.record, place, text)
+            record.set_field(mut m.record, place, v.text, v.kind, v.number)
         }
         return
     }
     let slot = -place - 1
     let role = m.roles[slot]
-    if role != PLAIN { assign_special(mut m, role, v)? }
+    if role != PLAIN { assign_special(mut m, role, v, line)? }
     m.kinds[slot] = v.kind
     m.numbers[slot] = v.number
     keep(mut m.texts[slot], v.text)
+    // These two count, so a fraction does not stay; text that is worth the same
+    // whole number does.
+    if role == NR || role == FNR {
+        let counted = if role == NR then m.nr else m.fnr
+        if number_of(v) != counted {
+            m.kinds[slot] = record.NUMBER
+            m.numbers[slot] = counted
+        }
+    }
 }
 
 fn number_of(v: Value) -> f64 {
-    if v.kind == TEXT then num.parse(v.text, 0, v.text.len) else v.number
+    if v.kind == record.TEXT || v.kind == record.INPUT {
+        num.parse(v.text, 0, v.text.len)
+    } else {
+        v.number
+    }
+}
+
+// A number format that is not one conversion of a double is warned of, once.
+fn warn(mut m: Machine, which: str, text: List[byte], line: int) {
+    for old in m.warned {
+        if order(old, text) == 0 { return }
+    }
+    (mut m.warned).push(copy text)
+    let shown = str_from_utf8(text) else "?"
+    eprint("{m.name}: {place(m, line)} warning: bad `{which}' specification `{shown}'")
+}
+
+fn set_format(mut m: Machine, role: int, text: List[byte], line: int) {
+    if role == OFMT {
+        if order(text, m.ofmt.text) == 0 { return }
+        digits.read(mut m.ofmt, text)
+        if !m.ofmt.good { warn(mut m, "OFMT", text, line) }
+        return
+    }
+    if order(text, m.convfmt.text) == 0 { return }
+    digits.read(mut m.convfmt, text)
+    if !m.convfmt.good { warn(mut m, "CONVFMT", text, line) }
+    // A number that is the whole record, not split yet, is split as it is now
+    // written.
+    if m.record.kind == record.NUMBER && !m.record.stale && m.record.starts.len == 0 {
+        let x = m.record.number
+        var again = List[byte]()
+        num.put(mut again, x, m.convfmt, mut m.work)
+        record.set_whole(mut m.record, again, record.NUMBER, x)
+    }
+}
+
+fn whole_part(x: f64) -> f64 {
+    if x > -1e18 && x < 1e18 then x as int as f64 else x
 }
 
 // What else happens when one of awk's own variables is assigned.
-fn assign_special(mut m: Machine, role: int, v: Value) -> () ! {halt} {
+fn assign_special(mut m: Machine, role: int, v: Value, line: int) -> () ! {halt} {
     if role == NR {
-        m.nr = number_of(v)
+        m.nr = whole_part(number_of(v))
     } else if role == FNR {
-        m.fnr = number_of(v)
+        m.fnr = whole_part(number_of(v))
     } else if role == NF {
         let n = number_of(v)
-        if n < 0.0 { stop(mut m, "NF set to negative value")? }
+        if n < 0.0 { fatal(mut m, line, "NF set to negative value")? }
         record.resize(mut m.record, n as int)
+        m.nf_turn = m.record.turn
+        m.nf_count = n as int
     } else if role == ORS {
         let text = text_of(mut m, v)?
         keep(mut m.ors, text)
     } else if role == OFS {
         // A record changed before now is joined by the old separator.
-        record.whole(mut m.record, m.ofs)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
         let text = text_of(mut m, v)?
         keep(mut m.ofs, text)
+    } else if role == OFMT || role == CONVFMT {
+        let text = text_of(mut m, v)?
+        set_format(mut m, role, text, line)
     } else {
         let text = text_of(mut m, v)?
         if text.len > 1 {
@@ -479,10 +734,10 @@ fn print_statement(program: parse.Program, mut m: Machine, at: int, mut out: Lis
 } {
     let mark = out.len
     let count = program.nodes[at].count
-    if count == 0 { append_field(mut m, 0, mut out) }
+    if count == 0 { append_field(mut m, 0, mut out, true)? }
     for i in 0..count {
         if i > 0 { append_bytes(mut out, m.ofs) }
-        append(program, mut m, child(program, at, i), mut out) else |_| {
+        append(program, mut m, child(program, at, i), mut out, true) else |_| {
             while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
             return halt
         }
@@ -550,22 +805,22 @@ fn count_record(mut m: Machine) {
     m.nr += 1.0
     m.fnr += 1.0
     if m.nr_at >= 0 {
-        m.kinds[m.nr_at] = NUMBER
+        m.kinds[m.nr_at] = record.NUMBER
         m.numbers[m.nr_at] = m.nr
     }
     if m.fnr_at >= 0 {
-        m.kinds[m.fnr_at] = NUMBER
+        m.kinds[m.fnr_at] = record.NUMBER
         m.numbers[m.fnr_at] = m.fnr
     }
 }
 
 /// Set FS from the command line's `-F`.
 pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () ! {halt} {
-    let v = Value { kind: TEXT, number: 0.0, text: text }
+    let v = Value { kind: record.TEXT, number: 0.0, text: text }
     for slot in 0..m.roles.len {
-        if m.roles[slot] == FS { return assign(mut m, -1 - slot, v)? }
+        if m.roles[slot] == FS { return assign(mut m, -1 - slot, v, 1)? }
     }
-    assign_special(mut m, FS, v)?
+    assign_special(mut m, FS, v, 1)?
 }
 
 /// Run the program: BEGIN, the records when a rule or END wants them, END. When

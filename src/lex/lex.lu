@@ -545,7 +545,7 @@ fn digits(text: List[byte], from: int) -> int {
     i
 }
 
-// The end of the number at `at`: hexadecimal, or decimal with a fraction and an
+// The end of the number at `at`: hexadecimal or decimal, with a fraction and an
 // exponent, which counts only when it has a digit.
 fn number_end(text: List[byte], at: int) -> int {
     let second = byte_at(text, at + 1)
@@ -555,6 +555,17 @@ fn number_end(text: List[byte], at: int) -> int {
         hex(text[at + 2]) {
         var i = at + 2
         while i < text.len && hex(text[i]) { i += 1 }
+        if byte_at(text, i) == 46 {
+            i += 1
+            while i < text.len && hex(text[i]) { i += 1 }
+        }
+        // An exponent of two counts only when it has a digit.
+        if byte_at(text, i) == 112 || byte_at(text, i) == 80 {
+            let sign = byte_at(text, i + 1)
+            let from = if sign == 43 || sign == 45 then i + 2 else i + 1
+            let end = digits(text, from)
+            if end > from { i = end }
+        }
         return i
     }
     var i = digits(text, at)

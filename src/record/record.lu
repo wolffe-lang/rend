@@ -8,7 +8,20 @@
 //! read and OFS as it was when a field was changed, so whoever changes either
 //! first calls `split_all` or `whole` (gawk 5.4.2, measured).
 
+use digits
 use num
+
+/// What a value is. Never assigned: both "" and 0.
+pub const UNSET: int = 0
+
+/// A number.
+pub const NUMBER: int = 1
+
+/// Text, whatever it looks like.
+pub const TEXT: int = 2
+
+/// Text from the input, which is a number too when it looks like one.
+pub const INPUT: int = 3
 
 /// Fields are runs of anything but blanks, tabs and newlines.
 pub const BLANKS: int = 0
@@ -45,6 +58,16 @@ pub struct Record {
     pool: List[byte],
     /// Whether a field changed since the record's text was made.
     stale: bool,
+    /// What each field is, and its number when it is one: empty while every
+    /// field is as it was read. A changed field that is a number has no text of
+    /// its own; it is written when the text is wanted, by CONVFMT as it then is.
+    kinds: List[int],
+    numbers: List[f64],
+    /// What the whole record is, and its number.
+    kind: int,
+    number: f64,
+    /// Goes up with every new record, so that others can see one came.
+    turn: int,
     /// How fields are separated, by which byte, and whether a newline does too.
     field_mode: int,
     field_byte: byte,
@@ -74,6 +97,11 @@ pub fn new() -> Record {
         next: -1,
         pool: List[byte](),
         stale: false,
+        kinds: List[int](),
+        numbers: List[f64](),
+        kind: UNSET,
+        number: 0.0,
+        turn: 0,
         field_mode: BLANKS,
         field_byte: 32 as byte,
         lines_too: false,
@@ -219,20 +247,27 @@ fn begin(mut r: Record, apart: bool, lo: int, hi: int) {
     (mut r.starts).reset()
     (mut r.ends).reset()
     (mut r.pool).reset()
+    (mut r.kinds).reset()
+    (mut r.numbers).reset()
+    r.kind = INPUT
+    r.turn += 1
     r.stale = false
     r.lines_too = r.record_mode == PARAGRAPHS
     r.next = if lo < hi then lo else -1
 }
 
-/// Make `bytes` the record, as an assignment to $0 does.
-pub fn set_whole(mut r: Record, bytes: List[byte]) {
+/// Make `bytes` the record, as an assignment to $0 of a value of that kind does.
+pub fn set_whole(mut r: Record, bytes: List[byte], kind: int, number: f64) {
     (mut r.text).reset()
     copy_range(mut r.text, bytes, 0, bytes.len)
     begin(mut r, true, 0, bytes.len)
+    r.kind = kind
+    r.number = number
 }
 
-/// Make the record's text again when a field has changed, joined by `ofs`.
-pub fn whole(mut r: Record, ofs: List[byte]) {
+/// Make the record's text again when a field has changed, joined by `ofs`, with
+/// its numbers written by `f`.
+pub fn whole(mut r: Record, ofs: List[byte], f: digits.Format, mut w: digits.Work) {
     if !r.stale { return }
     (mut r.spare).reset()
     for i in 0..r.starts.len {
@@ -240,7 +275,10 @@ pub fn whole(mut r: Record, ofs: List[byte]) {
         let from = r.spare.len
         let start = r.starts[i]
         let end = r.ends[i]
-        if start < 0 {
+        if r.kinds.len > i && r.kinds[i] == NUMBER {
+            let x = r.numbers[i]
+            num.put(mut r.spare, x, f, mut w)
+        } else if start < 0 {
             copy_range(mut r.spare, r.pool, -start - 1, end)
         } else if r.apart {
             copy_range(mut r.spare, r.text, start, end)
@@ -258,6 +296,7 @@ pub fn whole(mut r: Record, ofs: List[byte]) {
     r.apart = true
     (mut r.pool).reset()
     r.stale = false
+    r.kind = TEXT
 }
 
 /// Add the record to `out`; `whole` has made it.
@@ -275,7 +314,12 @@ pub fn has(mut r: Record, i: int) -> bool {
     i <= r.starts.len
 }
 
-/// Add field `i` to `out`; `has` has found it.
+/// What field `i` is; `has` has found it.
+pub fn kind_of(r: Record, i: int) -> int {
+    if r.kinds.len >= i then r.kinds[i - 1] else INPUT
+}
+
+/// Add the text of field `i`, which is no NUMBER, to `out`; `has` has found it.
 pub fn put_field(r: Record, i: int, mut out: List[byte]) {
     let start = r.starts[i - 1]
     let end = r.ends[i - 1]
@@ -291,6 +335,7 @@ pub fn put_field(r: Record, i: int, mut out: List[byte]) {
 /// What field `i` is worth as a number; 0 when there is no such field.
 pub fn number(mut r: Record, i: int) -> f64 {
     if !has(mut r, i) { return 0.0 }
+    if r.kinds.len >= i && r.kinds[i - 1] == NUMBER { return r.numbers[i - 1] }
     let start = r.starts[i - 1]
     let end = r.ends[i - 1]
     if start < 0 { return num.parse(r.pool, -start - 1, end) }
@@ -304,25 +349,44 @@ pub fn resize(mut r: Record, n: int) {
         drop_last(mut r.starts)
         drop_last(mut r.ends)
     }
+    while r.kinds.len > n {
+        drop_last(mut r.kinds)
+        let _gone = (mut r.numbers).pop() else 0.0
+    }
+    // The fields already there keep what they are; a new one is empty text.
+    if r.starts.len < n { fill_kinds(mut r) }
     while r.starts.len < n {
         (mut r.starts).push(-1)
         (mut r.ends).push(0)
+        (mut r.kinds).push(TEXT)
+        (mut r.numbers).push(0.0)
     }
     r.stale = true
+}
+
+fn fill_kinds(mut r: Record) {
+    while r.kinds.len < r.starts.len {
+        (mut r.kinds).push(INPUT)
+        (mut r.numbers).push(0.0)
+    }
 }
 
 fn drop_last(mut list: List[int]) {
     let _gone = (mut list).pop() else 0
 }
 
-/// Make `bytes` field `i` (1 on), adding empty fields before it when needed.
-pub fn set_field(mut r: Record, i: int, bytes: List[byte]) {
+/// Make field `i` (1 on) a value of that kind, adding empty fields before it when
+/// needed. A NUMBER's text is not wanted.
+pub fn set_field(mut r: Record, i: int, bytes: List[byte], kind: int, number: f64) {
     split_all(mut r)
     if r.starts.len < i { resize(mut r, i) }
     let from = r.pool.len
     copy_range(mut r.pool, bytes, 0, bytes.len)
     r.starts[i - 1] = -from - 1
     r.ends[i - 1] = r.pool.len
+    fill_kinds(mut r)
+    r.kinds[i - 1] = kind
+    r.numbers[i - 1] = number
     r.stale = true
 }
 
