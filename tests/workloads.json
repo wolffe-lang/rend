@@ -25,6 +25,9 @@
   {"name": "word-count", "milestone": 6, "argv": ["{ for (i = 1; i <= NF; i++) c[$i]++ } END { for (k in c) n++; print n }"], "input": "lines", "times": 3, "slack_kib": 8192, "timed": true},
   {"name": "distinct-keys", "milestone": 6, "argv": ["!seen[$0]++ { n++ } END { print n }"], "input": "keys", "times": 3, "slack_kib": 8192, "timed": false},
   {"name": "printf", "milestone": 7, "argv": ["{ printf \"%-10s|%6d|%8.2f\\n\", $2, $1, $3 }"], "input": "lines", "times": 3, "slack_kib": 8192, "timed": true},
-  {"name": "recursion", "milestone": 8, "argv": ["function f(n) { return n < 2 ? n : f(n - 1) + f(n - 2) } BEGIN { print f(33) }"], "input": "none", "times": 3, "slack_kib": 8192, "timed": true}
+  {"name": "recursion", "milestone": 8, "argv": ["function f(n) { return n < 2 ? n : f(n - 1) + f(n - 2) } BEGIN { print f(33) }"], "input": "none", "times": 3, "slack_kib": 8192, "timed": true},
+  {"name": "call-loop", "milestone": 8, "argv": ["function add(a, b) { return a + b } BEGIN { for (i = 0; i < 4000000; i++) s = add(s, i % 7); print s }"], "input": "none", "times": 3, "slack_kib": 8192, "timed": true},
+  {"name": "call-text", "milestone": 8, "argv": ["function pad(s, n) { while (length(s) < n) s = \" \" s; return s } BEGIN { for (i = 0; i < 300000; i++) n += length(pad(i, 12)); print n }"], "input": "none", "times": 3, "slack_kib": 8192, "timed": true},
+  {"name": "call-deep", "milestone": 8, "argv": ["function f(n) { return n ? f(n - 1) + 1 : 0 } BEGIN { print f(1000000) }"], "input": "none", "times": 2, "slack_kib": 8192, "timed": true}
  ]
 }

@@ -27,7 +27,7 @@ import argparse, hashlib, json, os, pathlib, shutil, statistics, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = ROOT / 'tests' / 'workloads.json'
-FROZEN = 'de025b102622bea8a8c62074fe89a4e1e76e1d152727e5248e10b1e20410b3b7'
+FROZEN = '8aec1118031cdac2756f1a2457005a8c8678abb0c388fe93388279cd99748092'
 SLOWER = 1.03
 CONTROL = 0.03
 # /usr/bin/time prints hundredths of a second, so a reading is allowed one.
