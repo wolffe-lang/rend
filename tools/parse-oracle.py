@@ -43,15 +43,30 @@ def call(binary, argv, cwd, given=b''):
     return r.returncode, r.stdout, r.stderr
 
 
+TRIES = 5
+
+
 def ran(gawk, text, work):
-    """What a program does: its status, its output and every file it leaves."""
+    """What a program does: its status, its output and every file it leaves.
+
+    Some rows print into a command that is not there. The shell then ends before or after gawk
+    writes, by chance, and about once in 300 runs gawk stops with a broken pipe. Such a run says
+    nothing about how the program was read, so it is made again. One that breaks every time counts."""
+    for _ in range(TRIES):
+        outcome, broke = once(gawk, text, work)
+        if not broke:
+            break
+    return outcome
+
+
+def once(gawk, text, work):
     work.mkdir(parents=True)
     for name, data in FILES.items():
         (work / name).write_bytes(data)
-    status, out, _ = call(gawk, [text], work, INPUT)
+    status, out, err = call(gawk, [text], work, INPUT)
     left = {str(p.relative_to(work)): p.read_bytes().hex() for p in sorted(work.rglob('*')) if p.is_file()}
     shutil.rmtree(work)
-    return status, out.hex(), left
+    return (status, out.hex(), left), b'Broken pipe' in err
 
 
 def check(row, rend, gawk, work):
