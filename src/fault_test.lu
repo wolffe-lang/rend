@@ -1,0 +1,60 @@
+//! The words for a program that is not one, against what gawk 5.4.2 says.
+
+use fault
+use lex
+use parse
+
+fn said(text: str, file: bool) -> str {
+    var whole = text.bytes()
+    let ended = whole.len > 0 && whole[whole.len - 1] as int == 10
+    if !ended { (mut whole).push(10 as byte) }
+    let program = parse.program_of([copy whole], List[List[byte]]())
+    if program.fault == lex.FINE { return "" }
+    let source = fault.Source {
+        name: if file then "p" else "cmd. line",
+        text: whole,
+        file: file,
+        ended: ended || !file,
+    }
+    str_from_utf8(fault.told(program, [source], "awk")) else "?"
+}
+
+fn status(text: str) -> int {
+    let whole = text.bytes()
+    let program = parse.program_of([copy whole], List[List[byte]]())
+    fault.status(program, [fault.Source { name: "p", text: whole, file: true, ended: true }])
+}
+
+const INCOMPLETE: str = "source files / command-line arguments must contain complete functions or rules\n"
+
+fn main() -> int {
+    var bad = 0
+    // The caret is under the token that is wrong, and a tab stays one.
+    if said("BEGIN {{ x = ) }}", false) !=
+        "awk: cmd. line:1: BEGIN {{ x = ) }}\nawk: cmd. line:1:             ^ syntax error\n" {
+        bad += 1
+    }
+    if said("{{\tx = ) }}", false) !=
+        "awk: cmd. line:1: {{\tx = ) }}\nawk: cmd. line:1:  \t    ^ syntax error\n" {
+        bad += 1
+    }
+    // What is missing at the end is told of by where the text is from.
+    if said("{{ x = y z", false) !=
+        "awk: cmd. line:1: {{ x = y z\nawk: cmd. line:1:          ^ unexpected newline or end of string\n" {
+        bad += 1
+    }
+    if said("{{ x = y z", true) != "awk: p:1: (END OF FILE)\nawk: p:1:         ^ {INCOMPLETE}" {
+        bad += 1
+    }
+    // An error does not end the reading; a fault does.
+    if said("BEGIN {{\n break\n next }}", false) !=
+        "awk: cmd. line:2: error: `break' is not allowed outside a loop or switch\nawk: cmd. line:3: error: `next' used in BEGIN action\n" {
+        bad += 1
+    }
+    if said("BEGIN {{ x = 1 }}", false) != "" { bad += 1 }
+    if status("{{ x = ) }}\n") != 1 { bad += 1 }
+    if status("{{ index(\"a\", /b/) }}\n") != 2 { bad += 1 }
+    if status("{{ \u{1} }}\n") != 2 { bad += 1 }
+    if bad > 0 { print("fault_test: {bad} wrong") }
+    bad
+}
