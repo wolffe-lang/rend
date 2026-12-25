@@ -1,0 +1,55 @@
+//! member: false
+
+use re
+
+// How far the carried engine already answers awk's extended regular
+// expressions, and the four places rend's own layer (awk_*.lu, CONTRACT.md M4)
+// has to stand between them. Each answer is gawk 5.4.2's, from black-box runs,
+// unless the comment says it is the engine's alone.
+
+fn options(terminator: int) -> re.Options {
+    re.Options {
+        extended: true,
+        icase: false,
+        word: false,
+        whole: false,
+        terminator: terminator as byte,
+        utf8: false,
+    }
+}
+
+// The first nonempty span of `pattern` in `text` as start * 100 + end;
+// -1 for no match, -2 for a match with no nonempty span, -3 for a refused pattern.
+fn span(pattern: str, text: str, terminator: int) -> int {
+    var patterns = List[List[byte]]()
+    (mut patterns).push(pattern.bytes())
+    var notes = re.diagnostics_new()
+    let compiled = re.compile(patterns, options(terminator), mut notes) else |_| { return -3 }
+    var work = re.workspace_new(compiled)
+    let bytes = text.bytes()
+    let hit = re.line_matches(compiled, mut work, bytes, 0, bytes.len)
+    if !hit { return -1 }
+    let found = re.next_span(compiled, mut work, bytes, 0, bytes.len, 0) else |_| { return -2 }
+    found.lo * 100 + found.hi
+}
+
+fn main() {
+    // Leftmost, then longest: match("xabcabcd", /abc|abcabcd/) is 2, length 7.
+    assert(span("abc|abcabcd", "xabcabcd", 10) == 108)
+    assert(span("ab*", "xxabbb", 10) == 206)
+    assert(span("^a[[:digit:]]{2}$", "a12", 10) == 3)
+    // `^` and `$` are the ends of the string, never of a line inside it.
+    assert(span("^b", "a\nb", 0) == -1)
+    assert(span("a$", "a\nb", 0) == -1)
+    // 1. awk's `.` matches a newline. The engine never crosses its terminator,
+    // so a search needs a terminator that the text and the pattern lack.
+    assert(span("a.b", "a\nb", 0) == 3)
+    assert(span("a.b", "a\nb", 10) == -1, "the engine's answer, not awk's")
+    // 2. A match may be empty; gsub(/x*/, "-") needs its place, and the engine
+    // reports only nonempty spans.
+    assert(span("x*", "aaa", 10) == -2)
+    // 3. gawk refuses a repeat with nothing before it; the engine takes it.
+    assert(span("+a", "+a", 10) >= 0, "the engine's answer, not gawk's")
+    // 4. `\1` is an octal escape in awk, and a back-reference to the engine.
+    assert(span("(a)\\1", "aa", 10) == 2, "the engine's answer, not awk's")
+}
