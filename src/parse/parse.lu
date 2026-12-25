@@ -1174,8 +1174,12 @@ fn block(mut p: Parser, text: List[byte]) -> int ! {halt} {
     add(mut p, BLOCK, 0, line, kids)
 }
 
-// Names a parameter may not have: gawk's special variables.
 fn special(p: Parser, name: int) -> bool {
+    is_special(p.out.pools, name)
+}
+
+/// Whether a name is one of gawk's special variables, which a parameter may not have.
+pub fn is_special(pools: lex.Pools, name: int) -> bool {
     let known = [
         "ARGC",
         "ARGIND",
@@ -1208,9 +1212,9 @@ fn special(p: Parser, name: int) -> bool {
         "SYMTAB",
         "TEXTDOMAIN",
     ]
-    let len = p.out.pools.names[name].len
+    let len = pools.names[name].len
     for k in known {
-        if lex.spells(p.out.pools.names[name], 0, len, k) { return true }
+        if lex.spells(pools.names[name], 0, len, k) { return true }
     }
     false
 }

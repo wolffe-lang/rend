@@ -151,6 +151,13 @@ struct Maker {
     got: List[int],
     /// For each name, which item is the function of that name, or -1.
     defined: List[int],
+    /// For each node, whether anything under it but a call changes a variable; for each
+    /// name, whether a function may, and whether one may change any at all.
+    stirs: List[bool],
+    touched: List[bool],
+    all_touched: bool,
+    /// The function that is being lowered, or -1.
+    inside: int,
     /// How many parameters the function has, how many hidden variables are in use, and
     /// how many ever were.
     takes: int,
@@ -426,6 +433,58 @@ fn parts_of(k: Maker, all: List[int]) -> List[int] {
     parts
 }
 
+// Whether child `i` of a node is a variable, or a part of one, that the node changes.
+fn changes(k: Maker, at: int, i: int) -> bool {
+    let kind = kind_of(k, at)
+    (kind == parse.ASSIGN || kind == parse.FOR_IN) && i == 0 || is_place(k, at, i)
+}
+
+// Whether a node by itself changes a variable. A `getline` from the operands may meet one
+// that sets any.
+fn stirs_itself(k: Maker, at: int) -> bool {
+    if kind_of(k, at) == parse.GETLINE { return true }
+    for i in 0..k.out.nodes[at].count { if changes(k, at, i) { return true } }
+    false
+}
+
+// Mark what the functions change. The nodes of an item are those since the one before it.
+fn touch(mut k: Maker) {
+    for _ in k.out.pools.names { (mut k.touched).push(false) }
+    var from = 0
+    for i in 0..k.out.items.len {
+        let item = k.out.items[i]
+        if kind_of(k, item) == parse.FUNCTION {
+            for at in from..item {
+                if !stirs_itself(k, at) { continue }
+                let operands = kind_of(k, at) == parse.GETLINE &&
+                    k.out.nodes[at].value & parse.FILE == 0
+                if operands { k.all_touched = true }
+                for j in 0..k.out.nodes[at].count {
+                    let kid = child(k, at, j)
+                    if changes(k, at, j) && kind_of(k, kid) == parse.NAME {
+                        k.touched[k.out.nodes[kid].value] = true
+                    }
+                }
+            }
+        }
+        from = item + 1
+    }
+}
+
+// Whether a part of a join is a variable that nothing in the parts after it, up to
+// `last`, can change. Then it need not be kept, and a text that grows is not copied.
+fn is_steady(k: Maker, parts: List[int], i: int, last: int) -> bool {
+    if kind_of(k, parts[i]) != parse.NAME { return false }
+    for j in i + 1..last + 1 { if k.stirs[parts[j]] { return false } }
+    let name = k.out.nodes[parts[i]].value
+    if k.inside >= 0 {
+        for j in 0..k.out.nodes[k.inside].count - 1 {
+            if k.out.nodes[child(k, k.inside, j)].value == name { return true }
+        }
+    }
+    !k.all_touched && !k.touched[name] && !parse.is_special(k.out.pools, name)
+}
+
 fn join(mut k: Maker, at: int) {
     let all = links(k, at)
     let parts = parts_of(k, all)
@@ -433,7 +492,10 @@ fn join(mut k: Maker, at: int) {
     for i in 0..parts.len { if holds(k, parts[i]) { last = i } }
     // Each part is kept as it is, and becomes text when they are all there.
     var next = List[Work]()
-    for i in 0..last { (mut next).push(work(STORED, parts[i], 0, 0)) }
+    for i in 0..last {
+        let what = if is_steady(k, parts, i, last) then AS_IS else STORED
+        (mut next).push(work(what, parts[i], 0, 0))
+    }
     (mut next).push(work(LOWER, parts[last], 0, 0))
     (mut next).push(work(JOIN, at, last + 1, 0))
     plan(mut k, next)
@@ -804,6 +866,10 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         todo: List[Work](),
         got: List[int](),
         defined: List[int](),
+        stirs: List[bool](),
+        touched: List[bool](),
+        all_touched: false,
+        inside: -1,
         takes: 0,
         height: 0,
         most: 0,
@@ -816,11 +882,15 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         var some = k.out.nodes[at].kind == parse.CALL
         for i in 0..k.out.nodes[at].count { if k.holds[child(k, at, i)] { some = true } }
         (mut k.holds).push(some)
+        var stirs = stirs_itself(k, at)
+        for i in 0..k.out.nodes[at].count { if k.stirs[child(k, at, i)] { stirs = true } }
+        (mut k.stirs).push(stirs)
         let tall = height(k, at)
         (mut k.tall).push(tall)
         if tall > TALLEST { k.holds[at] = true }
         (mut k.out.origins).push(at)
     }
+    touch(mut k)
     for _ in k.out.pools.names { (mut k.defined).push(-1) }
     for i in 0..k.out.items.len {
         let item = k.out.items[i]
@@ -832,6 +902,7 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         let last = k.out.nodes[item].count - 1
         let body = child(k, item, last)
         k.takes = if function then last else 0
+        k.inside = if function then item else -1
         k.most = 0
         k.height = 0
         if function || holds(k, body) {
