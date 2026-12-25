@@ -236,7 +236,7 @@
 {"name":"t-builtin-018","program":"{sub(/a/,\"b\",1)}"}
 {"name":"t-builtin-019","program":"{gsub(/a/,\"b\",\"c\")}"}
 {"name":"t-builtin-020","program":"{match(x,y)}"}
-{"name":"t-builtin-021","program":"{match(x,y,z)}","later":"match with an array"}
+{"name":"t-builtin-021","program":"{match(x,y,z)}"}
 {"name":"t-builtin-022","program":"{index(x,y)}"}
 {"name":"t-builtin-023","program":"{index(x,/y/)}"}
 {"name":"t-builtin-024","program":"{srand();srand(1);rand();rand(1)}"}

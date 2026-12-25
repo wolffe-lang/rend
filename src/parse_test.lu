@@ -100,7 +100,7 @@ fn main() {
         "{{ x |& getline }}",
         "{{ a[1][2] }}",
         "{{ strtonum(a) }}",
-        "{{ match(a, b, c) }}",
+        "{{ patsplit(a, b) }}",
     ] {
         assert(fault(text) == lex.LATER, text)
     }
