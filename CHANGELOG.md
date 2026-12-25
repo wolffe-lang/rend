@@ -8,3 +8,6 @@
 - The first row: `BEGIN` actions that print string constants.
 - The whole language is read, and `--rend-parse` prints a program back with every
   operator in parentheses. 5,422 programs are compared with gawk's own reading.
+- Records and fields: `$0`, `$n` and `NF` read and changed, `FS` and `RS` as one
+  character, a blank or empty, `OFS`, `ORS`, `NR`, `FNR`, and `-F`. Rules without a
+  pattern and `END` run.

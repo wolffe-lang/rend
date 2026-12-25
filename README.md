@@ -5,12 +5,18 @@ for byte with gawk 5.4.2.
 
 ## Status
 
-**Not an awk yet.** rend reads the whole language and runs almost none of it. It
-runs `BEGIN` actions that `print` string constants, such as
+**Not an awk yet.** rend reads the whole language and runs a small part of it:
+`BEGIN`, `END` and rules without a pattern; `print`; records and fields, read,
+changed and put together again, with `FS`, `RS`, `OFS`, `ORS`, `NF`, `NR` and
+`FNR`; variables, concatenation, and `+`, `-` and `*` on whole numbers.
 
 ```sh
-rend 'BEGIN { print "hello" }'
+rend -F: '{ $2 = NF; print NR, $0 }' < /etc/passwd
 ```
+
+There are no patterns, comparisons, `if` or loops, functions, arrays or
+redirections yet. A separator is one character or empty, not yet a regular
+expression. Input is standard input only, and `-F` is the only option.
 
 It takes and refuses the same programs as gawk on every case it is checked
 against, and shows how it reads one, every operator in parentheses:
@@ -43,7 +49,7 @@ differences already decided for later are in
 parenthesised copy of it do the same thing.
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. One of them can run today.
+beside gawk's. Six of them can run today.
 
 ## Clean room
 

@@ -119,7 +119,7 @@ after `&&` refused.
 as one character and as the empty string; `NF`, `$0` and field assignment, the
 rebuild with `OFS`, fields past `NF`; `ORS`; `FS` taking effect at the next
 record; `$expr` with every kind of index.
-Cases: 200 tables, 2,400 generated (10 separators x 24 inputs x 10 edits).
+Cases: 242 tables, 2,400 generated (10 separators x 24 inputs x 10 edits).
 Controls: `$0` rebuilt with a later `OFS`; `NF = n` that does not cut the
 fields; a paragraph-mode record that keeps its leading newlines.
 
@@ -219,7 +219,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,338 table cases and 30,211 generated ones.
+In all, M1 to M9 hold 3,380 table cases and 30,211 generated ones.
 
 ## The regular expression engine
 
