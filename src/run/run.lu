@@ -945,6 +945,8 @@ fn new_slot(mut m: Machine, name: int) -> int {
         return slot
     }
     m.kinds[slot] = record.UNSET
+    // An unset value is compared as 0, not as what the last call left here.
+    m.numbers[slot] = 0.0
     m.read[slot] = false
     m.names[slot] = name
     m.origins[slot] = -1
@@ -1007,6 +1009,7 @@ fn call(
     m.frame = base
     m.stack += takes
     m.returned = record.UNSET
+    m.returned_number = 0.0
     s.bytes += ROUND_BYTES
     let inside = child(program, item, program.nodes[item].count - 1)
     let code = if s.bytes < TURN_BYTES {
@@ -1039,6 +1042,7 @@ fn apart(program: parse.Program, mut m: Machine, mut output: List[byte], inside:
 // way out through the expression, which has no other way to say so.
 fn without_value(mut m: Machine, code: int) -> () ! {halt} {
     m.returned = record.UNSET
+    m.returned_number = 0.0
     if code == GO { return }
     if (code == NEXT || code == NEXTFILE) && m.section != parse.RULE {
         let word = if code == NEXT then "next" else "nextfile"
@@ -3007,6 +3011,7 @@ fn give_back(
     at: int,
 ) -> int ! {halt} {
     m.returned = record.UNSET
+    m.returned_number = 0.0
     if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
         let v = value(program, mut m, mut output, mut s, child(program, at, 0))?
         m.returned = v.kind
