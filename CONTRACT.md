@@ -132,8 +132,8 @@ Numbers, strings and numeric strings; which comparisons are numeric;
 uninitialised values; `CONVFMT` and `OFMT`; integers printed as integers however
 large; number to string and back, infinities and not-a-number as gawk prints
 them; every operator, `%` and `^` on negatives; division by zero. `%g` has to
-give gawk's digits exactly: from wolf-std's decimal formatting if it answers a
-20,000-value table, else written here.
+give gawk's digits exactly: written here, in `src/digits`, and held to 20,000
+values. A number format that is not one of a double comes with `printf`, M7.
 Cases: 302 tables, 3,352 generated (28 values in 784 ordered pairs, each once
 through arithmetic, comparison and concatenation, 2,352; 1,000 seeded
 expressions), and 20,000 seeded numbers through eight formats, 500 a case, 40.

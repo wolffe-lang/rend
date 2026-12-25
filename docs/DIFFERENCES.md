@@ -4,10 +4,10 @@ rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `lost-field`,
-`nan-sign`, `infinite-text` and `own-text` can be seen yet. When a difference becomes real, its
-exact cases, with both programs' bytes, go in `tests/divergences.json` under the
-name used here. A case that only needs its output lines compared in any order says
-so in the case itself.
+`nan-sign`, `infinite-text` and `own-text` can be seen yet. When a difference
+becomes real, its exact cases, with both programs' bytes, go in
+`tests/divergences.json` under the name used here. A case that only needs its
+output lines compared in any order says so in the case itself.
 
 ## `array-order`
 

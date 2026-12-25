@@ -11,3 +11,6 @@
 - Records and fields: `$0`, `$n` and `NF` read and changed, `FS` and `RS` as one
   character, a blank or empty, `OFS`, `ORS`, `NR`, `FNR`, and `-F`. Rules without a
   pattern and `END` run.
+- Values: numbers, strings, and input that looks like a number; every operator but
+  `~`, `!~` and `in`; `OFMT` and `CONVFMT`; octal and hexadecimal constants; numbers
+  written with gawk's digits, checked on 20,000.

@@ -8,13 +8,14 @@ for byte with gawk 5.4.2.
 **Not an awk yet.** rend reads the whole language and runs a small part of it:
 `BEGIN`, `END` and rules without a pattern; `print`; records and fields, read,
 changed and put together again, with `FS`, `RS`, `OFS`, `ORS`, `NF`, `NR` and
-`FNR`; variables, concatenation, and `+`, `-` and `*` on whole numbers.
+`FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`, `||` and `?:`,
+with numbers written by `OFMT` and `CONVFMT`.
 
 ```sh
-rend -F: '{ $2 = NF; print NR, $0 }' < /etc/passwd
+rend -F: '{ n += $3 > 99; s += $3 } END { print n, s / NR }' < /etc/passwd
 ```
 
-There are no patterns, comparisons, `if` or loops, functions, arrays or
+There are no patterns, `if` or loops, functions, arrays or
 redirections yet. A separator is one character or empty, not yet a regular
 expression. Input is standard input only, and `-F` is the only option.
 
@@ -49,7 +50,7 @@ decided for later, are explained in
 parenthesised copy of it do the same thing.
 
 Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. Six of them can run today.
+beside gawk's. Seven of them can run today.
 
 ## Clean room
 
