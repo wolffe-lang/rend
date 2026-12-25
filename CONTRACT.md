@@ -155,6 +155,10 @@ the like. How they combine with the longest match round them is not to be learnt
 from its manual, and black-box runs give answers no simple rule explains
 (`(a+?|b)*` takes one `a` of `aaa`). Until that is settled they are refused with a
 message.
+A repeat may ask for up to 32,767, `a{32767}`. gawk takes that limit from the C
+library: the reference is built on Linux, where the library's own is 32,767, and a gawk
+built on macOS stops at 255. So `p-wrong-12` and `p-repeat-1` go one way on Linux and
+the other against a gawk built on macOS, and Linux decides.
 Controls: a range that starts again on the record that closed it; the shortest
 match instead of the longest; a `.` that refuses a newline.
 
