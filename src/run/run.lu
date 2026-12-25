@@ -92,9 +92,11 @@ pub struct Machine {
     top: int,
     /// The step that runs next; and for each call that is running, five places: the step
     /// to go back to, where its function's variables begin, where its caller's do, where
-    /// the answer goes, or -1, and how many loops over keys were on.
+    /// the answer goes, or -1, and how many loops over keys were on. `deep` is where the
+    /// next one's go.
     at: int,
     calls: List[int],
+    deep: int,
     /// The keys of each loop over an array that calls stand in, where each key ends, and
     /// which is next.
     keys: List[List[byte]],
@@ -561,6 +563,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         top: program.pools.names.len,
         at: 0,
         calls: List[int](),
+        deep: 0,
         keys: List[List[byte]](),
         ends: List[List[int]](),
         next: List[int](),
@@ -922,11 +925,16 @@ fn unwind(mut m: Machine, base: int) {
     var slot = m.top
     while slot > base {
         slot -= 1
-        if m.owned[slot] && m.kinds[slot] == ARRAY {
+        // Only an array is owned, and only a parameter comes from anywhere.
+        if m.kinds[slot] == ARRAY && m.owned[slot] {
             table.clear(mut m.tables[m.table_of[slot]])
             (mut m.spare).push(m.table_of[slot])
+            m.owned[slot] = false
         }
-        m.owned[slot] = false
+        if m.origins[slot] >= 0 {
+            m.origins[slot] = -1
+            m.roots[slot] = slot
+        }
         m.kinds[slot] = record.UNSET
     }
     m.top = base
@@ -950,14 +958,11 @@ fn new_slot(mut m: Machine, name: int) -> int {
         (mut m.owned).push(false)
         return slot
     }
-    m.kinds[slot] = record.UNSET
+    // The rest of it is as `unwind` left it.
     // An unset value is compared as 0, not as what the last call left here.
     m.numbers[slot] = 0.0
     m.read[slot] = false
     m.names[slot] = name
-    m.origins[slot] = -1
-    m.roots[slot] = slot
-    m.owned[slot] = false
     slot
 }
 
@@ -1004,6 +1009,17 @@ fn bind(
     keep(mut m, slot, v)
 }
 
+// Make `count` more variables for what is running to keep things in. Each is given a value
+// before it is read, so what was there does not matter.
+fn hide(mut m: Machine, count: int) {
+    let top = m.top + count
+    while m.kinds.len < top {
+        m.top = m.kinds.len
+        let _slot = new_slot(mut m, 0)
+    }
+    m.top = top
+}
+
 // The places a call takes in `calls`.
 const CALL_TAKES: int = 5
 
@@ -1030,12 +1046,14 @@ fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int
     for i in given..most {
         let _slot = new_slot(mut m, program.nodes[child(program, function, i)].value)
     }
-    for _ in 0..program.hidden[item] { let _slot = new_slot(mut m, 0) }
-    (mut m.calls).push(m.at)
-    (mut m.calls).push(base)
-    (mut m.calls).push(m.frame)
-    (mut m.calls).push(answer)
-    (mut m.calls).push(m.next.len)
+    hide(mut m, program.hidden[item])
+    if m.deep == m.calls.len { for _ in 0..CALL_TAKES { (mut m.calls).push(0) } }
+    m.calls[m.deep] = m.at
+    m.calls[m.deep + 1] = base
+    m.calls[m.deep + 2] = m.frame
+    m.calls[m.deep + 3] = answer
+    m.calls[m.deep + 4] = m.next.len
+    m.deep += CALL_TAKES
     m.frame = base
     m.at = program.starts[3 * item]
 }
@@ -1043,14 +1061,14 @@ fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int
 // Go back from the call that was begun last, whose answer is in the machine. False when
 // none was: the steps are a rule's.
 fn back(mut m: Machine) -> bool {
-    let last = m.calls.len - CALL_TAKES
+    let last = m.deep - CALL_TAKES
     if last < 0 { return false }
+    m.deep = last
     while m.next.len > m.calls[last + 4] { forget(mut m) }
     let answer = m.calls[last + 3]
     m.at = m.calls[last]
     unwind(mut m, m.calls[last + 1])
     m.frame = m.calls[last + 2]
-    for _ in 0..CALL_TAKES { let _gone = (mut m.calls).pop() else 0 }
     if answer >= 0 {
         let slot = m.frame + answer
         m.kinds[slot] = m.returned
@@ -1160,7 +1178,7 @@ fn follow(
             if b < 0 {
                 let _dropped = value(program, mut m, mut out, mut s, a)?
             } else {
-                bind(program, mut m, mut out, mut s, a, child(program, program.items[c], b))?
+                bind(program, mut m, mut out, mut s, a, b)?
             }
         } else if op == steps.SET {
             let slot = m.frame + b
@@ -1236,7 +1254,7 @@ fn stepwise(
 ) -> int ! {halt} {
     let base = m.top
     m.frame = base
-    for _ in 0..program.hidden[k] { let _slot = new_slot(mut m, 0) }
+    hide(mut m, program.hidden[k])
     m.at = start
     var code = follow(program, mut m, mut s, mut out)?
     while code == MORE {
@@ -1246,7 +1264,7 @@ fn stepwise(
             sound(mut m, inner.others.stuck)?
         }
     }
-    (mut m.calls).reset()
+    m.deep = 0
     while m.next.len > 0 { forget(mut m) }
     unwind(mut m, base)
     m.frame = 0

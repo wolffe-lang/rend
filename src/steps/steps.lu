@@ -24,8 +24,8 @@ pub const SET: int = 1
 /// Give the place `b` the number `a`, 0 or 1.
 pub const FLAG: int = 2
 
-/// Bind what `a` is to parameter `b` of the function that item `c` is; `b` is -1 for one
-/// argument too many.
+/// Bind what `a` is to the parameter that node `b` declares, or -1 for one argument too
+/// many.
 pub const ARGUMENT: int = 3
 
 /// Make the call `a` of the function that item `b` is, or -1 when there is none; its
@@ -286,7 +286,8 @@ fn call(mut k: Maker, at: int, answer: int) {
     for i in 0..k.out.nodes[at].count {
         let height = k.height
         let n = lower(mut k, child(k, at, i))
-        emit(mut k, ARGUMENT, n, if i < takes then i else -1, item)
+        let parameter = if i < takes then child(k, k.out.items[item], i) else -1
+        emit(mut k, ARGUMENT, n, parameter, 0)
         k.height = height
     }
     emit(mut k, CALL, at, item, answer)
