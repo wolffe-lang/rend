@@ -785,28 +785,23 @@ fn row(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
     (mut todo).push(Part { node: all[all.len - 1], from: p.from, to: to, flat: p.flat })
 }
 
-fn alike(a: Places, b: Places) -> bool {
-    if a.at.len != b.at.len { return false }
-    for i in 0..a.at.len { if a.at[i] != b.at[i] || a.costs[i] != b.costs[i] { return false } }
-    true
-}
-
-// Of some places those that were not come to before, for fewer turns lead there. So each
-// place of a text is gone on from once.
-fn fresh(p: Places, mut seen: List[bool], from: int) -> Places {
+// Of some places those that were not come to before, in fewer turns, for as little. So a
+// place is gone on from again only when that is cheaper. `seen` has the least so far, or -1.
+fn fresh(p: Places, mut seen: List[int], from: int) -> Places {
     var out = Places { at: List[int](), costs: List[int]() }
     for i in 0..p.at.len {
-        if seen[p.at[i] - from] { continue }
-        seen[p.at[i] - from] = true
+        let k = p.at[i] - from
+        if seen[k] >= 0 && seen[k] <= p.costs[i] { continue }
+        seen[k] = p.costs[i]
         (mut out.at).push(p.at[i])
         (mut out.costs).push(p.costs[i])
     }
     out
 }
 
-fn unseen(r: Room) -> List[bool] {
-    var seen = List[bool]()
-    for _ in r.from..r.to + 1 { (mut seen).push(false) }
+fn unseen(r: Room) -> List[int] {
+    var seen = List[int]()
+    for _ in r.from..r.to + 1 { (mut seen).push(-1) }
     seen
 }
 
@@ -831,9 +826,8 @@ fn long_turns(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part
             best = copy before
             if free { break }
         }
-        // Where a turn costs, a longer way may be the cheaper one.
-        if free && done >= fewest { ends = fresh(ends, mut seen, r.from) }
-        if ends.at.len == 0 || done > fewest && alike(ends, before) { break }
+        if done >= fewest { ends = fresh(ends, mut seen, r.from) }
+        if ends.at.len == 0 { break }
         before = ends
     }
     if least < 0 { return }
