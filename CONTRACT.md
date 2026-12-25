@@ -1,0 +1,308 @@
+# Contract
+
+What rend will do, in the order it will be done, and what proves each part. A
+milestone is finished when every row of it is green against the pinned gawk on
+Linux x86-64, its planted controls have been seen red, and the frozen workloads
+it unlocks are within their bounds. Nothing here is done unless the README's
+status says so.
+
+## The reference
+
+**gawk 5.4.2, default mode, `LC_ALL=C`, byte for byte**: standard output,
+standard error, exit status and, where a case asks, the files left behind and
+the input left unread.
+
+Why gawk. It is `/usr/bin/awk` on Arch, Fedora and RHEL, so it is the awk many
+Linux scripts are written against, and PAX follows Arch. Debian and Ubuntu ship
+mawk, Alpine BusyBox, and the BSDs and macOS the one-true-awk; a script that has
+to run on those keeps to POSIX, where gawk's default mode seldom differs.
+
+Why the default mode and not `--posix`. `--posix` is not "the POSIX subset of
+gawk": it changes answers that scripts depend on. Measured on 5.4.2, with the
+awk of macOS (20200816) beside it:
+
+| Program or input | gawk | gawk `--posix` | macOS awk |
+| --- | --- | --- | --- |
+| field `0x1A`, plus 0 | `0` | `26` | not measured |
+| field `nan`, plus 0 | `0` | `+nan` | not measured |
+| `system("exit 3")` | `3` | `768` | `3` |
+| `FS = ""` on `abc`, `NF` | `3` | `1` | `3` |
+| `RS = "x+"` on `axxbxc` | 3 records | 4 records | 3 records |
+
+Where POSIX requires something that gawk's default mode does otherwise, the
+README will list the difference by name, and rend follows gawk.
+
+Why not the one-true-awk. It is the BSD answer. rend's users would then get
+diagnostics and corner cases that the awk already on their Linux machine does
+not have.
+
+Why 5.4.2. It is the current release (2026-11-16). 5.4 replaced gawk's regular
+expression matcher with one that follows POSIX's leftmost-longest rule, which is
+the rule rend's engine follows. By its manual, the new matcher is also stricter
+about odd patterns than the one in older gawks.
+
+**Differences.** A difference is either fixed or published by name in
+`tests/divergences.json` with both programs' exact bytes; a review whose case or
+outcome moves is stale and fails the gate. No text is normalised. Expected
+named differences:
+
+| Name | What | Why |
+| --- | --- | --- |
+| `array-order` | the order of `for (k in a)`, except for dense integer keys | see M6 |
+| `random-sequence` | the numbers `rand()` gives | see M5 |
+| `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
+| `lazy-repeat` | `+?`, `*?` and `??` after an atom | new in gawk 5.4; POSIX leaves it undefined |
+| `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
+
+## The compatibility target
+
+All of POSIX.1-2024 awk, plus the extensions below. Everything else gawk has is
+refused by name, never ignored.
+
+- **With the milestone they belong to**: `**` and `**=`, `func`, `\x` escapes,
+  `FS` as a null string, `RS` as a regular expression, `/dev/stdin`,
+  `/dev/stdout`, `/dev/stderr` and `systime()`, `strftime()`, `mktime()`. gawk's
+  manual lists each as shared with at least one of the other two common awks.
+- **After M9, as M10**, gawk's own: `gensub()`, `match()` with an array,
+  `asort()`, `asorti()`, `PROCINFO["sorted_in"]`, `IGNORECASE`, `RT`, the
+  operators `\y \< \> \w \s`, `BEGINFILE`, `ENDFILE`, `switch`, the bit
+  functions, `strtonum()`, and `--posix` as an option.
+- **Not planned**: loadable extensions, namespaces, arbitrary precision, the
+  debugger and profiler, coprocesses and network files, arrays of arrays.
+
+## Milestones
+
+Case counts are floors: once a slice exists it is never smaller without a commit
+that says so. "Tables" are written by hand from the POSIX text, at least one case
+a rule. "Generated" cases come from `tools/gen-cases`, exhaustively over small
+alphabets or from its seeded generator. A generated program may not grow without
+bound: a loop runs at most 100 turns, a string doubles at most 10 times,
+recursion goes at most 50 deep, and every generator states its bound. No answer
+is ever stored.
+
+A **planted control** is a branch that puts one bug back and must turn exactly
+the named rows red.
+
+### M0, the first row
+
+`BEGIN { print "hello" }`: a real lexer, parser and runner for `BEGIN` actions
+that print string constants. 1 case by hand, 160 generated.
+Control: no separator between the items of a `print` list.
+
+### M1, the language read whole
+
+Every statement and expression form is parsed, and printed back fully
+parenthesised by an option of rend's own. The proof is in two parts. Rend and
+gawk accept and refuse the same programs: gawk is given the text where it is
+parsed and never executed. And the printed-back program, run by gawk, gives the
+same output as the original.
+
+- Lexer: numbers, strings and every escape, regular expression constants against
+  division, reserved words, newline rules, `\` continuation, semicolons,
+  comments, a function name joined to its `(`.
+- Grammar: every production of POSIX's grammar; the `getline` forms; `in` with
+  grouping; the unparenthesised `>` in `print`; concatenation against unary
+  minus.
+
+Cases: 250 tables, 3,954 generated (every sequence of 1 to 3 of 14 tokens inside
+an action, 2,954; 1,000 seeded expression trees).
+Controls: `^` made left-associative; `!x ~ y` grouped the other way; a newline
+after `&&` refused.
+
+### M2, fields and records
+
+`FS` as a blank, one character and a tab (as a regular expression in M4); `RS`
+as one character and as the empty string; `NF`, `$0` and field assignment, the
+rebuild with `OFS`, fields past `NF`; `ORS`; `FS` taking effect at the next
+record; `$expr` with every kind of index.
+Cases: 200 tables, 2,400 generated (10 separators x 24 inputs x 10 edits).
+Controls: `$0` rebuilt with a later `OFS`; `NF = n` that does not cut the
+fields; a paragraph-mode record that keeps its leading newlines.
+
+### M3, values
+
+Numbers, strings and numeric strings; which comparisons are numeric;
+uninitialised values; `CONVFMT` and `OFMT`; integers printed as integers however
+large; number to string and back, infinities and not-a-number as gawk prints
+them; every operator, `%` and `^` on negatives; division by zero. `%g` has to
+give gawk's digits exactly: from wolf-std's decimal formatting if it answers a
+20,000-value table, else written here.
+Cases: 300 tables, 3,352 generated (28 values in 784 ordered pairs, each once
+through arithmetic, comparison and concatenation, 2,352; 1,000 seeded
+expressions).
+Controls: a field compared as a string; an integral value past 2^53 put through
+`CONVFMT`; an uninitialised value unequal to 0.
+
+### M4, patterns and regular expressions
+
+`BEGIN`, `END`, expression patterns, ranges, no pattern, no action; `~` and `!~`
+with constants and with strings read as patterns, whose escapes are read twice;
+`$0` in `END`; `FS` and `RS` as regular expressions. The engine is described
+below.
+Cases: 200 tables, 9,120 generated (every pattern of 1 to 3 of 20 symbols, each
+through `match()` on six strings, 8,420; 700 seeded range and pattern programs).
+Controls: a range that starts again on the record that closed it; the shortest
+match instead of the longest; a `.` that refuses a newline.
+
+### M5, control flow and functions
+
+`if`, `while`, `do`, `for`, `break`, `continue`, `next`, `nextfile`, `exit` with
+and without a value and inside `END`; `length`, `substr` with fractional and
+out-of-range arguments, `index`, `match` with `RSTART` and `RLENGTH`, `split`,
+`sub` and `gsub` with `&`, backslashes and empty matches, `sprintf`, `tolower`,
+`toupper`, and the arithmetic functions.
+
+`rand()`: gawk's sequence cannot be derived from its documentation, so the
+sequence is a named difference. What is checked is what POSIX promises: a value
+in [0, 1), the same sequence for the same seed, and `srand`'s return values.
+
+Cases: 350 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
+`gsub` over 30 patterns x 12 replacements x 8 strings, 2,880; 1,000 seeded
+control-flow programs).
+Controls: a `gsub` that also takes the empty match right after a match; a
+`substr` that truncates instead of rounding; an `exit` in `BEGIN` that skips
+`END`.
+
+### M6, arrays
+
+Elements made by reference and not by `in`; `delete` of an element and of an
+array; `SUBSEP`; `split` into an array; keys made from numbers.
+
+Iteration order. POSIX leaves it unspecified and gawk's manual says it cannot be
+relied on. Measured on 5.4.2: the keys 1 to 40 come in ascending order whichever
+way they were added, and so do 1 to 100,000 added in order. Sparse integer keys
+do not. String keys come in an order of gawk's own (`x`, `y`, `z`, `here`, `is`
+come back as `here x y z is`), and came before the integers in the mixed array
+measured. Scripts do lean on the first of these, after `split`. So rend gives
+string keys in insertion order, then non-negative integer keys ascending. Exact
+cases hold it to gawk on dense integers; for the rest rend's order is stable and
+documented. A case whose output follows any other order says `"order": "free"`
+and is compared as sorted lines.
+
+Cases: 150 tables, 2,000 generated, all seeded.
+Controls: an `in` that creates its element; integer keys in insertion order.
+
+### M7, output, pipes and input
+
+`printf` with every conversion, flag, width, precision and `*`; `>`, `>>`, `|`,
+`close` and its values, `fflush`, `system` and the flush before it; `getline` in
+all its forms and what each one sets.
+Cases: 300 tables, 3,000 generated (`printf` over 14 conversions x 12 forms x 12
+values, 2,016; 984 seeded redirection programs).
+Controls: a `getline < file` that counts `NR`; a `close` that does not wait; a
+`system` that does not flush first.
+
+### M8, functions
+
+Definitions and calls, recursion, missing and extra arguments, scalars by value
+and arrays by reference, an unset argument that becomes an array in the callee,
+parameters that share a global's name.
+Cases: 120 tables, 600 generated, all seeded.
+Controls: an array passed by copy; a local that keeps its value between calls.
+
+### M9, the command line and errors
+
+`-F` (with `t` and escapes), `-v`, `-f` more than once and `-f -`, `--`,
+assignments among the operands, `ARGV` and `ARGC` changed by the program,
+`ENVIRON`, `FILENAME`, exit status 0, 1 and 2; and the messages gawk 5.4.2 gives
+for syntax errors, run-time errors and warnings, with their positions. Messages
+name the program by argv[0], as gawk's do.
+Cases: 250 tables, 1,500 generated (accepted programs of M1 with one token taken
+out).
+Controls: an assignment operand applied before `BEGIN`; the caret one column off.
+
+UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
+case mapping and the engine's UTF-8 half, against the same gawk with
+`LC_ALL=C.UTF-8`.
+
+In all, M1 to M9 hold 2,120 table cases and 30,211 generated ones.
+
+## The regular expression engine
+
+awk's extended regular expressions fit the engine scent wrote and molt carries.
+rend carries the same files (`src/re/`), and `src/re_fit_test.lu` pins what they
+already answer: leftmost-longest spans, intervals, classes, and `^` and `$` at
+the ends of the string only. Between awk and the engine stand four things, which
+go in rend's own `awk_*.lu` files:
+
+1. **Newlines.** The engine never lets a match cross its line terminator; awk's
+   `.` and `[^x]` match a newline. As in molt, each search uses a compile whose
+   terminator is a byte that neither the pattern nor the text holds.
+2. **Empty matches.** The engine reports nonempty spans only. `gsub` and `match`
+   need the empty ones placed.
+3. **Strictness.** gawk refuses a repeat with nothing before it (`/+a/`), which
+   the engine, like grep, accepts. A check runs before the compile, with gawk's
+   messages.
+4. **Escapes.** awk reads `\1` as an octal escape and has no back-references, so
+   patterns are translated first. The engine's backtracking path, the only one
+   that can take exponential time, is then never reached.
+
+The carry is kept honest in three ways. `vendor.toml` records the upstream commit
+and each file's digest, and `tools/check-vendor` refuses a copy that differs by a
+byte, an unrecorded file, or a missing one; `ci/check-vendor-test.py` sees each
+of those red. CI compares the copies with the upstream commit itself. And the
+engine is never edited here: a fix goes to scent with its case, and comes back as
+a new commit in `vendor.toml`.
+
+## Speed and memory
+
+Sixteen workloads are frozen now, before the code that will run them
+(`tests/workloads.json`, `tools/workloads.py`): the programs, the inputs by
+digest, and the milestone that first runs each. A milestone that can run a row
+turns it on in the same change, with gawk's numbers beside rend's.
+
+- **Memory** is gated on every run: at most 2 to 4 times gawk's peak, by row,
+  plus a fixed allowance (2 MiB on the first row, 8 MiB on the rest).
+- **Speed** is recorded on every run, and compared with the build before the
+  change: **no change makes a frozen workload more than 3% slower.** The two rend
+  builds and gawk run interleaved on a quiet, pinned machine, at least five
+  rounds. gawk runs twice as the control, and a row whose control moves is void,
+  not passed. Four rows are too short to time and are held to memory and output
+  alone. A change that has to break the rule changes the table, in a commit that
+  says why.
+- **The target** is gawk's own time. A row more than twice gawk's when its
+  milestone closes is a named open item in the README.
+
+gawk 5.4.2's numbers from a macOS arm64 build, for scale only: the median CPU
+time and highest peak memory of three runs. The numbers that gate come from the
+pinned Linux build.
+
+| Workload | First run | gawk CPU | gawk peak |
+| --- | --- | --- | --- |
+| `hello` | M0 | not timed | 2.4 MiB |
+| `count-lines` | M2 | not timed | 2.5 MiB |
+| `print-fields` | M2 | 0.61 s | 2.5 MiB |
+| `colon-fields` | M2 | 0.61 s | 2.5 MiB |
+| `rebuild` | M2 | 0.61 s | 2.5 MiB |
+| `long-line` | M2 | not timed | 183.0 MiB |
+| `field-sum` | M3 | 0.25 s | 2.5 MiB |
+| `regex-filter` | M4 | 0.34 s | 2.5 MiB |
+| `regex-fields` | M4 | 0.95 s | 2.6 MiB |
+| `integer-loop` | M5 | 1.02 s | 2.5 MiB |
+| `substitute` | M5 | 1.00 s | 2.6 MiB |
+| `string-build` | M5 | 0.28 s | 7.2 MiB |
+| `word-count` | M6 | 1.94 s | 15.4 MiB |
+| `distinct-keys` | M6 | not timed | 74.7 MiB |
+| `printf` | M7 | 1.28 s | 2.6 MiB |
+| `recursion` | M8 | 0.55 s | 2.5 MiB |
+
+Design rules that follow. The first two come from open compiler issues.
+
+- **A list has no bulk append**
+  ([wolf-lang#1223](https://github.com/wolffe-lang/wolf-lang/issues/1223)), so a
+  string built by appending costs a push a byte. A field is therefore a pair of
+  offsets into the record until something needs its bytes; `print` of a long
+  string writes the bytes where they are; and a chain of concatenations is
+  sized once and filled once.
+- **A struct passed by value from a `mut` binding is copied whole**
+  ([wolf-lang#1235](https://github.com/wolffe-lang/wolf-lang/issues/1235)). Run
+  state is only ever passed as `mut`. What a call merely reads, the program and
+  the compiled patterns, is bound without `mut` and is never inside the run
+  state.
+- The program is a flat pool of small nodes that name each other by index.
+  Running it reads a node's fields in place; no subtree is owned or copied.
+- Names become slots when the program is parsed: no variable is looked up by name
+  while running.
+- A record is split only when a field or `NF` is asked for, and `$0` is rebuilt
+  only when something reads it.
+- A value keeps the number it was converted to, so a numeric string is read once.
