@@ -23,3 +23,8 @@
   goes, and a string that grows is added to in place.
 - Functions of the program's own, with recursion, arrays by reference and scalars by
   value. Calls go as deep as memory lets them, a million and more.
+- The command line: `-F`, `-v`, `-f` and `--`, files and assignments as operands, `ARGV`,
+  `ARGC`, `ENVIRON` and `FILENAME`; and gawk's words for a program that is wrong, with the
+  line and a caret under the place.
+- An expression may nest as deep as gawk takes it, whatever it is made of, and a text
+  that grows through a function call is added to in place.

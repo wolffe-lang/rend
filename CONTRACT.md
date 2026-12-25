@@ -269,8 +269,7 @@ at every call; a function that is not there is fatal only when it is called; `ne
 `nextfile` and `exit` leave through any number of calls; and what a function prints
 comes before the line of the `print` that called it.
 
-Not asked: an element passed to be made an array, which is an array of arrays; and the
-words of three syntax errors, which come with M9.
+Not asked: an element passed to be made an array, which is an array of arrays.
 Cases: 271 by hand, 600 generated from a seed.
 Controls: an array passed by copy; a local that keeps its value between calls.
 
@@ -298,14 +297,19 @@ is a place to come back to, in a list the machine keeps.
   parser gives up at about 9,980 nested parentheses, 4,990 nested subscripts, calls,
   assignments or blocks, and 1,980 nested `if`; a chain of joins or of sums has no limit.
   An expression is read by a loop with a list of what is left to do, and a chain is
-  walked by a loop when it runs. A release build holds to all of gawk's limits. So does a
-  development build but for signs, `$` and built-in functions, each within its own kind,
-  where it stops at 8,200, 5,800 and 3,600.
+  walked by a loop when it runs. M8b still ran a nest by calling itself, and stopped short
+  of gawk for signs, `$` and built-in functions; M9 ends that. An expression that nests
+  deeper than 100 is cut into pieces the way a call cuts one, and what makes the steps
+  goes round a loop too, so nothing about a program's depth rests on the system's stack.
+  Every kind of nest is held at just under gawk's own limit.
 - What is asked of everything under a node is answered from one pass over the nodes, for a
   node is made after all that is under it. Before, each of 40,000 joins looked through the
   chain below it again, for 21 seconds in all.
 
-Cases: 13 by hand. Seven are recursions: three shapes at 100,000 and at 1,000,000 calls
+- `t = t f(x)` adds to `t` in place when nothing `f` can reach changes `t`; else `t` is
+  kept first, as gawk does. Before M9 it was always kept, and copied each time.
+
+Cases: 13 by hand, and 26 nests with M9. Seven are recursions: three shapes at 100,000 and at 1,000,000 calls
 deep, for which gawk takes 445 to 593 MiB, and a variable nothing has used, given on
 100,000 times. Four nest in the program's text to just
 under gawk's limit, and two are chains of 40,000. All pass in both builds.
@@ -317,12 +321,28 @@ and the workload `call-deep`, and nothing else.
 
 ### M9, the command line and errors
 
-`-F` (with `t` and escapes), `-v`, `-f` more than once and `-f -`, `--`,
-assignments among the operands, `ARGV` and `ARGC` changed by the program,
-`ENVIRON`, `FILENAME`, exit status 0, 1 and 2; and the messages gawk 5.4.2 gives
-for syntax errors, run-time errors and warnings, with their positions. Messages
-name the program by argv[0], as gawk's do.
-Cases: 250 tables, 1,500 generated (accepted programs of M1 with one token taken
+`-F` (with `t` and escapes), `-v`, `-f` more than once and `-f -`, `--`, assignments among
+the operands, `ARGV` and `ARGC` changed by the program, `ENVIRON`, `FILENAME`, exit status
+0, 1 and 2; and the messages gawk 5.4.2 gives for syntax errors, run-time errors and
+warnings, with their positions. Messages name the program by argv[0], as gawk's do.
+
+What was measured, for the manual does not say it:
+
+- An operand that is not there is fatal, with status 2, at the time it is reached; a
+  directory is a warning, and passed over. Changes to `ENVIRON` reach the commands a
+  program runs.
+- A message names its source: `cmd. line`, or the file `-f` names, each with lines of its
+  own. A rule or a function is whole in one source.
+- Reading stops at the first syntax error, with the line and a caret under the token that
+  is wrong. Before it come the errors that do not stop the reading: a name used as a
+  function and as a variable, `next` in `BEGIN`, `break` outside a loop.
+- What is missing at the end is told of in one of two ways, by whether the text is a
+  file, whether that ends with a newline, and what its last token was.
+- `src/fault/fault.lu` holds all of these words; the lexer and the parser say only what
+  is wrong and where.
+
+Cases: 913 tables, 175 on the command line and 738 programs that are not ones, many both
+as an argument and as a file; 1,500 generated (accepted programs with one token taken
 out).
 Controls: an assignment operand applied before `BEGIN`; the caret one column off.
 

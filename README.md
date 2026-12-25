@@ -18,8 +18,9 @@ program's own; records and fields, read, changed and put together again, with `F
 rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/passwd
 ```
 
-The shortest-match operators, `a*?` and the like, are refused. Input is standard
-input only, and `-F` is the only option.
+The options are POSIX's: `-F`, `-v` and `-f`, more than once each. Operands are files, or
+`name=value` to set a variable when its turn comes. The shortest-match operators, `a*?`
+and the like, are refused.
 
 It takes and refuses the same programs as gawk on every case it is checked
 against, and shows how it reads one, every operator in parentheses:
@@ -29,8 +30,15 @@ $ rend --rend-parse '{ print a b -1 > "f" }'
 { print (a (b - 1)) > "f"; }
 ```
 
-A program it can read and not run is refused, naming the line. So are gawk's own
-extensions, by name. Its messages are not gawk's yet. [CONTRACT.md](CONTRACT.md)
+A program that is wrong is told of in gawk's words, with a caret under the place:
+
+```sh
+$ awk '{ print $1 ) }'
+awk: cmd. line:1: { print $1 ) }
+awk: cmd. line:1:            ^ syntax error
+```
+
+gawk's own extensions are refused by name. [CONTRACT.md](CONTRACT.md)
 lists what comes, in order, with what will prove each part.
 
 ## How it is checked
