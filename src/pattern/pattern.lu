@@ -363,13 +363,17 @@ fn bracket(text: List[byte], from: int, mut r: Reader, mut n: Notes) -> int ! {i
     i + 1
 }
 
+// The most a repeat may ask for. gawk takes this from the C library: it is 32,767 on
+// Linux, where the reference is built, and 255 on macOS.
+const MOST: int = 32767
+
 // A repeat's bounds at a `{` that a digit follows: the least, the most or -1, and
 // the place after it.
 fn bounds(text: List[byte], from: int, mut n: Notes) -> (int, int, int) ! {invalid} {
     var i = from + 1
     var low = 0
     while is_digit(at(text, i)) {
-        if low < 1000 { low = low * 10 + at(text, i) - 48 }
+        if low <= MOST { low = low * 10 + at(text, i) - 48 }
         i += 1
     }
     var high = low
@@ -377,13 +381,13 @@ fn bounds(text: List[byte], from: int, mut n: Notes) -> (int, int, int) ! {inval
         i += 1
         high = -1
         while is_digit(at(text, i)) {
-            if high < 1000 { high = (if high < 0 then 0 else high * 10) + at(text, i) - 48 }
+            if high <= MOST { high = (if high < 0 then 0 else high * 10) + at(text, i) - 48 }
             i += 1
         }
         if i == text.len && high < 0 { refuse(mut n, "invalid contents of {{}}")? }
     }
     if i == text.len { refuse(mut n, "unbalanced {{")? }
-    if at(text, i) != 125 || low > 255 || high > 255 || high >= 0 && high < low {
+    if at(text, i) != 125 || low > MOST || high > MOST || high >= 0 && high < low {
         refuse(mut n, "invalid contents of {{}}")?
     }
     (low, high, i + 1)

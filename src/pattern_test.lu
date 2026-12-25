@@ -100,13 +100,21 @@ fn main() {
             problem("[]") == "unbalanced [",
     )
     assert(problem("a{{2") == "unbalanced {{" && problem("a{{2,1}}") == "invalid contents of {{}}")
-    assert(problem("a{{256}}") == problem("a{{2,1}}") && problem("a{{2x}}") == problem("a{{2,1}}"))
+    assert(
+        problem("a{{32768}}") == problem("a{{2,1}}") && problem("a{{2x}}") == problem("a{{2,1}}"),
+    )
     assert(problem("[b-a]") == "invalid range endpoint" && problem("[a-c-e]") == problem("[b-a]"))
     assert(problem("[[:foo:]]") == "invalid character class name")
     assert(problem("[[.ab.]]") == "invalid collating element")
     assert(
         problem("a\\") == "invalid trailing backslash" &&
             problem("a+?") == "a shortest-match operator",
+    )
+    // A repeat goes as far as the Linux C library lets gawk's go.
+    assert(problem("a{{256}}") == "none" && problem("a{{0,300}}") == "none")
+    assert(
+        problem("a{{1,32768}}") == problem("a{{2,1}}") &&
+            problem("a{{99999999999}}") == problem("a{{2,1}}"),
     )
     // A text with every byte leaves none for the engine to stop at, and says so.
     var all = List[byte]()
