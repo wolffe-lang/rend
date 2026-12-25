@@ -18,8 +18,6 @@ program's own; records and fields, read, changed and put together again, with `F
 rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/passwd
 ```
 
-Functions may call each other some thousands deep, which is less than in gawk; that limit
-is temporary ([docs/DIFFERENCES.md](docs/DIFFERENCES.md), `call-depth`).
 The shortest-match operators, `a*?` and the like, are refused. Input is standard
 input only, and `-F` is the only option.
 
@@ -54,7 +52,7 @@ decided for later, are explained in
 parenthesised copy of it do the same thing.
 
 Nineteen workloads are frozen in `tests/workloads.json`, with bounds on memory
-beside gawk's. All of them run but `call-deep`, a recursion a million calls deep.
+beside gawk's. All of them run.
 
 ## Clean room
 

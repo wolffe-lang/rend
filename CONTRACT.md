@@ -55,7 +55,6 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `record-end` | an `RS` that can match nothing, or that ends in `$` | gawk loses input, or splits where its reads end; rend does what gawk's manual says |
 | `last-digit` | the 17th digit of `sin`, `cos`, `exp` and `atan2` | gawk's is the C library's, and differs between systems; rend's is the nearest double on every system |
-| `call-depth` | how deep functions may call each other | temporary: calls take the system's stack until M8b, and a program that would pass its end stops with a message |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | a repeat with `?` after it, `a*?`, `a{2,}?` and the like | refused with a message until M10; POSIX.1-2024 and gawk 5.4 have it |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
@@ -246,11 +245,11 @@ name, being gawk's own.
 
 Not asked, since gawk's answer is the machine's or the C library's: `%c` of a number
 below 0 or past 64 bits, `%x` of exactly 2^64, `%a` with a precision, `%a` of a
-number too small to have a leading 1, and the sign of infinity less infinity. rend rounds `%a` to the even digit. With
-`CONVFMT = "%s"` gawk 5.4.2 crashes; rend writes the number by `%.6g`. A name or a
+number too small to have a leading 1, and the sign of infinity less infinity. rend
+rounds `%a` to the even digit. With `CONVFMT = "%s"` gawk 5.4.2 crashes; rend writes the number by `%.6g`. A name or a
 command that is not UTF-8 is refused.
 
-Cases: 367 by hand (`printf` 95, streams 272), 3,000 generated (`printf` over 14 conversions
+Cases: 380 by hand (`printf` 95, streams 285), 3,000 generated (`printf` over 14 conversions
 x 12 forms x 12 values, 2,016; 984 seeded redirection programs, whose files are compared
 too).
 Controls: a `getline < file` that counts `NR`; a `close` that loses the command's status;
@@ -272,40 +271,37 @@ comes before the line of the `print` that called it.
 
 Not asked: an element passed to be made an array, which is an array of arrays; and the
 words of three syntax errors, which come with M9.
-Cases: 222 by hand, 600 generated from a seed.
+Cases: 271 by hand, 600 generated from a seed.
 Controls: an array passed by copy; a local that keeps its value between calls.
-
-Until M8b a call takes some of the system's stack, so the depth of recursion is
-limited. The limit in force is read from the system, never assumed, and a release build
-that would pass it stops with a message after writing what the program has printed. This
-is the difference `call-depth`, and it is temporary.
 
 ### M8b, call depth
 
-Recursion is bounded by memory, as gawk's is. The program's calls no longer take the
-system's stack: each has a frame in a list the machine keeps, beside its parameters,
-which are there already.
+Recursion is bounded by memory, as gawk's is. A call does not take the system's stack: it
+is a place to come back to, in a list the machine keeps.
 
-- What holds no call of the program's own functions is run as it is now. Anything else,
-  a function's body or a statement with a call in it, is a flat list of steps: work out
-  a piece that holds no call into a place, go on elsewhere, go on elsewhere when a
-  condition holds, call, return. One loop runs the steps.
-- A place keeps a value and its kind, never its text. gawk reads `x` in `x f() x` before
-  the call and makes text of it after, and in `x += f()` it reads `x` after the call.
-  The rows of M8 hold both.
+- A function's body, and a rule that calls a function, becomes a flat list of steps
+  before it runs (`src/steps/steps.lu`): run a statement, work something out, bind an
+  argument, call, return, go on elsewhere, go on elsewhere when a condition holds, take
+  the next key. One loop runs them. Everything without a call runs as it did.
+- A step's nodes hold no call. Where one stood is a hidden local variable, which the call
+  has left its answer in; what stands before a call in the same expression is worked out
+  before it, and kept in a hidden variable too. So what an operator does is written once.
+- A hidden variable keeps a value and its kind, never its text. gawk reads `x` in
+  `x f() x` before the call and makes text of it after, and in `x += f()` it reads `x`
+  after the call. Forty-five rows hold the order things are worked out in.
 - The loop has one turn at a time ("Memory while a program runs") and begins the next
-  between steps, so nothing a frame keeps lies in a turn's region.
-- The guard of M8 is deleted, with what reads the system's limit, and `call-depth` goes
-  from `docs/DIFFERENCES.md`.
+  between steps, so nothing that a call keeps lies in a turn's region.
+- Whether a variable that nothing has used is a scalar or an array is known in one place,
+  the first of the variables it was given on from, so passing it on a million times costs
+  no more each time.
 - The program's own text may be as deep as gawk takes it. Measured on gawk 5.4.2: its
   parser gives up at about 9,980 nested parentheses, 4,990 nested subscripts, calls,
   assignments or blocks, and 1,980 nested `if`; a chain of joins or of sums has no limit.
-  Before this milestone a release build fails sooner only at parentheses, 7,744, and at
-  chains past some 32,000; a development build fails sooner at parentheses, subscripts,
-  calls, assignments and both chains. A chain is walked by a loop, and what nests must
-  hold to gawk's limits in both builds.
-- A chain of 40,000 joins takes a release build 21 seconds and gawk a tenth of one: each
-  join looks through the whole chain below it again. That is mended here too.
+  An expression is read by a loop with a list of what is left to do, a chain is walked by
+  a loop when it runs, and what nests holds to gawk's limits in both builds.
+- What is asked of everything under a node is answered from one pass over the nodes, for a
+  node is made after all that is under it. Before, each of 40,000 joins looked through the
+  chain below it again, for 21 seconds in all.
 
 Cases: 12 by hand. Six are recursions, three shapes at 100,000 and at 1,000,000 calls
 deep; gawk takes 445 to 593 MiB for the deepest. Four nest in the program's text to just
@@ -331,7 +327,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,664 table cases and 30,051 generated ones.
+In all, M1 to M9 hold 3,726 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 
@@ -449,8 +445,8 @@ anything, since no record ends there:
   a place the machine keeps for it.
 - The arguments and locals of a function, M8, live in one stack that the machine
   keeps, so a call inside a loop needs no region of its own. Calls outside any loop
-  hold what they make until the first of them is over, so once that is 4 MiB a function's
-  body runs in a turn of its own.
+  hold what they make until it is 4 MiB; then the steps that are left run in turns of
+  their own (M8b).
 - The test is a workload that only loops in `BEGIN`: `integer-loop`, and
   `string-build` for text. Its peak has to stay within the bound in
   `tests/workloads.json`, and a control that makes a loop's turns sixty-four times

@@ -5,7 +5,7 @@ every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `array-order`,
 `random-sequence`, `lost-field`, `nan-sign`, `infinite-text`, `record-end`, `last-digit`,
-`call-depth`, `lazy-repeat` and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
+`lazy-repeat` and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go
 in `tests/divergences.json` under the name used here. A case that only needs its
 output lines compared in any order says so in the case itself.
 
@@ -86,18 +86,6 @@ since the reference itself is not steady there; the cases print fifteen.
 ## `own-text`
 
 `--help`, `--version` and the usage lines are rend's own words.
-
-## `call-depth`
-
-This one is temporary. In gawk the depth of recursion is bounded by memory. In rend each
-call of a function still takes some of the system's stack, whose size `ulimit -s` shows.
-With the usual 8 MiB a release build goes one to four thousand calls deep; then it writes
-what the program has printed and stops with a message and a failing status. A larger
-`ulimit -s` lets it go deeper. A development build goes less deep and may fail without
-the message.
-
-The milestone after functions, M8b in `CONTRACT.md`, keeps calls in memory of rend's own
-instead, and this entry goes with it.
 
 ## `lazy-repeat`
 
