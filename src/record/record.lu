@@ -24,12 +24,16 @@ pub const PARAGRAPHS: int = 2
 
 /// The record, its fields and the input.
 pub struct Record {
-    /// The last bytes read, and the first of them not yet in a record.
+    /// The last bytes read are the first `filled` of `chunk`, whose length never
+    /// changes; those from `at` on are not yet in a record.
     chunk: List[byte],
+    filled: int,
     at: int,
     ended: bool,
     /// The record is bytes lo..hi of `text` when `apart`, else of `chunk`.
     text: List[byte],
+    /// Where the next text is made; it and `text` change places.
+    spare: List[byte],
     apart: bool,
     lo: int,
     hi: int,
@@ -57,9 +61,11 @@ pub struct Record {
 pub fn new() -> Record {
     Record {
         chunk: List[byte](),
+        filled: 0,
         at: 0,
         ended: false,
         text: List[byte](),
+        spare: List[byte](),
         apart: true,
         lo: 0,
         hi: 0,
@@ -75,6 +81,15 @@ pub fn new() -> Record {
         record_byte: 10 as byte,
         after_paragraph: false,
     }
+}
+
+// How much is read at a time.
+const CHUNK: int = 65536
+
+// Bytes 0..n of `from` in the place of those of `to`. Stores by index, which the
+// compiler makes one block copy; a list has no append of a run.
+fn fill(mut to: List[byte], from: List[byte], n: int) {
+    for i in 0..n { to[i] = from[i] }
 }
 
 fn copy_range(mut out: List[byte], from: List[byte], lo: int, hi: int) {
@@ -219,18 +234,27 @@ pub fn set_whole(mut r: Record, bytes: List[byte]) {
 /// Make the record's text again when a field has changed, joined by `ofs`.
 pub fn whole(mut r: Record, ofs: List[byte]) {
     if !r.stale { return }
-    var made = List[byte]()
+    (mut r.spare).reset()
     for i in 0..r.starts.len {
-        if i > 0 { copy_range(mut made, ofs, 0, ofs.len) }
-        let from = made.len
-        put_field(r, i + 1, mut made)
+        if i > 0 { copy_range(mut r.spare, ofs, 0, ofs.len) }
+        let from = r.spare.len
+        let start = r.starts[i]
+        let end = r.ends[i]
+        if start < 0 {
+            copy_range(mut r.spare, r.pool, -start - 1, end)
+        } else if r.apart {
+            copy_range(mut r.spare, r.text, start, end)
+        } else {
+            copy_range(mut r.spare, r.chunk, start, end)
+        }
         r.starts[i] = from
-        r.ends[i] = made.len
+        r.ends[i] = r.spare.len
     }
     r.lo = 0
-    r.hi = made.len
-    (mut r.text).reset()
-    copy_range(mut r.text, made, 0, made.len)
+    r.hi = r.spare.len
+    let made = r.spare
+    r.spare = r.text
+    r.text = made
     r.apart = true
     (mut r.pool).reset()
     r.stale = false
@@ -307,16 +331,21 @@ pub fn set_field(mut r: Record, i: int, bytes: List[byte]) {
 // shows in the memory held.
 fn refill(mut r: Record) -> bool ! {io} {
     if r.ended { return false }
+    // A program that reads nothing has no buffer.
+    if r.chunk.len == 0 {
+        (mut r.chunk).reserve(CHUNK)
+        for _ in 0..CHUNK { (mut r.chunk).push(0 as byte) }
+    }
     region reading {
-        let got = fs_read_chunk(0, 65536) else |e| match e {
+        let got = fs_read_chunk(0, CHUNK) else |e| match e {
             eof => {
                 r.ended = true
                 return false
             },
             io => return io,
         }
-        (mut r.chunk).reset()
-        copy_range(mut r.chunk, got, 0, got.len)
+        fill(mut r.chunk, got, got.len)
+        r.filled = got.len
     }
     r.at = 0
     true
@@ -328,8 +357,8 @@ fn next_ended(mut r: Record) -> bool ! {io} {
     var carried = false
     while true {
         let from = r.at
-        let end = bytes_find(r.chunk, r.record_byte, from) else -1
-        if end >= 0 {
+        let end = bytes_find(r.chunk, r.record_byte, from) else r.filled
+        if end < r.filled {
             r.at = end + 1
             if carried {
                 copy_range(mut r.text, r.chunk, from, end)
@@ -340,11 +369,11 @@ fn next_ended(mut r: Record) -> bool ! {io} {
             }
             return true
         }
-        if from < r.chunk.len {
+        if from < r.filled {
             if !carried { (mut r.text).reset() }
             carried = true
-            copy_range(mut r.text, r.chunk, from, r.chunk.len)
-            r.at = r.chunk.len
+            copy_range(mut r.text, r.chunk, from, r.filled)
+            r.at = r.filled
             // The last record's place in `text` or `chunk` is gone.
             let hi = r.text.len
             begin(mut r, true, 0, hi)
@@ -365,7 +394,7 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
     var started = false
     var pending = false
     while true {
-        while r.at < r.chunk.len {
+        while r.at < r.filled {
             let b = r.chunk[r.at]
             r.at += 1
             if b as int == 10 {
@@ -403,8 +432,8 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
 /// left as it is.
 pub fn next(mut r: Record) -> bool ! {io} {
     while r.after_paragraph {
-        while r.at < r.chunk.len && r.chunk[r.at] as int == 10 { r.at += 1 }
-        if r.at < r.chunk.len || !refill(mut r)? { r.after_paragraph = false }
+        while r.at < r.filled && r.chunk[r.at] as int == 10 { r.at += 1 }
+        if r.at < r.filled || !refill(mut r)? { r.after_paragraph = false }
     }
     if r.record_mode == PARAGRAPHS { return next_paragraph(mut r)? }
     next_ended(mut r)?
