@@ -1,0 +1,50 @@
+# Where rend differs from gawk
+
+rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
+every difference that is meant. Any other difference is a bug.
+
+These were decided before the code they concern was written, so none can be seen
+yet: rend runs only `BEGIN` actions that print string constants. When a
+difference becomes real, its exact cases, with both programs' bytes, go in
+`tests/divergences.json` under the name used here. A case that only needs its
+output lines compared in any order says so in the case itself.
+
+## `array-order`
+
+`for (k in a)` visits string keys in the order they were first added, then
+non-negative integer keys in ascending order.
+
+gawk 5.4.2 gives dense integer keys, 1 to n, in ascending order too, and rend is
+held to that. For sparse integer keys and for string keys gawk uses an order of
+its own, which its manual says not to rely on; there the two differ. POSIX leaves
+the order unspecified. A script that needs an order should sort.
+
+## `random-sequence`
+
+`rand()` gives a different sequence of numbers from gawk's, for the same seed.
+gawk's sequence is not documented, and rend's authors do not read its source.
+What POSIX promises holds: every value is at least 0 and less than 1, and the
+same seed gives the same sequence. `srand()` returns the previous seed, as in
+gawk.
+
+## `own-text`
+
+`--help`, `--version` and the usage lines are rend's own words.
+
+## `lazy-repeat`
+
+gawk 5.4 reads `+?`, `*?` and `??` after an atom as the shortest match. POSIX
+leaves adjacent repeats undefined, earlier gawks have no such operator, and rend
+does not add it.
+
+## `refused-options`
+
+gawk's options for debugging, profiling, loading extensions and arbitrary
+precision are refused by name.
+
+## Extensions
+
+rend takes POSIX awk and the extensions most awks share. gawk's own extensions
+(`gensub`, `asort`, `PROCINFO["sorted_in"]`, `IGNORECASE` and others) come after
+those. `CONTRACT.md` lists both sets, and what is not planned. Until an extension
+is done, a program that uses it is refused by name, never run as something else.
