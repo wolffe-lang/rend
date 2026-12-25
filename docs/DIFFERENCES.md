@@ -91,7 +91,7 @@ since the reference itself is not steady there; the cases print fifteen.
 
 This one is temporary. In gawk the depth of recursion is bounded by memory. In rend each
 call of a function still takes some of the system's stack, whose size `ulimit -s` shows.
-With the usual 8 MiB a release build goes some thousands of calls deep; then it writes
+With the usual 8 MiB a release build goes one to four thousand calls deep; then it writes
 what the program has printed and stops with a message and a failing status. A larger
 `ulimit -s` lets it go deeper. A development build goes less deep and may fail without
 the message.
