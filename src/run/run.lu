@@ -1855,9 +1855,8 @@ pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
     sound(mut m, s.others.stuck)?
     if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
     // `exit` in BEGIN leaves the input unread; END still runs.
-    if code != EXIT {
-        let _code = records(program, mut m, mut out)?
-    }
+    if code == EXIT { return }
+    let _code = records(program, mut m, mut out)?
     let _last = items(program, mut m, mut s, parse.END, mut out)?
     sound(mut m, s.others.stuck)?
 }
