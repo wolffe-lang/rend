@@ -186,6 +186,11 @@ pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
     }
     // A token that ends the text and that gawk looks past is told of as the end.
     let s = sources[which]
+    // A slash that opens a pattern with nothing after it.
+    if p.fault_note == UNFINISHED && s.file && !s.ended && p.fault_at == s.text.len - 1 {
+        show(mut out, head, s, number + 1, p.fault_at - 1, true, INCOMPLETE.bytes())
+        return out
+    }
     if p.fault_note.len == 0 && p.fault_at + p.fault_text.len == s.text.len - 1 {
         let own = s.file && !s.ended
         let wants = p.fault_kind == lex.AND ||
