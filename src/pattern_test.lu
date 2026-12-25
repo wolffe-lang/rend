@@ -1,0 +1,87 @@
+//! member: false
+
+use pattern
+use re
+
+// A match as start * 100 + end, -1 for none, -2 for a refused pattern.
+fn found(text: str, in_: str) -> int {
+    var n = pattern.notes()
+    let p = pattern.compile(text.bytes(), mut n) else |_| { return -2 }
+    var w = re.workspace_new(p.regex)
+    let bytes = in_.bytes()
+    let span = pattern.find(p, mut w, bytes, 0, bytes.len, 0) else {
+        assert(!pattern.matches(p, mut w, bytes, 0, bytes.len), text)
+        return -1
+    }
+    assert(pattern.matches(p, mut w, bytes, 0, bytes.len), text)
+    span.lo * 100 + span.hi
+}
+
+fn problem(text: str) -> str {
+    var n = pattern.notes()
+    let _p = pattern.compile(text.bytes(), mut n) else |_| { return n.problem }
+    "none"
+}
+
+fn main() {
+    // Longest of the leftmost, across a newline too.
+    assert(found("abc|abcabcd", "xabcabcd") == 108 && found("a.b", "a\nb") == 3)
+    assert(found("^b", "a\nb") == -1 && found("a$", "a\nb") == -1)
+    // A match of nothing goes where it first can, unless something starts there.
+    assert(found("x*", "axx") == 0 && found("x*", "xxa") == 2 && found("", "") == 0)
+    assert(found("a*$", "baa") == 103 && found("$", "abc") == 303 && found("^$", "a") == -1)
+    assert(found("\\y", " ab") == 101 && found("\\B", "ab") == 101 && found("\\B", "") == 0)
+    assert(found("b|\\B", "aab") == 101 && found("(|a)", "a") == 1)
+    assert(found("^*", "ab") == 0 && found("(^)*a", "ba") == 102 && found("^+b", "ab") == -1)
+    // Escapes, by letter and by number; a number may spell an operator.
+    assert(
+        found("\\101", "xA") == 102 && found("\\x41", "xA") == 102 && found("a\\056c", "abc") == 3,
+    )
+    assert(found("\\.", "a.") == 102 && found("a\\tb", "a\tb") == 3 && found("\\w+", "-ab-") == 103)
+    assert(found("\\1", "a\x01") == 102 && found("\\000", "a\0b") == 102)
+    assert(found("a[^b]c", "a\0c") == 3 && found("\0", "a\0") == 102)
+    // Brackets.
+    assert(
+        found("[]a]+", "x]a") == 103 &&
+            found("[^]a]", "]ax") == 203 &&
+            found("[a-c]+", "xabcd") == 104,
+    )
+    assert(
+        found("[\\]^-]+", "a^-]") == 104 &&
+            found("[^-]", "-^") == 102 &&
+            found("[-^]+", "a^-") == 103,
+    )
+    assert(found("[[:digit:]_]+", "a1_2b") == 104 && found("[[.a.]-c]", "xb") == 102)
+    assert(
+        found("[[]", "a[") == 102 && found("[:a:]+", "x:a") == 103 && found("[^\n]", "\na") == 102,
+    )
+    // Braces that open no interval, and brackets that close nothing.
+    assert(
+        found("a{{x", "a{{x") == 3 && found("{{", "a{{") == 102 && found("a{{,2}}", "a{{,2}}") == 5,
+    )
+    assert(
+        found("a)", "a)") == 2 && found("a]}}", "a]}}") == 3 && found("a{{2}}{{2}}", "aaaaa") == 4,
+    )
+
+    assert(problem("+a") == "? * + or {{interval}} not preceded by valid subpattern")
+    assert(
+        problem("a|*") == problem("+a") &&
+            problem("(+") == problem("+a") &&
+            problem("{{2") == problem("+a"),
+    )
+    assert(
+        problem("(a") == "unbalanced (" &&
+            problem("[a") == "unbalanced [" &&
+            problem("[]") == "unbalanced [",
+    )
+    assert(problem("a{{2") == "unbalanced {{" && problem("a{{2,1}}") == "invalid contents of {{}}")
+    assert(problem("a{{256}}") == problem("a{{2,1}}") && problem("a{{2x}}") == problem("a{{2,1}}"))
+    assert(problem("[b-a]") == "invalid range endpoint" && problem("[a-c-e]") == problem("[b-a]"))
+    assert(problem("[[:foo:]]") == "invalid character class name")
+    assert(problem("[[.ab.]]") == "invalid collating element")
+    assert(
+        problem("a\\") == "invalid trailing backslash" &&
+            problem("a+?") == "a shortest-match operator",
+    )
+    print("pattern: ok")
+}

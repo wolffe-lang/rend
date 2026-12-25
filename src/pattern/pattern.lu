@@ -1,0 +1,640 @@
+//! awk's patterns, between the program and the engine in `re`.
+//!
+//! The engine finds the leftmost, longest match that is not empty, and never
+//! matches one byte it is told to end at. This reads a pattern as gawk 5.4.2 does,
+//! refuses what gawk refuses, and hands the engine the same pattern in the
+//! engine's own spelling. It also works out where the pattern matches nothing at
+//! all: whether it can depends only on being at the start, at the end, after a
+//! word's byte and before one, so sixteen bits say it for every place.
+
+use re
+
+const ALWAYS: int = 65535
+
+/// How deep and how large a pattern may be, in the engine's steps.
+const LIMIT: int = 100000
+
+/// A compiled pattern.
+pub struct Pattern {
+    /// As the program wrote it.
+    text: List[byte],
+    regex: re.Regex,
+    /// The contexts, as bits, in which it matches the empty string.
+    empties: int,
+    /// The engine's spelling, and the byte no match of `regex` crosses.
+    spelled: List[byte],
+    terminator: byte,
+}
+
+/// What compiling had to say.
+pub struct Notes {
+    /// Why there is no pattern, in gawk's words.
+    problem: str,
+    /// Whether gawk takes it and this build does not.
+    later: bool,
+    /// The letters of escapes that mean nothing special, and what gawk says.
+    letters: List[byte],
+}
+
+/// The buffers searches use, for as long as a turn lasts.
+pub struct Spaces {
+    /// Beside a program's constants, and beside a record's separators.
+    constants: List[re.Workspace],
+    separators: List[re.Workspace],
+    /// Patterns made from strings while running, and theirs.
+    made: List[Pattern],
+    beside: List[re.Workspace],
+}
+
+/// New buffers, made as they are needed.
+pub fn spaces() -> Spaces {
+    Spaces {
+        constants: List[re.Workspace](),
+        separators: List[re.Workspace](),
+        made: List[Pattern](),
+        beside: List[re.Workspace](),
+    }
+}
+
+/// Nothing said yet.
+pub fn notes() -> Notes {
+    Notes { problem: "", later: false, letters: List[byte]() }
+}
+
+fn at(text: List[byte], i: int) -> int {
+    if i < text.len then text[i] as int else -1
+}
+
+fn is_digit(c: int) -> bool {
+    c >= 48 && c <= 57
+}
+
+fn hex(c: int) -> int {
+    if is_digit(c) { return c - 48 }
+    let l = c | 32
+    if c > 0 && l >= 97 && l <= 102 then l - 87 else -1
+}
+
+fn say(mut out: List[byte], text: str) {
+    for b in text.bytes() { (mut out).push(b) }
+}
+
+// A byte that stands for itself, as the engine spells it.
+fn plain(mut out: List[byte], c: int) {
+    for special in ".[]()*+?{{}}|^$\\".bytes() {
+        if special as int == c { (mut out).push(92 as byte) }
+    }
+    (mut out).push(c as byte)
+}
+
+// The contexts of an assertion. Bit k is the context that is at the start when
+// k has 1, at the end when it has 2, after a word's byte with 4, before one with 8.
+fn contexts(letter: int) -> int {
+    var out = 0
+    for k in 0..16 {
+        let left = k & 4 != 0
+        let right = k & 8 != 0
+        let holds = if letter == 94 || letter == 96 {
+            k & 1 != 0
+        } else if letter == 36 || letter == 39 {
+            k & 2 != 0
+        } else if letter == 60 {
+            !left && right
+        } else if letter == 62 {
+            left && !right
+        } else if letter == 121 {
+            left != right
+        } else {
+            left == right
+        }
+        if holds { out |= 1 << k }
+    }
+    out
+}
+
+// An open group, or the whole pattern: what its finished branches and the one
+// being read can match empty in, and how large they are.
+struct Level {
+    before: int,
+    branch: int,
+    size: int,
+}
+
+struct Reader {
+    out: List[byte],
+    levels: List[Level],
+    /// The last thing a repeat could follow: where it starts in `out`, what it
+    /// matches empty in, its size, and the branch before it. None at first.
+    some: bool,
+    begins: int,
+    last: int,
+    last_size: int,
+    before_last: int,
+    asserts: bool,
+}
+
+fn refuse(mut n: Notes, problem: str) -> () ! {invalid} {
+    n.problem = problem
+    invalid
+}
+
+fn atom(mut r: Reader, begins: int, empties: int, asserts: bool) {
+    let k = r.levels.len - 1
+    r.before_last = r.levels[k].branch
+    r.levels[k].branch = r.levels[k].branch & empties
+    r.levels[k].size += 1
+    r.some = true
+    r.begins = begins
+    r.last = empties
+    r.last_size = 1
+    r.asserts = asserts
+}
+
+// An escape outside brackets, or in them when `inside`: its byte, or -1 when it
+// is one of the operators gawk adds. The place after it comes back too.
+fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! {invalid} {
+    let c = at(text, i + 1)
+    if c < 0 {
+        refuse(mut n, "invalid trailing backslash")?
+        return invalid
+    }
+    if c >= 48 && c <= 55 {
+        var value = 0
+        var j = i + 1
+        while j < i + 4 && at(text, j) >= 48 && at(text, j) <= 55 {
+            value = value * 8 + at(text, j) - 48
+            j += 1
+        }
+        return (value & 255, j)
+    }
+    if c == 120 || c == 117 {
+        let most = if c == 120 then 2 else 8
+        var value = 0
+        var j = i + 2
+        while j < i + 2 + most && hex(at(text, j)) >= 0 {
+            value = value * 16 + hex(at(text, j))
+            j += 1
+        }
+        if j == i + 2 { (mut n.letters).push(c as byte) }
+        if j == i + 2 { return (c, j) }
+        if c == 117 && value > 127 {
+            n.later = true
+            refuse(mut n, "\\u for a character past 7F")?
+        }
+        return (value, j)
+    }
+    let control = match c {
+        97 => 7,
+        98 => 8,
+        102 => 12,
+        110 => 10,
+        114 => 13,
+        116 => 9,
+        118 => 11,
+        _ => -1,
+    }
+    if control >= 0 { return (control, i + 2) }
+    for known in "/\\.[]()*+?{{}}|^$-\n".bytes() {
+        if known as int == c { return (c, i + 2) }
+    }
+    for operator in "yBwWsS<>`'".bytes() {
+        if operator as int == c {
+            if !inside { return (-1, i + 2) }
+            // gawk makes \y the engine's \b before it reads the brackets.
+            return (if c == 121 then 98 else c, i + 2)
+        }
+    }
+    (mut n.letters).push(c as byte)
+    (c, i + 2)
+}
+
+fn in_class(name: List[byte], c: int) -> int {
+    let word = str_from_utf8(name) else ""
+    let lower = c >= 97 && c <= 122
+    let upper = c >= 65 && c <= 90
+    let alnum = lower || upper || is_digit(c)
+    let holds = match word {
+        "alnum" => alnum,
+        "alpha" => lower || upper,
+        "blank" => c == 9 || c == 32,
+        "cntrl" => c < 32 || c == 127,
+        "digit" => is_digit(c),
+        "graph" => c >= 33 && c <= 126,
+        "lower" => lower,
+        "print" => c >= 32 && c <= 126,
+        "punct" => c >= 33 && c <= 126 && !alnum,
+        "space" => c == 32 || c >= 9 && c <= 13,
+        "upper" => upper,
+        "xdigit" => hex(c) >= 0,
+        _ => { return -1 },
+    }
+    if holds then 1 else 0
+}
+
+// One end of a range, or a member: its byte, or -1 for a class, whose bytes are
+// then added to `set`.
+fn member(text: List[byte], i: int, mut set: List[bool], mut n: Notes) -> (int, int) ! {invalid} {
+    let c = at(text, i)
+    if c == 92 { return escape(text, i, true, mut n)? }
+    let mark = at(text, i + 1)
+    if c != 91 || mark != 58 && mark != 46 && mark != 61 { return (c, i + 1) }
+    var j = i + 2
+    var name = List[byte]()
+    while j < text.len && !(at(text, j) == mark && at(text, j + 1) == 93) {
+        (mut name).push(text[j])
+        j += 1
+    }
+    let closed = j < text.len
+    if mark == 58 {
+        if !closed || in_class(name, 0) < 0 { refuse(mut n, "invalid character class name")? }
+        for b in 0..256 {
+            if in_class(name, b) == 1 { set[b] = true }
+        }
+        return (-1, j + 2)
+    }
+    if !closed || name.len != 1 { refuse(mut n, "invalid collating element")? }
+    (name[0] as int, j + 2)
+}
+
+// A bracket expression, read into a set and written back in one safe order: `]`
+// first, `^` and `-` last. Returns the place after it.
+fn bracket(text: List[byte], from: int, mut r: Reader, mut n: Notes) -> int ! {invalid} {
+    var set = List[bool]()
+    for _ in 0..256 { (mut set).push(false) }
+    var i = from + 1
+    let negated = at(text, i) == 94
+    if negated { i += 1 }
+    let first = i
+    while at(text, i) != 93 || i == first {
+        if i >= text.len {
+            refuse(mut n, "unbalanced [")?
+            return invalid
+        }
+        let (low, after) = member(text, i, mut set, mut n)?
+        i = after
+        if low < 0 { continue }
+        var high = low
+        if at(text, i) == 45 && i + 1 < text.len && at(text, i + 1) != 93 {
+            let (end, next) = member(text, i + 1, mut set, mut n)?
+            i = next
+            high = end
+            if high < low || at(text, i) == 45 && i + 1 < text.len && at(text, i + 1) != 93 {
+                refuse(mut n, "invalid range endpoint")?
+            }
+        }
+        for b in low..high + 1 { set[b] = true }
+    }
+    // Written as the complement when it holds NUL, so that no pattern but one
+    // that names NUL alone ever spells it.
+    let holds_nul = set[0] != negated
+    let other = holds_nul
+    var count = 0
+    for b in 0..256 {
+        if (set[b] != negated) != other { count += 1 }
+    }
+    if count == 0 {
+        if !other {
+            n.later = true
+            refuse(mut n, "brackets that match nothing")?
+        }
+        // Every byte.
+        (mut r.out).push(46 as byte)
+        return i + 1
+    }
+    (mut r.out).push(91 as byte)
+    if other { (mut r.out).push(94 as byte) }
+    if (set[93] != negated) != other { (mut r.out).push(93 as byte) }
+    let caret = (set[94] != negated) != other
+    let hyphen = (set[45] != negated) != other
+    // A caret alone would negate.
+    let only_caret = caret && count == 1 && !other
+    if only_caret {
+        let _bracket = (mut r.out).pop() else 0 as byte
+        say(mut r.out, "\\^")
+        return i + 1
+    }
+    let colon_forms = (set[91] != negated) != other
+    for b in 0..256 {
+        if b == 93 || b == 94 || b == 45 || b == 91 { continue }
+        if (set[b] != negated) != other { (mut r.out).push(b as byte) }
+    }
+    // `[` just before the end or a caret opens no `[:`, `[.` or `[=`.
+    if colon_forms { (mut r.out).push(91 as byte) }
+    if caret {
+        if r.out[r.out.len - 1] as int == 91 && !colon_forms {
+            // Only `-` is left to stand before it.
+            (mut r.out).push(45 as byte)
+            (mut r.out).push(94 as byte)
+            (mut r.out).push(93 as byte)
+            return i + 1
+        }
+        (mut r.out).push(94 as byte)
+    }
+    if hyphen { (mut r.out).push(45 as byte) }
+    (mut r.out).push(93 as byte)
+    i + 1
+}
+
+// A repeat's bounds at a `{` that a digit follows: the least, the most or -1, and
+// the place after it.
+fn bounds(text: List[byte], from: int, mut n: Notes) -> (int, int, int) ! {invalid} {
+    var i = from + 1
+    var low = 0
+    while is_digit(at(text, i)) {
+        if low < 1000 { low = low * 10 + at(text, i) - 48 }
+        i += 1
+    }
+    var high = low
+    if at(text, i) == 44 {
+        i += 1
+        high = -1
+        while is_digit(at(text, i)) {
+            if high < 1000 { high = (if high < 0 then 0 else high * 10) + at(text, i) - 48 }
+            i += 1
+        }
+        if i == text.len && high < 0 { refuse(mut n, "invalid contents of {{}}")? }
+    }
+    if i == text.len { refuse(mut n, "unbalanced {{")? }
+    if at(text, i) != 125 || low > 255 || high > 255 || high >= 0 && high < low {
+        refuse(mut n, "invalid contents of {{}}")?
+    }
+    (low, high, i + 1)
+}
+
+// Put `(` and `)` round what `out` holds from `begins` on: the engine repeats a
+// group where it would drop a repeat of an assertion.
+fn wrap(mut out: List[byte], begins: int) {
+    (mut out).push(41 as byte)
+    (mut out).push(41 as byte)
+    var i = out.len - 2
+    while i > begins {
+        out[i] = out[i - 1]
+        i -= 1
+    }
+    out[begins] = 40 as byte
+}
+
+fn repeat(mut r: Reader, low: int, high: int, mut n: Notes) -> () ! {invalid} {
+    let k = r.levels.len - 1
+    if low == 0 { r.last = ALWAYS }
+    r.levels[k].branch = r.before_last & r.last
+    let times = if high > low then high else low
+    let size = r.last_size * (if times > 1 then times else 1)
+    r.levels[k].size += size - r.last_size
+    r.last_size = size
+    if r.levels[k].size > LIMIT {
+        n.later = true
+        refuse(mut n, "a pattern this large")?
+    }
+}
+
+// Read a whole pattern into the engine's spelling; its empty contexts come back.
+fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
+    var i = 0
+    while i < text.len {
+        var c = at(text, i)
+        let begins = r.out.len
+        var after = i + 1
+        // An escape that spells an operator by its number is that operator.
+        if c == 92 {
+            let letter = at(text, i + 1)
+            let (value, next) = escape(text, i, false, mut n)?
+            after = next
+            if value < 0 {
+                if letter == 119 || letter == 87 || letter == 115 || letter == 83 {
+                    (mut r.out).push(92 as byte)
+                    (mut r.out).push(letter as byte)
+                    atom(mut r, begins, 0, false)
+                } else {
+                    (mut r.out).push(92 as byte)
+                    (mut r.out).push((if letter == 121 then 98 else letter) as byte)
+                    atom(mut r, begins, contexts(letter), true)
+                }
+                i = after
+                continue
+            }
+            let numbered = is_digit(letter) && letter < 56 || after > i + 2
+            if !numbered {
+                plain(mut r.out, value)
+                atom(mut r, begins, 0, false)
+                i = after
+                continue
+            }
+            c = value
+        }
+        if c == 42 || c == 43 || c == 63 || c == 123 && is_digit(at(text, after)) {
+            if !r.some {
+                refuse(mut n, "? * + or {{interval}} not preceded by valid subpattern")?
+            }
+            var low = if c == 43 then 1 else 0
+            var high = if c == 63 then 1 else -1
+            if c == 123 {
+                let (least, most, next) = bounds(text, after - 1, mut n)?
+                low = least
+                high = most
+                after = next
+            }
+            if at(text, after) == 63 {
+                n.later = true
+                refuse(mut n, "a shortest-match operator")?
+            }
+            if r.asserts {
+                wrap(mut r.out, r.begins)
+                r.asserts = false
+            }
+            if c == 123 {
+                let written = if high < 0 {
+                    "{{{low},}}"
+                } else {
+                    "{{{low},{high}}}"
+                }
+                say(mut r.out, written)
+            } else {
+                (mut r.out).push(c as byte)
+            }
+            repeat(mut r, low, high, mut n)?
+            i = after
+            continue
+        }
+        let k = r.levels.len - 1
+        if c == 40 {
+            (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
+            (mut r.out).push(40 as byte)
+            r.some = false
+            // Where the group starts is found again at its end.
+        } else if c == 41 && k > 0 {
+            let group = r.levels[k].before | r.levels[k].branch
+            let size = r.levels[k].size
+            let _closed = (mut r.levels).pop() else Level { before: 0, branch: 0, size: 0 }
+            (mut r.out).push(41 as byte)
+            atom(mut r, begins, group, false)
+            r.levels[k - 1].size += size
+            r.last_size = size + 1
+        } else if c == 124 {
+            r.levels[k].before = r.levels[k].before | r.levels[k].branch
+            r.levels[k].branch = ALWAYS
+            (mut r.out).push(124 as byte)
+            r.some = false
+        } else if c == 91 {
+            after = if after == i + 1 then bracket(text, i, mut r, mut n)? else after
+            if r.out.len == begins { refuse(mut n, "unbalanced [")? }
+            atom(mut r, begins, 0, false)
+        } else if c == 46 {
+            (mut r.out).push(46 as byte)
+            atom(mut r, begins, 0, false)
+        } else if c == 94 || c == 36 {
+            (mut r.out).push(c as byte)
+            atom(mut r, begins, contexts(c), true)
+        } else {
+            plain(mut r.out, c)
+            atom(mut r, begins, 0, false)
+        }
+        i = after
+    }
+    if r.levels.len > 1 { refuse(mut n, "unbalanced (")? }
+    r.levels[0].before | r.levels[0].branch
+}
+
+// The engine's program for a pattern that no match of crosses `terminator`.
+fn build(spelled: List[byte], terminator: byte) -> re.Regex ! {invalid} {
+    let options = re.Options {
+        extended: true,
+        icase: false,
+        word: false,
+        whole: false,
+        terminator: terminator,
+        utf8: false,
+    }
+    var said = re.diagnostics_new()
+    var patterns = List[List[byte]]()
+    (mut patterns).push(copy spelled)
+    re.compile(patterns, options, mut said)?
+}
+
+fn holds(text: List[byte], b: byte) -> bool {
+    let _place = bytes_find(text, b, 0) else { return false }
+    true
+}
+
+/// Compile a pattern; `invalid` leaves the reason in `n`.
+pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
+    var r = Reader {
+        out: List[byte](),
+        levels: List[Level](),
+        some: false,
+        begins: 0,
+        last: 0,
+        last_size: 0,
+        before_last: 0,
+        asserts: false,
+    }
+    (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
+    let empties = translate(text, mut r, mut n)?
+    var terminator = 0
+    while terminator < 255 && holds(r.out, terminator as byte) { terminator += 1 }
+    let regex = build(r.out, terminator as byte) else |_| {
+        n.later = true
+        n.problem = "this pattern"
+        return invalid
+    }
+    Pattern {
+        text: copy text,
+        regex: regex,
+        empties: empties,
+        spelled: r.out,
+        terminator: terminator as byte,
+    }
+}
+
+fn is_word(b: byte) -> bool {
+    let c = b as int
+    c == 95 || is_digit(c) || c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+fn empty_at(p: Pattern, text: List[byte], lo: int, hi: int, i: int) -> bool {
+    var k = 0
+    if i == lo { k |= 1 }
+    if i == hi { k |= 2 }
+    if i > lo && is_word(text[i - 1]) { k |= 4 }
+    if i < hi && is_word(text[i]) { k |= 8 }
+    p.empties & 1 << k != 0
+}
+
+// The first place from `from` on, and before `stop`, where the pattern matches
+// nothing, or -1. Contexts 1, 3, 5 ... hold only at the start.
+fn first_empty(p: Pattern, text: List[byte], lo: int, hi: int, from: int, stop: int) -> int {
+    if p.empties == 0 { return -1 }
+    if p.empties == ALWAYS { return if from <= stop then from else -1 }
+    if p.empties & 21845 == 0 && p.empties != 0 {
+        // Only at the start.
+        return if from == lo && empty_at(p, text, lo, hi, lo) then lo else -1
+    }
+    var i = from
+    while i <= stop {
+        if empty_at(p, text, lo, hi, i) { return i }
+        i += 1
+    }
+    -1
+}
+
+/// The leftmost, longest match in bytes lo..hi that is not empty, from `from` on.
+pub fn solid(
+    p: Pattern,
+    mut w: re.Workspace,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    let place = bytes_find(text, p.terminator, lo) else hi
+    if place < hi { return crossing(p, text, lo, hi, from)? }
+    if !re.line_matches(p.regex, mut w, text, lo, hi) { return none }
+    re.next_span(p.regex, mut w, text, lo, hi, from)?
+}
+
+// The same when the text holds the byte the engine will not cross: with another
+// byte, which neither the pattern nor the text holds.
+fn crossing(p: Pattern, text: List[byte], lo: int, hi: int, from: int) -> re.Span ! {none} {
+    var seen = List[bool]()
+    for _ in 0..256 { (mut seen).push(false) }
+    for i in lo..hi { seen[text[i] as int] = true }
+    for b in p.spelled { seen[b as int] = true }
+    var other = 0
+    while other < 255 && seen[other] { other += 1 }
+    let regex = build(p.spelled, other as byte) else { return none }
+    var w = re.workspace_new(regex)
+    if !re.line_matches(regex, mut w, text, lo, hi) { return none }
+    re.next_span(regex, mut w, text, lo, hi, from)?
+}
+
+/// Whether the pattern matches anywhere in bytes lo..hi.
+pub fn matches(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
+    if p.empties == ALWAYS { return true }
+    let place = bytes_find(text, p.terminator, lo) else hi
+    if place < hi {
+        let _span = crossing(p, text, lo, hi, lo) else {
+            return first_empty(p, text, lo, hi, lo, hi) >= 0
+        }
+        return true
+    }
+    if re.line_matches(p.regex, mut w, text, lo, hi) { return true }
+    first_empty(p, text, lo, hi, lo, hi) >= 0
+}
+
+/// The leftmost, longest match in bytes lo..hi, empty or not, from `from` on.
+pub fn find(
+    p: Pattern,
+    mut w: re.Workspace,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    let span = solid(p, mut w, text, lo, hi, from) else {
+        let i = first_empty(p, text, lo, hi, from, hi)
+        if i < 0 { return none }
+        return re.Span { lo: i, hi: i }
+    }
+    let i = first_empty(p, text, lo, hi, from, span.lo - 1)
+    if i >= 0 then re.Span { lo: i, hi: i } else span
+}
