@@ -31,6 +31,11 @@ fn same(a: List[byte], b: List[byte]) -> bool {
     true
 }
 
+fn put(mut t: table.Table, e: int, kind: int, text: str) {
+    let bytes = text.bytes()
+    table.put(mut t, e, kind, 0.0, bytes)
+}
+
 fn text_of(mut t: table.Table, key: str) -> str {
     let e = table.find(mut t, key.bytes())
     if e < 0 { return "none" }
@@ -45,11 +50,11 @@ fn main() {
     let e = table.make(mut t, "x".bytes())
     assert(t.kinds[e] == record.UNSET && table.make(mut t, "x".bytes()) == e)
     assert(table.find(mut t, "x".bytes()) == e && table.find(mut t, "".bytes()) == -1)
-    table.put(mut t, e, record.TEXT, 0.0, "12 text".bytes())
+    put(mut t, e, record.TEXT, "12 text")
     assert(text_of(mut t, "x") == "12 text")
     table.put(mut t, e, record.NUMBER, 2.5, List[byte]())
     assert(text_of(mut t, "x") == "" && t.numbers[e] == 2.5)
-    table.put(mut t, e, record.INPUT, 0.0, "7".bytes())
+    put(mut t, e, record.INPUT, "7")
     assert(text_of(mut t, "x") == "7" && t.texts.len == 1)
 
     // Words as they were made, then whole numbers from the least; what is not
@@ -68,7 +73,7 @@ fn main() {
     let again = table.make(mut t, "x".bytes())
     assert(t.kinds[again] == record.UNSET && text_of(mut t, "x") == "")
     assert(keys(t) == "b,01,a,-1,,1.0,x,0,10,999999999999999999,", keys(t))
-    table.put(mut t, again, record.TEXT, 0.0, "new".bytes())
+    put(mut t, again, record.TEXT, "new")
     // The text of the old one was used again.
     assert(text_of(mut t, "x") == "new" && t.texts.len == 1)
     table.clear(mut t)

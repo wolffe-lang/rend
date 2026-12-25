@@ -184,7 +184,8 @@ pub fn put(mut t: Table, e: int, kind: int, number: f64, text: List[byte]) {
             t.places[e] = (mut t.free).pop() else -1
         } else {
             t.places[e] = t.texts.len
-            (mut t.texts).push(List[byte]())
+            (mut t.texts).push(copy text)
+            return
         }
     }
     keep(mut t.texts[t.places[e]], text)

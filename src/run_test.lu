@@ -36,7 +36,17 @@ fn main() {
     // What this build reads and cannot run is found before anything runs.
     assert(beyond("BEGIN {{ print }}\n{{ $1 = NF; print }}\nEND {{ print NR }}") == 0)
     assert(
-        beyond("BEGIN {{ }}\nBEGIN {{ x = y in z }}") == 2 && beyond("{{ n = split($0, a) }}") == 1,
+        beyond(
+            "BEGIN {{ x = y in z; delete z[1] }}\n{{ n = split($0, a); for (k in a) $1 = a[k] }}",
+        ) ==
+            0,
+    )
+    assert(
+        beyond("BEGIN {{ }}\nBEGIN {{ x = y in ENVIRON }}") == 2 &&
+            beyond("{{ x = ARGV[1] }}") == 1 &&
+            beyond("{{ delete PROCINFO }}") == 1 &&
+            beyond("{{ (1, 2) in SYMTAB }}") == 1 &&
+            beyond("{{ for (k in ENVIRON) x }}") == 1,
     )
     assert(beyond("{{ gsub(/a/, \"b\", $2); print substr($0, 2), length, rand() }}") == 0)
     assert(

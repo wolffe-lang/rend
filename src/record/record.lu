@@ -258,6 +258,32 @@ fn find_matches(
     (mut ends).push(hi)
 }
 
+/// All the pieces of `text`, which is not empty, as fields of that mode are found.
+pub fn pieces(text: List[byte], mode: int, by: byte, mut starts: List[int], mut ends: List[int]) {
+    let all: int = 1 << 60
+    if mode == EACH {
+        let _end = find_each(0, text.len, all, mut starts, mut ends)
+    } else if mode == BLANKS {
+        let _end = find_blanks(text, 0, text.len, all, mut starts, mut ends)
+    } else {
+        let _end = find_bytes(text, 0, text.len, all, by, false, mut starts, mut ends)
+    }
+}
+
+/// All the pieces of `text` between a pattern's matches.
+pub fn pieces_between(
+    text: List[byte],
+    p: pattern.Pattern,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    mut starts: List[int],
+    mut ends: List[int],
+) {
+    let hi = text.len
+    let who = pattern.stand_in(mut o, p, text, 0, hi, pattern.crosses(p, text, 0, hi))
+    find_matches(text, 0, hi, p, mut w, mut o, who, mut starts, mut ends)
+}
+
 // Find fields until `want` are known or there are no more.
 fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
     if r.next < 0 || r.starts.len >= want { return }
