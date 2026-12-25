@@ -473,9 +473,9 @@ pub fn end_of(p: Program, text: List[byte], lo: int, hi: int, from: int) -> int 
 ///
 /// When a match is known from its start to its end, gawk 5.4.2 sees its parts so. Only the
 /// ways that cost least count. Of a row of parts the last starts as late as it can, then
-/// the one before it. Of alternatives it is the first that fits. The turns of a repeat are
-/// each as long as can be, the first one first; of one that is to be short there are as few
-/// turns as can be, each as short as can be. A group keeps what it matched in the last turn,
+/// the one before it. Of alternatives it is the first that fits. A repeat is a row of as few
+/// turns as will do; in one that is to be short each turn is as short as can be, the first
+/// one first. A group keeps what it matched in the last turn,
 /// and nothing when that turn did not come by it.
 pub struct Groups {
     nodes: List[Node],
@@ -484,11 +484,11 @@ pub struct Groups {
     count: int,
     /// Whether a group is in or under each node.
     holds: List[bool],
-    /// For each node that is asked about: its states along the text, against it, and those
-    /// of any number of its turns against it.
+    /// Whether a short repeat is.
+    costly: List[bool],
+    /// For each node that is asked about: its states along the text, and against it.
     ahead: List[Way],
     back: List[Way],
-    turns: List[Way],
 }
 
 struct Way {
@@ -507,7 +507,8 @@ pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int]) -> Gr
     let root = read(mut m, spelled, shorts, opens)
     let count = m.nodes.len
     var holds = List[bool]()
-    // Which are asked about along the text, against it, and in turns.
+    var costly = List[bool]()
+    // Which are asked about along the text, and against it.
     var asked = List[int]()
     for _ in 0..count { (mut asked).push(0) }
     for k in 0..count {
@@ -516,6 +517,12 @@ pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int]) -> Gr
             (n.kind == THEN || n.kind == EITHER || n.kind == REPEAT) && holds[n.a] ||
             (n.kind == THEN || n.kind == EITHER) && holds[n.b]
         (mut holds).push(some)
+        (mut costly).push(
+            n.kind == REPEAT && n.short ||
+                (n.kind == GROUP || n.kind == THEN || n.kind == EITHER || n.kind == REPEAT) &&
+                    costly[n.a] ||
+                (n.kind == THEN || n.kind == EITHER) && costly[n.b],
+        )
         if !some { continue }
         if n.kind == THEN {
             asked[n.a] |= 1
@@ -524,22 +531,14 @@ pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int]) -> Gr
             asked[n.a] |= 1
             asked[n.b] |= 1
         } else if n.kind == REPEAT {
-            asked[n.a] |= 7
+            asked[n.a] |= 3
         }
     }
     var ahead = List[Way]()
     var back = List[Way]()
-    var turns = List[Way]()
     for k in 0..count {
         (mut ahead).push(if asked[k] & 1 != 0 then way(mut m, k, false) else no_way())
         (mut back).push(if asked[k] & 2 != 0 then way(mut m, k, true) else no_way())
-        if asked[k] & 4 != 0 {
-            let any = node(mut m, REPEAT, k, 0, 0)
-            m.nodes[any].high = -1
-            (mut turns).push(way(mut m, any, true))
-        } else {
-            (mut turns).push(no_way())
-        }
     }
     let Maker { nodes, sets, .. } = m
     Groups {
@@ -548,9 +547,9 @@ pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int]) -> Gr
         root: root,
         count: opens.len,
         holds: holds,
+        costly: costly,
         ahead: ahead,
         back: back,
-        turns: turns,
     }
 }
 
@@ -786,100 +785,44 @@ fn row(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
     (mut todo).push(Part { node: all[all.len - 1], from: p.from, to: to, flat: p.flat })
 }
 
-// From where so many turns, one more in each list, lead to one of some places; as far as
-// `most`, or until there is nothing new.
-fn turns_back(
-    g: Groups,
-    text: List[byte],
-    r: Room,
-    body: int,
-    given: Places,
-    most: int,
-    flat: bool,
-) -> List[Places] {
-    var all = List[Places]()
-    (mut all).push(copy given)
-    while all.len <= most {
-        let before = reach(g.back[body], g.sets, text, r, all[all.len - 1], true, flat)
-        if before.at.len == 0 { return all }
-        let same = alike(before, all[all.len - 1])
-        (mut all).push(before)
-        if same { return all }
-    }
-    all
-}
-
 fn alike(a: Places, b: Places) -> bool {
     if a.at.len != b.at.len { return false }
     for i in 0..a.at.len { if a.at[i] != b.at[i] || a.costs[i] != b.costs[i] { return false } }
     true
 }
 
-// The turns of a repeat, each as long as can be. Only the last has a say in the groups.
+// The turns of a repeat: as few as will do, and the last, which alone has a say in the
+// groups, starts as late as it can.
 fn long_turns(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
     let n = copy g.nodes[p.node]
-    let counted = n.high >= 0
-    // From where so many turns lead to the end: for a repeat without a most, so many and
-    // any number after them.
-    let after = if counted {
-        turns_back(g, text, r, n.a, only(p.to), n.high, p.flat)
-    } else {
-        let any = reach(g.turns[n.a], g.sets, text, r, only(p.to), true, p.flat)
-        turns_back(g, text, r, n.a, any, n.low, p.flat)
-    }
-    var at = p.from
-    var done: int = 0
-    var left = -1
-    while n.high < 0 || done < n.high {
-        if at == p.to && done >= n.low && done > 0 { return }
-        let ends = reach(g.ahead[n.a], g.sets, text, r, only(at), false, p.flat)
-        var end = -1
-        var least = -1
-        var rest = -1
-        var i = ends.at.len
-        while i > 0 {
-            i -= 1
-            let to = ends.at[i]
-            // A turn for nothing is only for one that must be, or the only one.
-            if to == at && done >= n.low && !(done == 0 && at == p.to) { continue }
-            let must = if n.low > done + 1 then n.low - done - 1 else 0
-            let goes_on = on_from(after, to, must, if counted then n.high - done - 1 else must)
-            if goes_on < 0 { continue }
-            let cost = ends.costs[i] + goes_on
-            if left >= 0 && cost != left { continue }
-            if least < 0 || cost < least {
-                least = cost
-                end = to
-                rest = goes_on
-            }
+    let fewest = if n.low > 1 then n.low else 1
+    // More turns than bytes, and those that must be, would only be for nothing.
+    let most = if n.high >= 0 then n.high else p.to - p.from + fewest
+    let free = p.flat || !g.costly[n.a]
+    // Where one turn less leads to, and that for the turns that are best so far.
+    var before = only(p.from)
+    var best = only(p.from)
+    var least = -1
+    for done in 1..most + 1 {
+        let ends = reach(g.ahead[n.a], g.sets, text, r, before, false, p.flat)
+        let cost = cost_at(ends, p.to)
+        if done >= fewest && cost >= 0 && (least < 0 || cost < least) {
+            least = cost
+            best = copy before
+            if free { break }
         }
-        if end < 0 { return }
-        done += 1
-        let last = end == p.to && done >= n.low
-        if last || done == n.high {
-            (mut todo).push(Part { node: n.a, from: at, to: end, flat: p.flat })
+        if ends.at.len == 0 || done > fewest && alike(ends, before) { break }
+        before = ends
+    }
+    if least < 0 { return }
+    let starts = reach(g.back[n.a], g.sets, text, r, only(p.to), true, p.flat)
+    for i in 0..starts.at.len {
+        let had = cost_at(best, starts.at[i])
+        if had >= 0 && had + starts.costs[i] == least {
+            (mut todo).push(Part { node: n.a, from: starts.at[i], to: p.to, flat: p.flat })
             return
         }
-        left = rest
-        at = end
     }
-}
-
-// The least it costs to go on from a place by one of the lists `low` to `high`, or -1. The
-// last list stands for all that would come after it when it says the same as the one
-// before.
-fn on_from(after: List[Places], at: int, low: int, high: int) -> int {
-    var least = -1
-    let end = after.len - 1
-    if low > end {
-        let steady = end > 0 && alike(after[end], after[end - 1])
-        return if steady then cost_at(after[end], at) else -1
-    }
-    for k in low..(if high > end then end else high) + 1 {
-        let cost = cost_at(after[k], at)
-        if cost >= 0 && (least < 0 || cost < least) { least = cost }
-    }
-    least
 }
 
 // The turns of a repeat that is to be short: as few as can be, each as short as can be.

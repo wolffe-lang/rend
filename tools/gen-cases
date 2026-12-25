@@ -38,6 +38,9 @@ program does nothing.
 m10-shortest.jsonl: seeded patterns of up to seven parts with shortest-match repeats, each found,
 replaced and split at in four lines.
 
+m10-groups.jsonl: seeded patterns of groups in rows and in each other: what each matched, and gensub
+with the first three.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -604,6 +607,42 @@ def shortest():
         yield dict(name='m10-q-%04d' % k, argv=[program % (text, text, text)], stdin=dict(text=lines), section='m10-shortest')
 
 
+GROUPS_FLOOR = 1500
+
+
+def groups():
+    """Patterns with groups, in rows and in each other, and what each group matched in four lines."""
+    rng = Seeded(0x67727570)
+
+    def word():
+        return ''.join(rng.of('aab') for _ in range(1 + rng.below(3)))
+
+    def piece(deep):
+        kind = rng.below(10)
+        if kind < 4:
+            text = '(' + '|'.join(word() for _ in range(2 + rng.below(2))) + ')'
+        elif kind < 6:
+            text = '(' + rng.of(['a', 'b', '.', '[^b]']) + rng.of(['*', '+', '?', '{1,2}']) + ')'
+        elif kind < 8 and deep:
+            text = '(' + ''.join(piece(False) for _ in range(1 + rng.below(3))) + ')'
+        else:
+            text = rng.of(['a', 'b', '.', 'a*', 'b?'])
+        return text + rng.of(['', '', '', '', '*', '+', '?', '{2}', '{0,2}', '{1,}']) if text[0] == '(' else text
+
+    program = ('{ o = match($0, /%s/, m) " " RLENGTH; for (i = 1; i <= 9; i++) if (i in m) o = o " " i ":" m[i, "start"] "+" m[i, "length"] m[i]; '
+               'print o; print gensub(/%s/, "<\\\\1|\\\\2|\\\\3>", "g") }')
+    seen = set()
+    k = 0
+    while k < GROUPS_FLOOR:
+        text = ''.join(piece(True) for _ in range(1 + rng.below(4)))
+        if '(' not in text or text in seen:
+            continue
+        seen.add(text)
+        k += 1
+        lines = ''.join(''.join(rng.of('aab') for _ in range(2 + rng.below(8))) + '\n' for _ in range(4))
+        yield dict(name='m10-g-%04d' % k, argv=[program % (text, text)], stdin=dict(text=lines), section='m10-groups')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -622,6 +661,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
           (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
           (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
+          (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
