@@ -56,7 +56,8 @@ pub const MATCH: int = 13
 /// `value` is one of lex's comparisons.
 pub const COMPARE: int = 14
 
-/// The kind of a node: concat.
+/// Two things joined; `value` is 1 when the join stood in parentheses, and then a
+/// longer chain takes its text whole.
 pub const CONCAT: int = 15
 
 /// `value` is the operator's byte.
@@ -451,6 +452,7 @@ fn parenthesised(mut p: Parser, text: List[byte], listing: bool) -> int ! {halt}
     }
     let k = kind_of(p, kids[0])
     if k <= FIELD || k == PAREN { return add(mut p, PAREN, 0, line, kids) }
+    if k == CONCAT { p.out.nodes[kids[0]].value = 1 }
     kids[0]
 }
 
