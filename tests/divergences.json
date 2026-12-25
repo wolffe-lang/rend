@@ -1,1 +1,50 @@
-{}
+{
+ "f-lost-field-again": {
+  "case_sha256": "513c8574fef8bbeadd8448db1bbff77d60f3d66f150671cc052d4a462235fab2",
+  "gnu": [
+   "31202020790a340a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "3120207820790a340a",
+   "",
+   0,
+   null
+  ],
+  "rule": "lost-field"
+ },
+ "f-lost-field-read": {
+  "case_sha256": "d41fbc2f380ce945bd1a46ce103dfe61d9df7595bf5e258e46ebca525251cae6",
+  "gnu": [
+   "7c350a350a310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "787c350a352020780a330a",
+   "",
+   0,
+   null
+  ],
+  "rule": "lost-field"
+ },
+ "f-lost-field-unset": {
+  "case_sha256": "dd1a7e689928a1537049e732de7e26f70a404e9307857a71b104f7f48dd62480",
+  "gnu": [
+   "5b20795d0a320a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "5b2078795d0a320a",
+   "",
+   0,
+   null
+  ],
+  "rule": "lost-field"
+ }
+}

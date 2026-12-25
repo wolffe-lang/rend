@@ -3,9 +3,8 @@
 rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
-These were decided before the code they concern was written, so none can be seen
-yet: rend runs only `BEGIN` actions that print string constants. When a
-difference becomes real, its exact cases, with both programs' bytes, go in
+Most were decided before the code they concern was written, and only `lost-field`
+and `own-text` can be seen yet. When a difference becomes real, its exact cases, with both programs' bytes, go in
 `tests/divergences.json` under the name used here. A case that only needs its
 output lines compared in any order says so in the case itself.
 
@@ -26,6 +25,14 @@ gawk's sequence is not documented, and rend's authors do not read its source.
 What POSIX promises holds: every value is at least 0 and less than 1, and the
 same seed gives the same sequence. `srand()` returns the previous seed, as in
 gawk.
+
+## `lost-field`
+
+After a number, or an unset variable, is assigned to `$0`, gawk 5.4.2 can lose the
+next change to a field. In `{ $0 = 5; $3 = "x"; print $3 }` it prints an empty
+line. rend keeps the change, as POSIX requires, and prints `x`, as macOS's awk
+does. gawk keeps it too when `$0` is assigned a string, or when the whole record
+is read before any field. The cases are in `tests/divergences.json`.
 
 ## `own-text`
 
