@@ -1,0 +1,50 @@
+#!/bin/sh
+# pax-posture — the static rend in the posture PAX gives it: no network, no locale data and no GNU
+# awk. It runs in rend's own oracle image, so nothing is fetched. Only the files the replay needs
+# are mounted (tools/, tests/, rend-oracle.toml, the binary, the reference, and target/pax-posture/
+# for its output), never the checkout whole, so .oracle/ is not in the container. The container
+# starts as its root to remove the locale data and the image's own awk, then copies what was
+# mounted to the path the capture ran in. As a user (setpriv), it replays the static rend against
+# gawk's outcomes from a green live run of the same binary (tools/oracle --capture-reference).
+# gawk never runs and is not there to run. The other half is tools/pax-posture-inner. The
+# replay's summary and diffs go to target/pax-posture/, handed to that directory's owner.
+#
+#   tools/pax-posture [BIN [REFERENCE]]   (target/mkrend/rend, target/pax-reference.json.gz)
+#
+# Exit: the replay's (0 all agree or reviewed; 1 a difference); 2 refused; 75 not run (no image:
+# ci/oracle-image makes it). $REND_ENGINE picks the engine (default podman), $REND_IMAGE the image,
+# $REND_CONTAINER_ARGS adds run arguments (never a network), $REND_POSTURE_USER the user the
+# replay runs as (default 1000:1000; never root). The shape of wolffe-lang/scent 48689ec
+# tools/pax-posture; own code.
+set -eu
+REND_ROOT=$(cd "$(dirname "$0")/.." && pwd)
+engine=${REND_ENGINE:-podman}
+image=${REND_IMAGE:-localhost/rend-oracle}
+bin=${1:-target/mkrend/rend}
+ref=${2:-target/pax-reference.json.gz}
+refused() {
+    echo "pax-posture: REFUSED: $*"
+    exit 2
+}
+[ -f "$REND_ROOT/$bin" ] || refused "no static rend at $bin (tools/in-container tools/mkrend target/mkrend)"
+[ -f "$REND_ROOT/$ref" ] || refused "no reference at $ref (tools/in-container tools/oracle --bin $bin --capture-reference $ref, a green run)"
+case " ${REND_CONTAINER_ARGS:-} " in
+*--net*) refused "REND_CONTAINER_ARGS names a network; the posture has none" ;;
+esac
+if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+    echo "pax-posture: NOT RUN: no image $image (ci/oracle-image makes it)"
+    exit 75
+fi
+# The output directory, made empty by the calling user.
+rm -rf "$REND_ROOT/target/pax-posture"
+mkdir -p "$REND_ROOT/target/pax-posture"
+# Each mount one argument, whatever the checkout's path holds.
+set --
+for path in tools tests rend-oracle.toml "$bin" "$ref"; do
+    set -- "$@" -v "$REND_ROOT/$path:/checkout/$path:ro,Z"
+done
+set -- "$@" -v "$REND_ROOT/target/pax-posture:/checkout/target/pax-posture:Z"
+# shellcheck disable=SC2086
+exec "$engine" run --rm ${REND_CONTAINER_ARGS:-} --network=none --user 0:0 -e HOME=/tmp -e LC_ALL=C \
+    -e BIN="$bin" -e REF="$ref" -e POSTURE_USER="${REND_POSTURE_USER:-1000:1000}" \
+    "$@" -w / "$image" bash /checkout/tools/pax-posture-inner
