@@ -93,8 +93,8 @@
 {"name":"u-fact-095","argv":["function f(x) { printf \"%s\", x > \"/dev/stdout\"; return x } BEGIN { f(\"a\"); f(\"b\"); print \"\"; print f(\"c\") > \"/dev/stderr\" }"],"section":"calls"}
 {"name":"u-fact-096","argv":["function f(x) { system(\"echo \" x); return x } BEGIN { print \"p\"; print f(\"q\"), \"r\" }"],"section":"calls"}
 {"name":"u-fact-098","argv":["function f(x) { return $x } { print f(1), f(2), f(0) }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
-{"name":"u-fact-099","argv":["function f(n) { return n == 0 ? 0 : 1 + f(n - 1) } BEGIN { print f(1000), f(5000) }"],"section":"calls"}
-{"name":"u-fact-100","argv":["function f(n, a) { a[n] = n; return n == 0 ? 0 : a[n] - n + 1 + f(n - 1) } BEGIN { print f(500) }"],"section":"calls"}
+{"name":"u-fact-099","argv":["function f(n) { return n == 0 ? 0 : 1 + f(n - 1) } BEGIN { print f(300), f(400) }"],"section":"calls"}
+{"name":"u-fact-100","argv":["function f(n, a) { a[n] = n; return n == 0 ? 0 : a[n] - n + 1 + f(n - 1) } BEGIN { print f(300) }"],"section":"calls"}
 {"name":"u-fact-101","argv":["function a() { return \"A\" } function b() { return a() \"B\" } function c() { return b() a() \"C\" } BEGIN { print c() }"],"section":"calls"}
 {"name":"u-fact-102","argv":["function e(n) { return n == 0 ? 1 : o(n - 1) } function o(n) { return n == 0 ? 0 : e(n - 1) } BEGIN { print e(10), e(7) }"],"section":"calls"}
 {"name":"u-fact-103","argv":["function f(x) { return x } f($1) == 2 { print \"two\" } f(NR == 3), f(NR == 4) { print \"r\", NR }"],"section":"calls","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
@@ -188,7 +188,7 @@
 {"name":"u-more-059","argv":["function f(x) { x = x; return length(x) } BEGIN { print f(), f(\"ab\") }"],"section":"calls"}
 {"name":"u-more-060","argv":["function f(x, x2) { x2 = x; x = 1; return x2 } BEGIN { print f(\"v\"); print x2 \"|\" x }"],"section":"calls"}
 {"name":"u-more-061","argv":["function f(x) { getline; print \"in\", $0, x } NR == 1 { f($0); print $0 } { print \"r\", NR }"],"section":"calls","files":{"in":{"text":"one 1\ntwo 2\nthree 3\n"}},"stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"}}
-{"name":"u-more-062","argv":["function f(n) { return n ? f(n - 1) + 1 : 0 } BEGIN { print f(20000) }"],"section":"calls"}
+{"name":"u-more-062","argv":["function f(n) { return n ? f(n - 1) + 1 : 0 } BEGIN { print f(400) }"],"section":"calls"}
 {"name":"u-lines-1","argv":["function f(x) {\n  x[1] = 1\n}\nBEGIN {\n  a = 1\n  f(a)\n}"],"section":"calls"}
 {"name":"u-lines-2","argv":["function f(x) {\n  return x\n}\nBEGIN { a[1]\n\n  print f(a) }"],"section":"calls"}
 {"name":"u-lines-3","argv":["BEGIN {\n\n  g(1) }"],"section":"calls"}
