@@ -1,0 +1,700 @@
+{"name":"m4-r-0001","argv":["/[^ab]/ { $0 = $2 \" b\" }\n/^$/ { print (/a/) (/b/) }\n1 { print NR \": \" $0 }\n$1 ~ /b/, p { $0 = $2 \" b\" }"],"stdin":{"text":"1 a\n1 a\nab ab\nb\naa\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0002","argv":["$1 ~ $2 { $1 = \"ab\" }\n(/a/ ? /b/ : /1/) { print $1 }\nNF > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\nb 1 a\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0003","argv":["/a{2}/ { print NR \": \" $0 }\n0, $1 ~ /b/ { p = !p }"],"stdin":{"text":"\nbb a.\nbb a.\nab ab\naab 2\nb 1 a\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0004","argv":["/a.*b/\n1 { n += NF; print n }"],"stdin":{"text":"a b\n\nx\nb 1 a\nab 1\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0005","argv":["/1/ || NR == 2 { n += NF; print n }\nNR == 3 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0006","argv":["$2 ~ 1 { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/\n$2 > 1, NR % 2 { print NR \": \" $0 }"],"stdin":{"text":"\nb\nba ab\nb\nbb a.\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0007","argv":["(/a/ ? /b/ : /1/)\n$1 ~ $2, /1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"bb a.\nba ab\nba ab\nab ab\nab ab\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0008","argv":["1, $0 ~ \"^b\" { $0 = $2 \" b\" }\n$2 > 1, /^$/ { p = !p }"],"stdin":{"text":"b\nba ab\nab ab\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0009","argv":["/a/ && /b/\n!/a/\nNF > 1, /a/ { print $1 }\n$2 ~ 1, $1 ~ $2 { p = !p }"],"stdin":{"text":"aa\nb\nbb a.\nba ab\n\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0010","argv":["p\n/[^ab]/ { print NR \": \" $0 }\n/(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n/1/ || NR == 2 { print NR \": \" $0 }"],"stdin":{"text":"x\nab 1\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0011","argv":["/^a/ { print $1 }\n/b/, /b$/ { n += NF; print n }\n$2 !~ /a/ { print (/a/) (/b/) }"],"stdin":{"text":"aa\naa\n\nab ab\nab ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0012","argv":["/a/ && /b/ { p = !p }\n/1/ || NR == 2 { print $1 }\n$2 !~ /a/ { n += NF; print n }"],"stdin":{"text":"b\nb 1 a\nba ab\nbb a.\nb 1 a\nab 1\nba ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0013","argv":["/1/ || NR == 2 { $1 = \"ab\" }"],"stdin":{"text":"b\nx\n\nb 1 a\nb\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0014","argv":["/1/ || NR == 2, NR % 2 { print (/a/) (/b/) }\n/[^ab]/\n$0 ~ \"^b\", NR == 3 { print match($0, /b+/), RSTART, RLENGTH }\nNF > 1 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nba ab\nba ab\nba ab\nbb a.\naa\nab ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0015","argv":["NR % 2, /(ab|ba)+/ { n += NF; print n }"],"stdin":{"text":"b 1 a\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0016","argv":["$2 ~ 1 { $0 = $2 \" b\" }\n$1 == \"ab\""],"stdin":{"text":"x\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0017","argv":["/1/ || NR == 2 { print $1 }\n/(ab|ba)+/\n$0 ~ \"^b\" { n += NF; print n }\n$2 ~ 1"],"stdin":{"text":"bb a.\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0018","argv":["/a{2}/, /b/ { n += NF; print n }\n(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\n/(ab|ba)+/ { print $1 }"],"stdin":{"text":"b\nba ab\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0019","argv":["/b/, NF > 1 { $1 = \"ab\" }\n(/a/ ? /b/ : /1/)"],"stdin":{"text":"\naa\nx\na b\naa\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0020","argv":["/1/ || NR == 2, 0 { n += NF; print n }\n/\\yb/\n/^$/\n$2 !~ /a/ { $0 = $2 \" b\" }"],"stdin":{"text":"\nb\nab 1\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0021","argv":["$0 ~ \"^b\" { n += NF; print n }"],"stdin":{"text":"bb a.\naab 2\nx\n1 a\nab 1\naa\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0022","argv":["/^$/ { n += NF; print n }\n/b$/, NF > 1 { print $1 }"],"stdin":{"text":"ba ab\nb 1 a\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0023","argv":["/\\yb/ { p = !p }\n/(ab|ba)+/ { print $1 }\n/a{2}/ { print $1 }\n/\\yb/\nEND { print NR, $0, n, p }"],"stdin":{"text":"\n1 a\n\nb 1 a\naa\nb 1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0024","argv":["/[^ab]/ { n += NF; print n }"],"stdin":{"text":"aa\naa\na b\nx\nab 1\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0025","argv":["/[^ab]/ { print NR \": \" $0 }"],"stdin":{"text":"a b\naa\nb 1 a\nb 1 a\nab 1\n\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0026","argv":["$2 !~ /a/, /^a/ { print (/a/) (/b/) }\n/a.*b/ { p = !p }\n/1/ || NR == 2, n++ < 2 { $0 = $2 \" b\" }\n1 { print $1 }"],"stdin":{"text":"\nb 1 a\nb\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0027","argv":["NR == 3, /^$/ { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0028","argv":["$1 == \"ab\", $1 ~ $2 { $0 = $2 \" b\" }\n$0 ~ \"^b\""],"stdin":{"text":"\nba ab\nbb a.\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0029","argv":["/b$/, /(ab|ba)+/ { print NR \": \" $0 }\n/a.*b/ { print match($0, /b+/), RSTART, RLENGTH }\n/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\nn++ < 2 { print $1 }"],"stdin":{"text":"bb a.\n1 a\n1 a\nbb a.\nab ab\nbb a.\nab 1\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0030","argv":["n++ < 2 { $1 = \"ab\" }\n/\\yb/ { print (/a/) (/b/) }\n$2 !~ /a/, $1 == \"ab\" { $1 = \"ab\" }\n/[^ab]/, /a/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0031","argv":["(/a/ ? /b/ : /1/), /a/ && /b/ { $0 = $2 \" b\" }"],"stdin":{"text":"aa\n\nx\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0032","argv":["$2 !~ /a/ { print NR \": \" $0 }\n/^$/\n/a/ && /b/\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nab 1\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0033","argv":["!/a/ { print $1 }\n$2 !~ /a/\n/1/ || NR == 2 { print (/a/) (/b/) }"],"stdin":{"text":"a b\nx\nb\nab 1\n1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0034","argv":["(/a/ ? /b/ : /1/)\n/\\yb/, $2 !~ /a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\n1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0035","argv":["(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\n$1 ~ /b/ { $1 = \"ab\" }\nNR == 3, $2 > 1 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\nb 1 a\nx\nbb a.\nb 1 a\naa\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0036","argv":["/\\yb/ { print (/a/) (/b/) }\nn++ < 2, /a/ { $0 = $2 \" b\" }\n/b/, NR % 2 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\naab 2\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0037","argv":["$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"ab ab\nab ab\n\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0038","argv":["/[^ab]/ { n += NF; print n }\n/\\yb/ { $1 = \"ab\" }\nNR % 2 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\naab 2\nbb a.\naab 2\nba ab\naab 2\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0039","argv":["/(ab|ba)+/ { print NR \": \" $0 }\n/(ab|ba)+/ { print $1 }\n$2 !~ /a/ { print $1 }"],"stdin":{"text":"bb a.\nab 1\nab ab\nb 1 a\n\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0040","argv":["/a.*b/"],"stdin":{"text":"a b\nba ab\n\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0041","argv":["/1/ || NR == 2, $2 ~ 1 { print NR \": \" $0 }\n$1 ~ /b/ { print NR \": \" $0 }\nNR == 3, $1 ~ $2 { print (/a/) (/b/) }\n/^a/, /[^ab]/ { p = !p }"],"stdin":{"text":"x\naa\n1 a\n\n1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0042","argv":["n++ < 2 { n += NF; print n }\n/^$/ { print $1 }"],"stdin":{"text":"ab 1\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0043","argv":["/a/ { print match($0, /b+/), RSTART, RLENGTH }\nn++ < 2 { p = !p }\n/a.*b/ { $0 = $2 \" b\" }\nn++ < 2 { p = !p }"],"stdin":{"text":"\nba ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0044","argv":["/b$/, p { print NR \": \" $0 }"],"stdin":{"text":"a b\n1 a\na b\nb\nbb a.\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0045","argv":["/a.*b/, /^a/ { $1 = \"ab\" }\n!/a/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab 1\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0046","argv":["$2 !~ /a/\n/b$/, /^$/\n/a{2}/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ { print (/a/) (/b/) }"],"stdin":{"text":"b\naab 2\nab 1\nx\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0047","argv":["/b/\n/a/ { p = !p }"],"stdin":{"text":"bb a.\nab 1\nb\n1 a\naa\n\n\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0048","argv":["(/a/ ? /b/ : /1/), !/a/\n(/a/ ? /b/ : /1/)"],"stdin":{"text":"ab 1\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0049","argv":["$1 ~ $2"],"stdin":{"text":"1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0050","argv":["/^a/ { print $1 }"],"stdin":{"text":"ba ab\nx\nb\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0051","argv":["$2 ~ 1 { print (/a/) (/b/) }"],"stdin":{"text":"1 a\n\naa\nb\nbb a.\nx\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0052","argv":["(/a/ ? /b/ : /1/) { n += NF; print n }\n/a/ && /b/ { n += NF; print n }\n/a/ && /b/ { $1 = \"ab\" }\n$1 ~ /b/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0053","argv":["NR % 2 { p = !p }"],"stdin":{"text":"x\nba ab\n\n\nab ab\nbb a.\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0054","argv":["$2 !~ /a/, 1\n!/a/ { $0 = $2 \" b\" }\n/^$/\nNR % 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"\nba ab\naa\na b\naa\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0055","argv":["/a/ { print NR \": \" $0 }\n1 { $0 = $2 \" b\" }\n/(ab|ba)+/, $1 ~ /b/\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\naab 2\nab 1\nbb a.\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0056","argv":["$1 ~ /b/\n/a{2}/, !/a/\np { p = !p }"],"stdin":{"text":"ab ab\n1 a\nb\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0057","argv":["/^$/, /^a/ { $1 = \"ab\" }\n/b/ { $0 = $2 \" b\" }"],"stdin":{"text":"b\nx\naa\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0058","argv":["$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b 1 a\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0059","argv":["/b$/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab ab\nba ab\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0060","argv":["$2 > 1, /^$/ { print $1 }\n/a.*b/ { p = !p }\n$1 ~ $2 { $1 = \"ab\" }\n(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }"],"stdin":{"text":"a b\n\nbb a.\nx\n\nx\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0061","argv":["/^a/\n$2 > 1\n$2 ~ 1 { print (/a/) (/b/) }"],"stdin":{"text":"b\n1 a\n\nbb a.\nx\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0062","argv":["/b/, p { print $1 }"],"stdin":{"text":"x\nb\na b\nab ab\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0063","argv":["p { p = !p }\n(/a/ ? /b/ : /1/)\n/a.*b/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"bb a.\n1 a\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0064","argv":["/[^ab]/ { $1 = \"ab\" }\n/b$/ { n += NF; print n }\n1 { p = !p }\nNR == 3, /a/ { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\nb 1 a\na b\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0065","argv":["/(ab|ba)+/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nb 1 a\nb\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0066","argv":["$1 == \"ab\" { p = !p }\nNR % 2 { $1 = \"ab\" }\n/b$/\n/a/, $1 ~ /b/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\na b\n\nb\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0067","argv":["$2 !~ /a/ { print $1 }\n/^$/, NR == 3 { print NR \": \" $0 }\n$2 ~ 1 { p = !p }"],"stdin":{"text":"ba ab\nx\nba ab\na b\nx\na b\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0068","argv":["$1 ~ /b/\n$2 ~ 1 { print $1 }\n1, 1\n$2 > 1 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\n\nab ab\nbb a.\nx\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0069","argv":["/[^ab]/ { $0 = $2 \" b\" }\n(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\n/^a/ { p = !p }\nNR == 3 { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nb\nb\n\nab 1\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0070","argv":["/(ab|ba)+/ { p = !p }\n/b$/\n/a{2}/, /^$/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\na b\nb\nba ab\nab ab\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0071","argv":["/b/, /a{2}/ { print $1 }\nNF > 1, 1 { n += NF; print n }\nn++ < 2 { $0 = $2 \" b\" }\n/a/ && /b/"],"stdin":{"text":"b\nx\na b\nbb a.\n\naab 2\naab 2\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0072","argv":["$2 ~ 1, $2 ~ 1 { n += NF; print n }\n/(ab|ba)+/, $2 !~ /a/ { p = !p }"],"stdin":{"text":"\n1 a\naab 2\na b\na b\n\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0073","argv":["$2 ~ 1 { $1 = \"ab\" }\n!/a/, /\\yb/ { n += NF; print n }"],"stdin":{"text":"ab 1\n\nba ab\nab ab\nbb a.\nb 1 a\naab 2\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0074","argv":["1, /^a/ { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2\n$2 !~ /a/\n/^a/, /^a/ { print (/a/) (/b/) }"],"stdin":{"text":"\nbb a.\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0075","argv":["$2 > 1 { print $1 }\n!/a/, $2 > 1 { print NR \": \" $0 }\nNR % 2, NR == 3 { print $1 }"],"stdin":{"text":"b 1 a\nba ab\na b\nb\naa\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0076","argv":["NF > 1"],"stdin":{"text":"aab 2\nab ab\nab ab\naa\na b\nx\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0077","argv":["n++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\n/a{2}/ { $0 = $2 \" b\" }\n$0 ~ \"^b\" { $0 = $2 \" b\" }"],"stdin":{"text":"1 a\naab 2\naab 2\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0078","argv":["0 { n += NF; print n }\n$2 > 1"],"stdin":{"text":"1 a\nx\nab 1\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0079","argv":["/b/\nNR == 3, /b/ { p = !p }\n$0 ~ \"^b\", /1/ || NR == 2 { print $1 }\n/a{2}/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"a b\n1 a\nab 1\nb 1 a\na b\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0080","argv":["$2 !~ /a/, /1/ || NR == 2 { $0 = $2 \" b\" }\n$1 == \"ab\", /\\yb/ { n += NF; print n }\nNR % 2 { p = !p }"],"stdin":{"text":"\n\nb\naa\nab 1\naa\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0081","argv":["/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }\n/1/ || NR == 2 { n += NF; print n }"],"stdin":{"text":"ba ab\nx\nab ab\naab 2\nb\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0082","argv":["/^$/ { print NR \": \" $0 }\n$2 > 1 { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/), $2 !~ /a/"],"stdin":{"text":"bb a.\n1 a\naab 2\naab 2\na b\nb\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0083","argv":["$2 !~ /a/ { print $1 }\nNR % 2, $0 ~ \"^b\" { p = !p }\n$1 == \"ab\" { print (/a/) (/b/) }"],"stdin":{"text":"ab ab\nb\na b\naa\naab 2\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0084","argv":["$2 ~ 1\n$0 ~ \"^b\" { print $1 }"],"stdin":{"text":"b 1 a\nx\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0085","argv":["NF > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"a b\naab 2\nba ab\nx\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0086","argv":["$2 !~ /a/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\naa\n1 a\naa\na b\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0087","argv":["n++ < 2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nx\na b\nab ab\nab 1\na b\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0088","argv":["/a{2}/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0089","argv":["/(ab|ba)+/\n!/a/\n/1/ || NR == 2, $2 !~ /a/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nb\n\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0090","argv":["NR == 3\n1 { n += NF; print n }\nNF > 1 { print $1 }\n$1 ~ /b/, (/a/ ? /b/ : /1/) { p = !p }"],"stdin":{"text":"1 a\nx\nba ab\naa\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0091","argv":["NR % 2 { print (/a/) (/b/) }"],"stdin":{"text":"bb a.\nbb a.\nbb a.\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0092","argv":["$2 > 1 { print $1 }\nNF > 1 { print match($0, /b+/), RSTART, RLENGTH }\n$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n/^a/"],"stdin":{"text":"1 a\n1 a\nba ab\nba ab\nab ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0093","argv":["$2 !~ /a/, $2 > 1 { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nbb a.\naab 2\n\nab 1\naab 2\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0094","argv":["$1 ~ $2 { print $1 }\n/1/ || NR == 2 { print (/a/) (/b/) }\n/a{2}/, /[^ab]/ { p = !p }\n$1 == \"ab\" { print $1 }"],"stdin":{"text":"aab 2\nab 1\naab 2\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0095","argv":["(/a/ ? /b/ : /1/) { print $1 }\n/[^ab]/\nNF > 1, NF > 1\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\naa\n\nbb a.\naab 2\nx\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0096","argv":["$0 ~ \"^b\" { print match($0, /b+/), RSTART, RLENGTH }\n/1/ || NR == 2, n++ < 2 { p = !p }\n/[^ab]/ { $0 = $2 \" b\" }\nNF > 1 { print (/a/) (/b/) }"],"stdin":{"text":"a b\nb 1 a\naab 2\nb\na b\naa\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0097","argv":["NR % 2 { p = !p }\n(/a/ ? /b/ : /1/), n++ < 2 { n += NF; print n }"],"stdin":{"text":"aab 2\nab 1\nbb a.\na b\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0098","argv":["$2 > 1 { $0 = $2 \" b\" }\n/^$/ { print NR \": \" $0 }\n1"],"stdin":{"text":"bb a.\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0099","argv":["/a.*b/ { print $1 }\nNR % 2, NR == 3 { print $1 }\n/a/, /a.*b/ { n += NF; print n }\n/^$/ { $1 = \"ab\" }"],"stdin":{"text":"\nbb a.\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0100","argv":["1, /a/ { p = !p }\n(/a/ ? /b/ : /1/)\n/a{2}/ { n += NF; print n }\n1, $2 ~ 1 { print $1 }"],"stdin":{"text":"ba ab\nab ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0101","argv":["/a/ && /b/\n$1 ~ $2 { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\n1 a\naa\nb 1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0102","argv":["$2 !~ /a/, $2 ~ 1\n/^a/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb\nba ab\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0103","argv":["/a{2}/\n/^a/, $2 !~ /a/ { n += NF; print n }\nNR % 2, /[^ab]/\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\n\nb\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0104","argv":["0 { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/\nNR == 3 { print (/a/) (/b/) }\n$2 > 1, !/a/ { print (/a/) (/b/) }"],"stdin":{"text":"b 1 a\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0105","argv":["$2 ~ 1, NR == 3\n/a{2}/ { print (/a/) (/b/) }\n/a/, 0 { $1 = \"ab\" }"],"stdin":{"text":"a b\nbb a.\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0106","argv":["/a/ && /b/ { print $1 }\n$2 ~ 1, p { p = !p }"],"stdin":{"text":"a b\na b\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0107","argv":["NR % 2 { print $1 }\n$2 !~ /a/ { $0 = $2 \" b\" }\n/1/ || NR == 2 { print $1 }"],"stdin":{"text":"x\naa\na b\n1 a\n1 a\na b\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0108","argv":["/^a/"],"stdin":{"text":"b\nba ab\na b\nab ab\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0109","argv":["/a{2}/ { print NR \": \" $0 }\n$2 > 1 { $1 = \"ab\" }\n$2 ~ 1\n/a/ { $1 = \"ab\" }"],"stdin":{"text":"\n\na b\nb 1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0110","argv":["/^a/, /b/ { print (/a/) (/b/) }\n/^$/, p { n += NF; print n }\n/\\yb/\n/a{2}/ { print $1 }"],"stdin":{"text":"ab ab\nx\nx\nab 1\nx\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0111","argv":["p\n!/a/\nn++ < 2\n$1 ~ /b/\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\nb 1 a\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0112","argv":["0 { $0 = $2 \" b\" }\n/^$/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0113","argv":["!/a/, /\\yb/ { p = !p }\n/b$/ { n += NF; print n }\nNR % 2\n/1/ || NR == 2 { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\n1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0114","argv":["n++ < 2, /^$/\n/a/ && /b/\n/1/ || NR == 2, $1 ~ $2 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/ { print (/a/) (/b/) }"],"stdin":{"text":"b\naab 2\naa\n\nb 1 a\nab ab\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0115","argv":["/^$/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ba ab\nb\naa\nba ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0116","argv":["NR == 3\n/1/ || NR == 2, $2 > 1 { p = !p }\n!/a/ { $1 = \"ab\" }"],"stdin":{"text":"ba ab\nab 1\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0117","argv":["0 { $1 = \"ab\" }\n/\\yb/, NF > 1 { print (/a/) (/b/) }"],"stdin":{"text":"ab 1\naa\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0118","argv":["/a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nab ab\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0119","argv":["/b$/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nbb a.\nba ab\nb 1 a\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0120","argv":["/a.*b/, /a{2}/ { n += NF; print n }\nn++ < 2\nn++ < 2\n/\\yb/ { print $1 }"],"stdin":{"text":"b\n1 a\nab ab\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0121","argv":["/\\yb/, p { print $1 }\nNR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n/a{2}/, NF > 1 { print NR \": \" $0 }"],"stdin":{"text":"a b\nba ab\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0122","argv":["$1 ~ /b/ { print NR \": \" $0 }\n(/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\naa\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0123","argv":["/[^ab]/ { n += NF; print n }"],"stdin":{"text":"ba ab\nbb a.\nba ab\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0124","argv":["$2 ~ 1, $2 ~ 1 { p = !p }\nNR % 2, /(ab|ba)+/ { print (/a/) (/b/) }\np\n$2 ~ 1 { $0 = $2 \" b\" }"],"stdin":{"text":"a b\nab ab\naab 2\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0125","argv":["NR % 2 { n += NF; print n }\n/a/ { $1 = \"ab\" }\np { print (/a/) (/b/) }"],"stdin":{"text":"b 1 a\nba ab\n1 a\naa\nab ab\nb\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0126","argv":["$1 ~ /b/, /(ab|ba)+/ { n += NF; print n }\n$0 ~ \"^b\" { p = !p }\n1\np { p = !p }"],"stdin":{"text":"aab 2\nba ab\nb\nb 1 a\nab 1\nba ab\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0127","argv":["$1 ~ /b/ { print $1 }\n$1 ~ /b/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nb 1 a\n1 a\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0128","argv":["$1 ~ /b/ { print $1 }\n$2 ~ 1, !/a/ { p = !p }\n$2 > 1 { $1 = \"ab\" }"],"stdin":{"text":"aab 2\n\nba ab\na b\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0129","argv":["p { print match($0, /b+/), RSTART, RLENGTH }\n/^a/, /a/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\n\nba ab\naab 2\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0130","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }\n$2 > 1\n/b/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nba ab\nab 1\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0131","argv":["$1 ~ $2 { $1 = \"ab\" }\n/a.*b/, /[^ab]/\nn++ < 2\n$2 > 1 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nx\nba ab\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0132","argv":["/^a/ { $1 = \"ab\" }\n$0 ~ \"^b\", /a.*b/\n/^a/ { $0 = $2 \" b\" }"],"stdin":{"text":"aab 2\nbb a.\naa\nba ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0133","argv":["/a/ && /b/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naa\nba ab\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0134","argv":["/a.*b/ { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/), $2 !~ /a/ { p = !p }\n$0 ~ \"^b\" { print $1 }\nNF > 1, $2 !~ /a/ { print $1 }"],"stdin":{"text":"aa\naa\n\na b\na b\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0135","argv":["NR % 2, /[^ab]/ { print $1 }\n1, /a/ && /b/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\na b\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0136","argv":["NR == 3, /b/ { $0 = $2 \" b\" }\n/(ab|ba)+/ { print NR \": \" $0 }"],"stdin":{"text":"bb a.\nba ab\nb\naab 2\naa\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0137","argv":["$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/, NR % 2 { p = !p }\n$2 ~ 1 { print (/a/) (/b/) }\nNR == 3"],"stdin":{"text":"aa\na b\n1 a\n1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0138","argv":["/a/ { print $1 }\n/1/ || NR == 2 { print (/a/) (/b/) }\n/a/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\n1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0139","argv":["/a{2}/ { print (/a/) (/b/) }\np { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab 1\nb 1 a\nx\nab 1\na b\n1 a\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0140","argv":["/\\yb/ { print $1 }\n$1 ~ $2, p { $1 = \"ab\" }\n$1 ~ /b/ { n += NF; print n }\nn++ < 2"],"stdin":{"text":"b\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0141","argv":["/b$/ { print match($0, /b+/), RSTART, RLENGTH }\nNR == 3 { $1 = \"ab\" }"],"stdin":{"text":"ba ab\nab ab\n\nba ab\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0142","argv":["/^$/, /b/ { print match($0, /b+/), RSTART, RLENGTH }\n$0 ~ \"^b\" { print $1 }\n$1 ~ /b/, $2 > 1 { print match($0, /b+/), RSTART, RLENGTH }\n$2 ~ 1, NR == 3 { n += NF; print n }"],"stdin":{"text":"b\nba ab\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0143","argv":["/\\yb/ { $1 = \"ab\" }\np, $2 ~ 1\n$1 == \"ab\" { $1 = \"ab\" }\n(/a/ ? /b/ : /1/), /(ab|ba)+/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nb\nba ab\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0144","argv":["0, /a.*b/ { n += NF; print n }\nNF > 1 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nx\nba ab\nb\nab 1\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0145","argv":["$2 !~ /a/ { p = !p }\n/a{2}/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/\n/1/ || NR == 2, NR % 2 { print $1 }"],"stdin":{"text":"\nx\na b\nba ab\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0146","argv":["$1 ~ $2 { print NR \": \" $0 }\n/^$/ { print (/a/) (/b/) }\nn++ < 2, 0 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b\na b\nba ab\n\nba ab\nbb a.\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0147","argv":["/[^ab]/, /a.*b/ { p = !p }\n/a/ && /b/ { p = !p }\nNR % 2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nb\naab 2\nx\naab 2\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0148","argv":["/a/ && /b/, $0 ~ \"^b\" { print (/a/) (/b/) }\n$1 ~ $2 { n += NF; print n }\n$2 !~ /a/ { $1 = \"ab\" }\n0 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\nx\nab 1\nab 1\nx\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0149","argv":["/b$/, p { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\n1 a\nbb a.\nb\naa\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0150","argv":["(/a/ ? /b/ : /1/), /^a/ { p = !p }\n/^a/, /b/ { n += NF; print n }\n1 { n += NF; print n }"],"stdin":{"text":"x\n1 a\nab ab\nb 1 a\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0151","argv":["/a.*b/, /^$/ { print $1 }\n/a/\nNR % 2, p { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nba ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0152","argv":["(/a/ ? /b/ : /1/)\n/\\yb/ { p = !p }\n!/a/ { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\na b\na b\nab 1\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0153","argv":["/b/, /^a/ { $0 = $2 \" b\" }\n/^a/ { print NR \": \" $0 }\nn++ < 2 { n += NF; print n }\n$1 ~ $2"],"stdin":{"text":"b 1 a\nbb a.\nab ab\naab 2\nb 1 a\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0154","argv":["!/a/, /^$/ { $1 = \"ab\" }"],"stdin":{"text":"ab ab\n1 a\nab ab\n1 a\n1 a\nb\nab ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0155","argv":["(/a/ ? /b/ : /1/) { p = !p }\n$1 ~ $2, /\\yb/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naab 2\nb\nb 1 a\naa\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0156","argv":["/a{2}/, $2 ~ 1 { n += NF; print n }\n/^a/"],"stdin":{"text":"ba ab\naab 2\n\n1 a\nb 1 a\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0157","argv":["/a.*b/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"1 a\n1 a\n1 a\n\nab 1\n\nab ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0158","argv":["NR == 3, (/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\n/a/ && /b/ { print $1 }\n/b/ { print (/a/) (/b/) }\n0"],"stdin":{"text":"b 1 a\nbb a.\n\nab 1\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0159","argv":["1, !/a/ { print NR \": \" $0 }\n/a.*b/"],"stdin":{"text":"1 a\nx\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0160","argv":["p { n += NF; print n }\n/b$/, $0 ~ \"^b\"\n/^a/ { p = !p }\n$1 == \"ab\" { p = !p }"],"stdin":{"text":"x\naa\naa\n1 a\nba ab\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0161","argv":["$2 > 1\n$1 ~ $2 { $1 = \"ab\" }\n$2 > 1 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naa\nab ab\nbb a.\na b\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0162","argv":["/a{2}/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\n1 a\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0163","argv":["(/a/ ? /b/ : /1/) { print NR \": \" $0 }\n/a{2}/ { print NR \": \" $0 }\n(/a/ ? /b/ : /1/) { print NR \": \" $0 }\n/1/ || NR == 2 { n += NF; print n }"],"stdin":{"text":"ab ab\nbb a.\nab 1\nx\n\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0164","argv":["$0 ~ \"^b\" { print match($0, /b+/), RSTART, RLENGTH }\n/a/, /^$/ { $1 = \"ab\" }\n/b$/ { $0 = $2 \" b\" }\n$0 ~ \"^b\", NR % 2 { $1 = \"ab\" }"],"stdin":{"text":"ab 1\n1 a\nb\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0165","argv":["$0 ~ \"^b\" { print (/a/) (/b/) }\nNR % 2 { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nx\n1 a\nb 1 a\nx\naa\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0166","argv":["/a/ && /b/ { n += NF; print n }\n0 { p = !p }\n$2 > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"\nb 1 a\nb 1 a\naab 2\n\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0167","argv":["/(ab|ba)+/, !/a/ { print $1 }\n$2 !~ /a/, $2 ~ 1 { print $1 }\n(/a/ ? /b/ : /1/)\n!/a/ { n += NF; print n }"],"stdin":{"text":"a b\na b\nab ab\nab 1\n\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0168","argv":["NR % 2, NF > 1\n/b/ { p = !p }\n$0 ~ \"^b\" { $0 = $2 \" b\" }"],"stdin":{"text":"a b\naab 2\nb\naa\nbb a.\n1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0169","argv":["NR % 2"],"stdin":{"text":"aa\nba ab\na b\n1 a\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0170","argv":["$1 ~ $2"],"stdin":{"text":"x\nb\nb 1 a\nx\nx\nba ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0171","argv":["n++ < 2 { print (/a/) (/b/) }\nn++ < 2, NR % 2 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb 1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0172","argv":["$2 !~ /a/ { print (/a/) (/b/) }\n/^a/, NR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n/^$/ { print NR \": \" $0 }\np { print (/a/) (/b/) }"],"stdin":{"text":"ab 1\nbb a.\naa\n1 a\nx\n1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0173","argv":["/a/ && /b/, /\\yb/ { print $1 }\nn++ < 2 { p = !p }\n/(ab|ba)+/ { n += NF; print n }\n$1 ~ /b/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nab 1\naab 2\n1 a\naa\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0174","argv":["!/a/ { print (/a/) (/b/) }"],"stdin":{"text":"x\nab ab\na b\nab 1\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0175","argv":["/^a/ { print match($0, /b+/), RSTART, RLENGTH }\nNR % 2, /a/ && /b/ { $0 = $2 \" b\" }\nNR == 3 { $0 = $2 \" b\" }\n$1 ~ $2 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nb\nb\naa\nbb a.\nbb a.\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0176","argv":["$2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"ba ab\nb 1 a\nx\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0177","argv":["NF > 1 { print NR \": \" $0 }\n0, p\n/^a/ { $0 = $2 \" b\" }"],"stdin":{"text":"aab 2\n\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0178","argv":["/b$/ { $1 = \"ab\" }\n/b$/\n1 { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\n\nx\nb\n1 a\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0179","argv":["$1 == \"ab\" { $0 = $2 \" b\" }\nn++ < 2 { n += NF; print n }"],"stdin":{"text":"x\naab 2\n1 a\nab 1\nb 1 a\nab 1\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0180","argv":["/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }\n/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\nn++ < 2"],"stdin":{"text":"ba ab\naab 2\naa\n1 a\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0181","argv":["(/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\nb\na b\nba ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0182","argv":["!/a/ { print match($0, /b+/), RSTART, RLENGTH }\n/b$/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\n\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0183","argv":["/^$/, NR % 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\naab 2\nab ab\nba ab\nx\nba ab\nb 1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0184","argv":["(/a/ ? /b/ : /1/) { n += NF; print n }\n/a.*b/ { n += NF; print n }\n$1 ~ $2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"aa\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0185","argv":["/b$/, $1 ~ $2 { print (/a/) (/b/) }\n$2 > 1 { $1 = \"ab\" }\n/a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nx\nba ab\naa\nb 1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0186","argv":["0 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"bb a.\nx\naa\nba ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0187","argv":["NR % 2 { n += NF; print n }\n/a{2}/\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nba ab\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0188","argv":["(/a/ ? /b/ : /1/) { $1 = \"ab\" }\n1 { print match($0, /b+/), RSTART, RLENGTH }\n$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\na b\nb\nba ab\n1 a\na b\nb 1 a\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0189","argv":["/a/ && /b/\n/^$/ { p = !p }\n$2 ~ 1 { n += NF; print n }\n/^a/ { print (/a/) (/b/) }"],"stdin":{"text":"ab 1\nba ab\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0190","argv":["$1 ~ /b/ { print NR \": \" $0 }\n$1 == \"ab\", $2 > 1\n/b/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\n1 a\n\nx\nab 1\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0191","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }\n$2 !~ /a/ { $1 = \"ab\" }\n/[^ab]/ { print $1 }"],"stdin":{"text":"b 1 a\nab ab\n\nbb a.\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0192","argv":["/^a/, 1\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nba ab\nba ab\na b\nab ab\na b\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0193","argv":["$1 ~ /b/ { $1 = \"ab\" }\n$1 ~ $2, $1 ~ $2\n$0 ~ \"^b\" { n += NF; print n }\n1 { n += NF; print n }"],"stdin":{"text":"bb a.\nab ab\nb 1 a\nx\nb 1 a\n\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0194","argv":["$1 ~ /b/ { print (/a/) (/b/) }\n$2 > 1\nNF > 1, $2 !~ /a/"],"stdin":{"text":"bb a.\n\naa\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0195","argv":["/\\yb/ { $1 = \"ab\" }\n$1 ~ /b/, NF > 1 { print match($0, /b+/), RSTART, RLENGTH }\n/[^ab]/ { n += NF; print n }"],"stdin":{"text":"b\nba ab\naab 2\nb\na b\n1 a\nab ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0196","argv":["/a.*b/ { $0 = $2 \" b\" }\nNR == 3"],"stdin":{"text":"a b\nab 1\nb\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0197","argv":["$0 ~ \"^b\" { $1 = \"ab\" }\n(/a/ ? /b/ : /1/), /(ab|ba)+/ { print NR \": \" $0 }\n/a.*b/, $2 > 1 { print NR \": \" $0 }\n0 { n += NF; print n }"],"stdin":{"text":"a b\nba ab\na b\nb 1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0198","argv":["$2 > 1\n$1 ~ $2, /1/ || NR == 2 { $0 = $2 \" b\" }\n/\\yb/\n/b/, /^a/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\n1 a\nbb a.\n1 a\n\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0199","argv":["p { $0 = $2 \" b\" }\nNF > 1\nNF > 1, /^$/ { n += NF; print n }"],"stdin":{"text":"bb a.\na b\na b\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0200","argv":["NF > 1, /^a/ { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/)\n$2 ~ 1, /a.*b/ { $1 = \"ab\" }\n/a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab 1\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0201","argv":["/a.*b/, 1 { p = !p }\n/^a/ { print $1 }\n/a.*b/ { print (/a/) (/b/) }\n/[^ab]/, 1 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nab 1\nab 1\nab ab\n1 a\naab 2\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0202","argv":["/a/ && /b/ { p = !p }\n/b$/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\n1 a\nb 1 a\nab ab\n\nb 1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0203","argv":["/\\yb/ { print (/a/) (/b/) }\n$1 == \"ab\" { $0 = $2 \" b\" }\nNR == 3, /[^ab]/ { print NR \": \" $0 }\n/a/ { n += NF; print n }"],"stdin":{"text":"x\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0204","argv":["$2 !~ /a/\n$1 ~ /b/, /a.*b/ { $1 = \"ab\" }\n/^a/"],"stdin":{"text":"1 a\nb\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0205","argv":["$2 !~ /a/ { $1 = \"ab\" }\n$0 ~ \"^b\" { n += NF; print n }\n/b/ { $1 = \"ab\" }"],"stdin":{"text":"b 1 a\nab ab\n\nab 1\nba ab\na b\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0206","argv":["/a/ && /b/ { print (/a/) (/b/) }\n/a/, 0 { print (/a/) (/b/) }\n/a/ && /b/"],"stdin":{"text":"aa\naa\nab 1\nb 1 a\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0207","argv":["/a/, NR == 3 { n += NF; print n }\n/^a/"],"stdin":{"text":"a b\nb\nab 1\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0208","argv":["/1/ || NR == 2, !/a/\n/a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nx\n\na b\nab ab\nab ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0209","argv":["/a{2}/ { print NR \": \" $0 }\nNR == 3, /(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/ { print (/a/) (/b/) }"],"stdin":{"text":"aab 2\naa\nab ab\n\nba ab\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0210","argv":["/^a/, /\\yb/"],"stdin":{"text":"bb a.\nab 1\nb\nx\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0211","argv":["/^a/, /a{2}/ { $1 = \"ab\" }\n/^$/, n++ < 2"],"stdin":{"text":"aab 2\naab 2\nba ab\nb 1 a\naab 2\na b\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0212","argv":["/a/ { print $1 }\n$1 ~ /b/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nb\nbb a.\nba ab\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0213","argv":["0, /[^ab]/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nab ab\n\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0214","argv":["/b$/\n/1/ || NR == 2\nNF > 1, (/a/ ? /b/ : /1/) { n += NF; print n }"],"stdin":{"text":"a b\nba ab\naab 2\nab 1\na b\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0215","argv":["/b$/ { $1 = \"ab\" }\n$2 ~ 1 { print NR \": \" $0 }\n0 { print $1 }\n$2 ~ 1"],"stdin":{"text":"\nba ab\n\naab 2\na b\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0216","argv":["n++ < 2\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nx\nab ab\nba ab\nb\nab 1\n\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0217","argv":["0\n/1/ || NR == 2\n$2 > 1 { print match($0, /b+/), RSTART, RLENGTH }\np { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nab 1\nb 1 a\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0218","argv":["/(ab|ba)+/, $2 !~ /a/ { $1 = \"ab\" }\n/a{2}/\n(/a/ ? /b/ : /1/), /b/ { print $1 }\n1, /a/ && /b/ { print (/a/) (/b/) }"],"stdin":{"text":"b\nba ab\nab ab\n1 a\nx\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0219","argv":["p { print match($0, /b+/), RSTART, RLENGTH }\n(/a/ ? /b/ : /1/), 0\nNF > 1\n/b$/ { print $1 }"],"stdin":{"text":"x\naab 2\naa\naab 2\nx\nx\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0220","argv":["$2 !~ /a/ { n += NF; print n }\n/\\yb/, /a/\n/^$/, /a{2}/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"a b\nba ab\nab ab\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0221","argv":["/a{2}/ { n += NF; print n }\n$0 ~ \"^b\" { p = !p }\n$0 ~ \"^b\" { print match($0, /b+/), RSTART, RLENGTH }\n(/a/ ? /b/ : /1/) { p = !p }"],"stdin":{"text":"aab 2\na b\nb 1 a\nx\naa\na b\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0222","argv":["p { n += NF; print n }\n/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\n/a.*b/, /1/ || NR == 2"],"stdin":{"text":"ab 1\na b\nbb a.\naab 2\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0223","argv":["/1/ || NR == 2 { print NR \": \" $0 }\np"],"stdin":{"text":"ab 1\na b\naab 2\n1 a\nb\nb\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0224","argv":["/1/ || NR == 2"],"stdin":{"text":"aa\naab 2\nx\n1 a\na b\nba ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0225","argv":["/(ab|ba)+/ { $0 = $2 \" b\" }\nNR == 3 { print NR \": \" $0 }\n$2 !~ /a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nbb a.\na b\na b\nab 1\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0226","argv":["n++ < 2 { $1 = \"ab\" }\n/a.*b/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/ { print (/a/) (/b/) }"],"stdin":{"text":"\nx\naab 2\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0227","argv":["/\\yb/, /^$/ { $0 = $2 \" b\" }"],"stdin":{"text":"\nab ab\nx\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0228","argv":["NR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n/^$/ { print $1 }\n(/a/ ? /b/ : /1/)\n/a/ { $1 = \"ab\" }"],"stdin":{"text":"bb a.\n\nx\naa\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0229","argv":["NR % 2, /\\yb/ { $0 = $2 \" b\" }"],"stdin":{"text":"1 a\naa\nb\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0230","argv":["/b$/ { print $1 }\n0 { print NR \": \" $0 }"],"stdin":{"text":"ab 1\nab ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0231","argv":["/[^ab]/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nba ab\nba ab\nx\na b\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0232","argv":["/b/, /a.*b/ { print (/a/) (/b/) }\n/a/ { $1 = \"ab\" }\n/^a/ { n += NF; print n }\n(/a/ ? /b/ : /1/), $2 !~ /a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\n1 a\nba ab\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0233","argv":["$2 > 1 { print (/a/) (/b/) }"],"stdin":{"text":"\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0234","argv":["/[^ab]/, /^a/ { p = !p }\n/b/, /\\yb/ { $1 = \"ab\" }\n/^a/, /b/ { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\nab ab\n\naa\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0235","argv":["/a/ { print match($0, /b+/), RSTART, RLENGTH }\n/1/ || NR == 2, /a/ && /b/\nNR % 2"],"stdin":{"text":"b\nb 1 a\n\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0236","argv":["/[^ab]/, $2 ~ 1 { n += NF; print n }\n1 { n += NF; print n }\n/a/ { n += NF; print n }\n/[^ab]/ { print (/a/) (/b/) }"],"stdin":{"text":"aab 2\nb\n\n\nab 1\n1 a\nb 1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0237","argv":["$2 !~ /a/ { $1 = \"ab\" }\n/b/ { print (/a/) (/b/) }\n$2 !~ /a/ { print $1 }\n/^$/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\naab 2\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0238","argv":["NR == 3, $2 ~ 1 { n += NF; print n }\nNF > 1 { p = !p }\nNR % 2, /(ab|ba)+/ { print (/a/) (/b/) }"],"stdin":{"text":"b 1 a\nab ab\n1 a\naa\nb\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0239","argv":["$2 > 1 { p = !p }\n0\n/(ab|ba)+/, $2 > 1 { print $1 }\n$1 ~ $2 { n += NF; print n }"],"stdin":{"text":"ab 1\n1 a\naab 2\nx\naab 2\nab 1\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0240","argv":["(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\n$1 ~ /b/ { print $1 }\n$1 ~ /b/"],"stdin":{"text":"bb a.\nab 1\naa\na b\nbb a.\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0241","argv":["$1 ~ $2, $1 ~ $2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nb\nbb a.\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0242","argv":["NR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2 { n += NF; print n }"],"stdin":{"text":"ab 1\n1 a\nb 1 a\nab 1\nbb a.\na b\nbb a.\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0243","argv":["1\n(/a/ ? /b/ : /1/) { p = !p }\n$2 ~ 1 { n += NF; print n }\np { p = !p }"],"stdin":{"text":"aab 2\nb\na b\nb\nb 1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0244","argv":["$1 ~ $2 { n += NF; print n }\n/^$/ { $1 = \"ab\" }\nNF > 1, /a/ { print match($0, /b+/), RSTART, RLENGTH }\n/a{2}/, (/a/ ? /b/ : /1/)"],"stdin":{"text":"aab 2\nab 1\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0245","argv":["/b/ { p = !p }\n$2 > 1 { p = !p }"],"stdin":{"text":"a b\nx\nab ab\nb 1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0246","argv":["NR == 3 { print NR \": \" $0 }\n1 { n += NF; print n }"],"stdin":{"text":"b\naa\nx\n1 a\nb 1 a\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0247","argv":["/[^ab]/ { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/) { p = !p }"],"stdin":{"text":"x\n\nb\nb 1 a\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0248","argv":["NR == 3 { print (/a/) (/b/) }\n/(ab|ba)+/\nn++ < 2, $2 !~ /a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nba ab\nab 1\naab 2\nab ab\naa\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0249","argv":["/^a/ { $1 = \"ab\" }\n$2 > 1 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\na b\nb 1 a\nab 1\nb 1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0250","argv":["(/a/ ? /b/ : /1/)\n/1/ || NR == 2, (/a/ ? /b/ : /1/) { print (/a/) (/b/) }\nNF > 1, /b/ { print match($0, /b+/), RSTART, RLENGTH }\nNR == 3, NR % 2 { print (/a/) (/b/) }"],"stdin":{"text":"ab 1\n\nab 1\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0251","argv":["/b$/ { print NR \": \" $0 }\n/\\yb/"],"stdin":{"text":"bb a.\nab ab\nb\nbb a.\naab 2\nba ab\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0252","argv":["/b$/\n$2 > 1, 1 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nb 1 a\nb\n\naab 2\nb\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0253","argv":["$2 ~ 1\n$1 ~ /b/, /1/ || NR == 2"],"stdin":{"text":"b\n\naa\n1 a\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0254","argv":["$1 == \"ab\", /1/ || NR == 2 { n += NF; print n }\n/1/ || NR == 2 { print NR \": \" $0 }"],"stdin":{"text":"ab 1\nx\nb 1 a\n1 a\naa\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0255","argv":["n++ < 2, (/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\naab 2\nba ab\nb\nbb a.\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0256","argv":["/^a/, /1/ || NR == 2 { n += NF; print n }"],"stdin":{"text":"bb a.\nx\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0257","argv":["/[^ab]/, /a/ && /b/\n$2 ~ 1 { print NR \": \" $0 }"],"stdin":{"text":"bb a.\nb 1 a\nba ab\n1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0258","argv":["$2 ~ 1 { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab ab\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0259","argv":["1 { p = !p }"],"stdin":{"text":"bb a.\nb\nb 1 a\naab 2\nab ab\nba ab\nab 1\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0260","argv":["/a/ { n += NF; print n }\n(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\np { p = !p }\n/b/, NF > 1 { p = !p }"],"stdin":{"text":"b\naa\nb 1 a\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0261","argv":["p { $0 = $2 \" b\" }"],"stdin":{"text":"bb a.\n1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0262","argv":["0, /a/ && /b/ { p = !p }\n/^a/ { $1 = \"ab\" }\n/b$/\n/a/ { p = !p }"],"stdin":{"text":"aa\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0263","argv":["/a/ && /b/, p\nNR == 3\n/a/, /b/ { $1 = \"ab\" }\n/\\yb/ { $1 = \"ab\" }"],"stdin":{"text":"ab ab\nb\nbb a.\n\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0264","argv":["$0 ~ \"^b\" { print $1 }\n!/a/, /b/"],"stdin":{"text":"a b\naab 2\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0265","argv":["/(ab|ba)+/ { $0 = $2 \" b\" }\n$1 ~ $2 { print NR \": \" $0 }\n$2 !~ /a/ { $0 = $2 \" b\" }\n$1 == \"ab\", $1 ~ /b/ { print (/a/) (/b/) }"],"stdin":{"text":"bb a.\nb 1 a\n\n1 a\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0266","argv":["!/a/, /^$/ { print $1 }\np, $1 ~ /b/ { print $1 }\n/^a/, /a.*b/ { p = !p }\n$2 ~ 1, n++ < 2 { print $1 }"],"stdin":{"text":"ab 1\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0267","argv":["$1 ~ $2\n$2 > 1, /a{2}/ { $1 = \"ab\" }\n/1/ || NR == 2 { print NR \": \" $0 }\n$1 ~ $2, $2 !~ /a/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\n1 a\nx\nab ab\nab ab\nx\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0268","argv":["1 { print (/a/) (/b/) }\n/a.*b/ { $1 = \"ab\" }\n$2 !~ /a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0269","argv":["/a/ && /b/, /^a/ { $1 = \"ab\" }"],"stdin":{"text":"b\naab 2\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0270","argv":["NF > 1, /a/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 ~ 1, $1 ~ /b/ { print (/a/) (/b/) }\n/a{2}/, (/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }\n/^$/, /\\yb/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nbb a.\n1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0271","argv":["$0 ~ \"^b\"\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\naa\n1 a\n1 a\nb 1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0272","argv":["/^$/, $2 !~ /a/ { print (/a/) (/b/) }\n$1 == \"ab\", $1 == \"ab\" { p = !p }"],"stdin":{"text":"bb a.\nba ab\nab ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0273","argv":["$2 !~ /a/ { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\nab 1\nbb a.\naab 2\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0274","argv":["/a{2}/ { n += NF; print n }"],"stdin":{"text":"ab 1\nbb a.\nab ab\nab 1\nba ab\n1 a\nx\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0275","argv":["/a.*b/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0276","argv":["/^$/ { print NR \": \" $0 }"],"stdin":{"text":"b\nb 1 a\n1 a\nab ab\naa\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0277","argv":["/a/, /a/ && /b/ { p = !p }\n/a/, /[^ab]/ { print $1 }\n/a/ { print match($0, /b+/), RSTART, RLENGTH }\n/a{2}/ { n += NF; print n }"],"stdin":{"text":"x\nab ab\nab ab\nb 1 a\naa\na b\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0278","argv":["/[^ab]/, 1 { print $1 }"],"stdin":{"text":"x\nab ab\nb\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0279","argv":["/^$/, /[^ab]/ { print NR \": \" $0 }\n$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/\n$2 !~ /a/, $1 ~ $2 { print (/a/) (/b/) }"],"stdin":{"text":"x\na b\naab 2\nab 1\n\nab ab\nb\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0280","argv":["NR == 3 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nbb a.\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0281","argv":["1 { n += NF; print n }\n/a{2}/\n$0 ~ \"^b\" { print (/a/) (/b/) }\n$1 == \"ab\" { print (/a/) (/b/) }"],"stdin":{"text":"x\naab 2\naab 2\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0282","argv":["/^a/, /a.*b/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nab ab\naab 2\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0283","argv":["$2 > 1, 0 { print NR \": \" $0 }\n/b$/ { $1 = \"ab\" }\n$2 !~ /a/ { $0 = $2 \" b\" }"],"stdin":{"text":"x\nbb a.\naa\nbb a.\nx\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0284","argv":["0, 0 { print match($0, /b+/), RSTART, RLENGTH }\n!/a/, /1/ || NR == 2\n/a.*b/ { print (/a/) (/b/) }\n/[^ab]/"],"stdin":{"text":"ab ab\n1 a\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0285","argv":["$2 > 1\n/b$/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nab ab\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0286","argv":["$2 !~ /a/ { n += NF; print n }\nNR % 2 { $1 = \"ab\" }"],"stdin":{"text":"b\nab ab\naa\naab 2\nba ab\nab ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0287","argv":["/^a/ { print match($0, /b+/), RSTART, RLENGTH }\n!/a/, /b/ { print NR \": \" $0 }"],"stdin":{"text":"ab ab\n\na b\nb 1 a\nb 1 a\nba ab\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0288","argv":["p\n/b/ { p = !p }\n$2 ~ 1, $1 == \"ab\" { $0 = $2 \" b\" }\nNF > 1 { $1 = \"ab\" }"],"stdin":{"text":"\naa\nab ab\nx\nab 1\nab 1\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0289","argv":["NR == 3 { $1 = \"ab\" }\n/^$/, /^$/ { $0 = $2 \" b\" }\n!/a/"],"stdin":{"text":"ab 1\nb\naab 2\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0290","argv":["/a{2}/, NF > 1\np { $1 = \"ab\" }"],"stdin":{"text":"\nba ab\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0291","argv":["/b/ { $0 = $2 \" b\" }\nNR % 2\n$2 ~ 1\n/a{2}/, 0 { print NR \": \" $0 }"],"stdin":{"text":"ab ab\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0292","argv":["/^$/ { n += NF; print n }\n$0 ~ \"^b\" { $1 = \"ab\" }\n$1 ~ /b/\n$2 > 1 { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naab 2\nab ab\na b\nbb a.\nx\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0293","argv":["$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/, $1 == \"ab\"\n/a/ && /b/ { $1 = \"ab\" }"],"stdin":{"text":"ab 1\nb\n1 a\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0294","argv":["$1 == \"ab\", /(ab|ba)+/\nn++ < 2\n/b/, $1 ~ $2 { $0 = $2 \" b\" }"],"stdin":{"text":"bb a.\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0295","argv":["p { print match($0, /b+/), RSTART, RLENGTH }\n$0 ~ \"^b\" { $1 = \"ab\" }\n(/a/ ? /b/ : /1/) { print $1 }\n/a{2}/, $1 ~ $2 { print $1 }"],"stdin":{"text":"ba ab\na b\naa\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0296","argv":["p { $0 = $2 \" b\" }\n/^a/\n$1 ~ $2 { $1 = \"ab\" }\n/b/"],"stdin":{"text":"\nbb a.\naab 2\n\nab 1\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0297","argv":["/[^ab]/\n$2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"aa\naab 2\n1 a\nx\nab ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0298","argv":["/^$/ { p = !p }\n1 { print match($0, /b+/), RSTART, RLENGTH }\n/[^ab]/ { print (/a/) (/b/) }"],"stdin":{"text":"aab 2\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0299","argv":["0, /a{2}/ { print NR \": \" $0 }\n/[^ab]/ { p = !p }"],"stdin":{"text":"bb a.\nba ab\nx\na b\nab ab\n1 a\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0300","argv":["NR == 3\n/\\yb/, (/a/ ? /b/ : /1/) { $1 = \"ab\" }\n/\\yb/, /(ab|ba)+/ { print NR \": \" $0 }\n$1 ~ /b/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\na b\naa\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0301","argv":["NR == 3\nNR % 2, /^$/ { print NR \": \" $0 }\n/\\yb/, /\\yb/ { print $1 }"],"stdin":{"text":"ba ab\naab 2\nab 1\naa\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0302","argv":["0\n(/a/ ? /b/ : /1/), /a/ && /b/ { print (/a/) (/b/) }\n$1 ~ /b/, NR % 2 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nab 1\naab 2\n1 a\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0303","argv":["/^a/ { $1 = \"ab\" }\n/\\yb/, 1 { print $1 }\n0 { $1 = \"ab\" }\n/a{2}/ { $0 = $2 \" b\" }"],"stdin":{"text":"\nx\nx\n\naab 2\na b\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0304","argv":["/b/ { $1 = \"ab\" }\n/b$/ { print $1 }"],"stdin":{"text":"ab 1\nba ab\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0305","argv":["n++ < 2\nNR % 2 { p = !p }\n$1 == \"ab\" { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nb\naa\nbb a.\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0306","argv":["0 { print (/a/) (/b/) }\n$0 ~ \"^b\" { $0 = $2 \" b\" }\n/b/, /\\yb/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b\nba ab\nx\nx\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0307","argv":["/b/ { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\na b\nx\nab 1\nbb a.\nb 1 a\n\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0308","argv":["/^$/, /^$/ { print NR \": \" $0 }\nNR == 3 { $1 = \"ab\" }"],"stdin":{"text":"aab 2\na b\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0309","argv":["p { p = !p }\n/b$/ { print (/a/) (/b/) }"],"stdin":{"text":"x\nx\nba ab\nbb a.\n1 a\n\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0310","argv":["/^a/ { $1 = \"ab\" }"],"stdin":{"text":"aab 2\n1 a\naab 2\naa\naa\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0311","argv":["n++ < 2 { $1 = \"ab\" }\n$2 !~ /a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0312","argv":["/(ab|ba)+/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nab 1\n1 a\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0313","argv":["$2 !~ /a/ { print NR \": \" $0 }\n$1 ~ $2 { print $1 }\n!/a/, NR == 3 { print $1 }\n/a/ && /b/ { p = !p }"],"stdin":{"text":"bb a.\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0314","argv":["/a{2}/ { p = !p }\n/^$/ { print NR \": \" $0 }"],"stdin":{"text":"a b\nab 1\nba ab\n1 a\nb 1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0315","argv":["/b/, /(ab|ba)+/\n(/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab 1\nab ab\n\naa\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0316","argv":["/b$/ { print (/a/) (/b/) }\n!/a/ { n += NF; print n }\n/^$/, n++ < 2 { print NR \": \" $0 }"],"stdin":{"text":"b\nba ab\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0317","argv":["$1 ~ /b/, /a.*b/ { print NR \": \" $0 }"],"stdin":{"text":"a b\naa\nab ab\nx\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0318","argv":["/a/ { print match($0, /b+/), RSTART, RLENGTH }\n/\\yb/"],"stdin":{"text":"1 a\nba ab\n\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0319","argv":["n++ < 2, NR == 3 { n += NF; print n }\n/1/ || NR == 2, $1 == \"ab\" { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\naab 2\naab 2\nb\na b\na b\nb\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0320","argv":["/a/ && /b/ { print $1 }\n/a/ && /b/ { print (/a/) (/b/) }\n$1 ~ $2 { n += NF; print n }"],"stdin":{"text":"1 a\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0321","argv":["/a{2}/, p\n/a/ { p = !p }"],"stdin":{"text":"aa\na b\nx\nbb a.\nb 1 a\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0322","argv":["/(ab|ba)+/ { p = !p }\n$2 !~ /a/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nba ab\naab 2\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0323","argv":["$1 ~ $2, $2 > 1\n/^$/, $2 !~ /a/ { p = !p }\n1, /b/ { print NR \": \" $0 }"],"stdin":{"text":"bb a.\nbb a.\n1 a\naab 2\nab ab\n1 a\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0324","argv":["NR == 3 { print $1 }\n/b/ { print (/a/) (/b/) }"],"stdin":{"text":"a b\nx\nbb a.\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0325","argv":["$1 == \"ab\" { p = !p }\n$2 !~ /a/ { n += NF; print n }\n!/a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab 1\na b\nbb a.\naa\nx\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0326","argv":["/^$/, NF > 1 { print NR \": \" $0 }\nn++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\n(/a/ ? /b/ : /1/) { n += NF; print n }\np\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nb\n\nba ab\nba ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0327","argv":["/\\yb/ { p = !p }\n$1 ~ /b/, $2 ~ 1\nNR == 3 { n += NF; print n }"],"stdin":{"text":"b 1 a\nab ab\naa\nab 1\nx\nba ab\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0328","argv":["(/a/ ? /b/ : /1/), !/a/\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nab ab\na b\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0329","argv":["/\\yb/, /a.*b/ { p = !p }\n/a/ && /b/, /a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\n\na b\nb 1 a\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0330","argv":["n++ < 2 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0331","argv":["$1 ~ /b/, p\n0 { p = !p }"],"stdin":{"text":"aa\nab ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0332","argv":["/\\yb/, NR == 3\n!/a/ { p = !p }"],"stdin":{"text":"bb a.\nb 1 a\na b\nba ab\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0333","argv":["/a/ && /b/ { print (/a/) (/b/) }\n/(ab|ba)+/ { p = !p }"],"stdin":{"text":"\naa\nab 1\naab 2\n1 a\nba ab\n1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0334","argv":["0 { $0 = $2 \" b\" }\n$1 ~ /b/ { $0 = $2 \" b\" }\n/b$/ { print (/a/) (/b/) }\n$2 ~ 1"],"stdin":{"text":"aa\nab 1\nba ab\nba ab\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0335","argv":["NR % 2, /^$/ { print $1 }\n/^a/ { $1 = \"ab\" }\n/b$/, /^a/ { $0 = $2 \" b\" }\n/(ab|ba)+/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\naa\nba ab\na b\nab 1\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0336","argv":["/^a/, $1 == \"ab\"\n$1 ~ $2, /a.*b/\n$2 > 1 { print (/a/) (/b/) }\n/\\yb/"],"stdin":{"text":"ba ab\n1 a\nx\nx\nbb a.\naa\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0337","argv":["$1 ~ /b/, 1 { $1 = \"ab\" }\n1, /b/\n/\\yb/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nab 1\nab ab\nb\nba ab\nab ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0338","argv":["NR % 2, !/a/ { $0 = $2 \" b\" }\n/(ab|ba)+/, /^a/ { p = !p }\nn++ < 2, /^a/ { print $1 }"],"stdin":{"text":"aab 2\nab 1\n\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0339","argv":["$2 !~ /a/\n/a/ && /b/, $2 > 1 { print $1 }\n/^a/ { print $1 }\n0 { p = !p }"],"stdin":{"text":"x\n1 a\na b\nab ab\naab 2\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0340","argv":["NR == 3 { print NR \": \" $0 }\n/a/\n$0 ~ \"^b\", 0"],"stdin":{"text":"aab 2\naab 2\nab ab\nb 1 a\naab 2\nab ab\nb\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0341","argv":["/[^ab]/ { print (/a/) (/b/) }\nNR % 2\np"],"stdin":{"text":"a b\nb\n1 a\nba ab\nba ab\n1 a\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0342","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }\nNR == 3, $2 > 1 { $0 = $2 \" b\" }\n/b$/\n/a{2}/ { print (/a/) (/b/) }"],"stdin":{"text":"ab ab\nab 1\nab ab\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0343","argv":["/a{2}/ { p = !p }\n/^$/"],"stdin":{"text":"ba ab\nb\nx\naab 2\nbb a.\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0344","argv":["/1/ || NR == 2 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\n1 a\naa\naa\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0345","argv":["$2 > 1\n$2 !~ /a/, $2 > 1 { p = !p }\n$1 ~ $2, $1 ~ $2 { print $1 }\n$1 ~ /b/ { print $1 }"],"stdin":{"text":"a b\nb 1 a\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0346","argv":["$0 ~ \"^b\" { print $1 }\n/a/ && /b/ { n += NF; print n }\n/(ab|ba)+/ { $0 = $2 \" b\" }"],"stdin":{"text":"aab 2\nab ab\naa\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0347","argv":["0 { p = !p }\nNR == 3 { print (/a/) (/b/) }\n/^$/\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nb 1 a\n\nba ab\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0348","argv":["$1 ~ /b/ { print NR \": \" $0 }\nn++ < 2 { print $1 }"],"stdin":{"text":"\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0349","argv":["(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\n/\\yb/ { p = !p }"],"stdin":{"text":"b\nx\nab 1\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0350","argv":["n++ < 2 { $0 = $2 \" b\" }"],"stdin":{"text":"b\nx\naab 2\nab 1\nbb a.\nbb a.\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0351","argv":["p, /a/\n/a.*b/\n(/a/ ? /b/ : /1/) { print $1 }"],"stdin":{"text":"\n\naab 2\naa\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0352","argv":["NF > 1 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\na b\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0353","argv":["$0 ~ \"^b\", /b/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 ~ 1 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"aa\nba ab\n\n\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0354","argv":["NR == 3, $2 !~ /a/ { print $1 }\n/\\yb/ { n += NF; print n }\n/^a/ { n += NF; print n }"],"stdin":{"text":"ba ab\nba ab\naa\nbb a.\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0355","argv":["p, n++ < 2\n/^a/ { print $1 }\n1 { print NR \": \" $0 }"],"stdin":{"text":"aa\na b\nb 1 a\nb 1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0356","argv":["$2 > 1 { print $1 }\n$2 ~ 1 { print (/a/) (/b/) }\n/(ab|ba)+/ { print $1 }\n/b$/ { $1 = \"ab\" }"],"stdin":{"text":"x\nb\nb 1 a\nab ab\naa\n1 a\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0357","argv":["/a/ { print $1 }\nNR % 2, 0 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"aab 2\nb 1 a\nab ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0358","argv":["/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b 1 a\na b\nab ab\nx\nb\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0359","argv":["/a/, $0 ~ \"^b\" { $1 = \"ab\" }\n$1 ~ $2, $1 == \"ab\" { print (/a/) (/b/) }\n$2 !~ /a/ { $0 = $2 \" b\" }\n$2 ~ 1 { print (/a/) (/b/) }"],"stdin":{"text":"x\nbb a.\naa\nb 1 a\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0360","argv":["NF > 1\n$0 ~ \"^b\", $2 ~ 1 { print match($0, /b+/), RSTART, RLENGTH }\n/a/, NR == 3 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\naab 2\na b\nab 1\nab ab\naab 2\nab 1\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0361","argv":["/a/ && /b/, /b$/ { print $1 }\n/a/ && /b/ { print match($0, /b+/), RSTART, RLENGTH }\n/1/ || NR == 2 { print $1 }\n(/a/ ? /b/ : /1/), !/a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\nx\naa\nba ab\nab 1\nx\nb 1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0362","argv":["$2 > 1 { print $1 }\n$1 ~ /b/, /\\yb/ { $1 = \"ab\" }\n$1 ~ $2 { $1 = \"ab\" }\np"],"stdin":{"text":"aab 2\n1 a\nbb a.\na b\nba ab\n\nb 1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0363","argv":["/[^ab]/ { n += NF; print n }\n/b$/ { $1 = \"ab\" }\n/^a/ { print (/a/) (/b/) }"],"stdin":{"text":"aab 2\nba ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0364","argv":["$0 ~ \"^b\" { p = !p }\n/b$/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nx\nab ab\nab 1\nb\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0365","argv":["$1 ~ /b/, p\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nx\n\nba ab\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0366","argv":["!/a/, $1 ~ $2 { p = !p }\n$0 ~ \"^b\" { $1 = \"ab\" }"],"stdin":{"text":"b\nba ab\nx\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0367","argv":["$2 ~ 1 { print NR \": \" $0 }\n$0 ~ \"^b\", /a/ && /b/ { print NR \": \" $0 }\n/a/ { p = !p }"],"stdin":{"text":"x\n\n1 a\nbb a.\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0368","argv":["/a/ && /b/, !/a/ { p = !p }\n/^a/, /^a/"],"stdin":{"text":"b 1 a\nx\naa\nab ab\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0369","argv":["p\n/(ab|ba)+/\n/a{2}/, p { print NR \": \" $0 }\n$1 == \"ab\"\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nab 1\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0370","argv":["/(ab|ba)+/, p\n$1 ~ /b/ { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\nbb a.\nba ab\nb\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0371","argv":["/(ab|ba)+/ { $1 = \"ab\" }\n0 { n += NF; print n }"],"stdin":{"text":"aab 2\nx\nb 1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0372","argv":["/a{2}/ { p = !p }\n/^a/ { n += NF; print n }\n$2 ~ 1 { n += NF; print n }\n$1 == \"ab\", $2 > 1 { n += NF; print n }"],"stdin":{"text":"aa\nb\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0373","argv":["/[^ab]/ { p = !p }"],"stdin":{"text":"bb a.\nba ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0374","argv":["/a/"],"stdin":{"text":"bb a.\nba ab\nab 1\n\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0375","argv":["/a.*b/ { p = !p }\nn++ < 2, /^$/ { $0 = $2 \" b\" }\n$1 ~ /b/ { n += NF; print n }"],"stdin":{"text":"aab 2\naab 2\naa\nbb a.\na b\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0376","argv":["n++ < 2, NR % 2 { $1 = \"ab\" }\n/a{2}/ { p = !p }\n/a.*b/ { n += NF; print n }"],"stdin":{"text":"\nb\n1 a\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0377","argv":["/a/ && /b/, /a.*b/ { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/"],"stdin":{"text":"\nba ab\na b\nba ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0378","argv":["1 { p = !p }\n/b/ { $1 = \"ab\" }"],"stdin":{"text":"a b\nba ab\nab ab\nbb a.\na b\nab ab\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0379","argv":["n++ < 2 { print (/a/) (/b/) }\n$1 == \"ab\" { p = !p }"],"stdin":{"text":"b 1 a\na b\nb\nab ab\naa\nb\n1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0380","argv":["NR == 3 { p = !p }\n$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n1 { p = !p }\n$2 ~ 1, n++ < 2 { print NR \": \" $0 }"],"stdin":{"text":"ba ab\nbb a.\nbb a.\naab 2\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0381","argv":["/(ab|ba)+/, /[^ab]/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\naa\nb 1 a\nb\nab 1\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0382","argv":["NF > 1\n$0 ~ \"^b\", NR == 3\np { print NR \": \" $0 }\n/1/ || NR == 2 { print NR \": \" $0 }"],"stdin":{"text":"ab 1\na b\naa\nx\n\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0383","argv":["!/a/, /^$/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nab ab\nx\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0384","argv":["$1 ~ $2, NF > 1 { $0 = $2 \" b\" }\n/[^ab]/, $1 ~ /b/ { print NR \": \" $0 }\np { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\n\nab ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0385","argv":["/^a/ { print $1 }\nNR % 2, $1 ~ /b/ { n += NF; print n }\n!/a/, /[^ab]/ { print (/a/) (/b/) }\nNF > 1 { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nb 1 a\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0386","argv":["/a{2}/, NR % 2 { $0 = $2 \" b\" }\n$0 ~ \"^b\" { print NR \": \" $0 }\n/b$/ { p = !p }\n$2 > 1 { print (/a/) (/b/) }"],"stdin":{"text":"b 1 a\n\nab 1\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0387","argv":["/b$/, $1 == \"ab\" { print (/a/) (/b/) }\n/b/"],"stdin":{"text":"\na b\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0388","argv":["/b/\np, $1 ~ /b/ { print $1 }\nNF > 1 { p = !p }"],"stdin":{"text":"a b\n\nb 1 a\naa\nx\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0389","argv":["/\\yb/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nbb a.\nb 1 a\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0390","argv":["NR % 2 { print NR \": \" $0 }\n/b$/ { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/ { print NR \": \" $0 }\n$1 == \"ab\", /a/ { print NR \": \" $0 }"],"stdin":{"text":"a b\nab 1\nab ab\naa\nb 1 a\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0391","argv":["/a.*b/, /(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2, NR == 3 { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\naa\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0392","argv":["$2 !~ /a/, $1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n$2 > 1 { $1 = \"ab\" }\nNF > 1, NR % 2 { $0 = $2 \" b\" }\n$1 ~ $2, $2 !~ /a/"],"stdin":{"text":"a b\nbb a.\nx\naab 2\n\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0393","argv":["(/a/ ? /b/ : /1/), /^$/ { $1 = \"ab\" }\np { n += NF; print n }"],"stdin":{"text":"bb a.\naa\na b\nb 1 a\nb\nb\nb\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0394","argv":["$1 == \"ab\" { n += NF; print n }\n/\\yb/ { $0 = $2 \" b\" }\n/a/ { n += NF; print n }\nNF > 1"],"stdin":{"text":"\nx\nba ab\na b\nab 1\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0395","argv":["$1 == \"ab\", (/a/ ? /b/ : /1/) { $0 = $2 \" b\" }"],"stdin":{"text":"ab 1\nb 1 a\nb\nba ab\na b\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0396","argv":["/a/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nab ab\nb 1 a\nbb a.\n\naab 2\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0397","argv":["NF > 1 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\na b\n1 a\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0398","argv":["/1/ || NR == 2 { n += NF; print n }\n/[^ab]/, /a.*b/ { p = !p }"],"stdin":{"text":"aab 2\nx\naa\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0399","argv":["/a{2}/\n/b/, /a/ && /b/ { p = !p }\n/a{2}/, $1 == \"ab\" { print $1 }"],"stdin":{"text":"ab ab\nb 1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0400","argv":["NR == 3 { print $1 }\n/a/ && /b/, NF > 1 { print $1 }"],"stdin":{"text":"a b\nba ab\nb 1 a\nab 1\nx\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0401","argv":["NR % 2 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nx\nx\nab 1\n\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0402","argv":["/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\nNR == 3, /[^ab]/ { print (/a/) (/b/) }\n/b$/\n/^a/ { $1 = \"ab\" }"],"stdin":{"text":"a b\nb\nab 1\nb\n\nab ab\nb 1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0403","argv":["0 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\n\nb\naab 2\naa\nba ab\naab 2\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0404","argv":["NR == 3 { $1 = \"ab\" }\n!/a/ { print NR \": \" $0 }\n/\\yb/\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nbb a.\nba ab\nb\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0405","argv":["$1 == \"ab\" { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\naab 2\n1 a\nb 1 a\nx\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0406","argv":["/1/ || NR == 2 { n += NF; print n }\n!/a/ { print NR \": \" $0 }\n/a/"],"stdin":{"text":"\nx\n1 a\na b\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0407","argv":["/a/ && /b/, n++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\n/a.*b/ { print NR \": \" $0 }\n/b/ { print $1 }"],"stdin":{"text":"ab ab\nab ab\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0408","argv":["/b/\n$2 !~ /a/, $0 ~ \"^b\" { $0 = $2 \" b\" }\n$2 !~ /a/, n++ < 2 { print $1 }\n/1/ || NR == 2 { $1 = \"ab\" }"],"stdin":{"text":"ab ab\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0409","argv":["1, 0 { n += NF; print n }\n$0 ~ \"^b\", $2 ~ 1 { print (/a/) (/b/) }\n$0 ~ \"^b\""],"stdin":{"text":"b 1 a\n\n\n1 a\nab ab\nb\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0410","argv":["1 { print match($0, /b+/), RSTART, RLENGTH }\n(/a/ ? /b/ : /1/), /^a/ { print $1 }\n/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/"],"stdin":{"text":"ba ab\na b\na b\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0411","argv":["$2 ~ 1 { $0 = $2 \" b\" }\n$1 == \"ab\", NR % 2\nNR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/ { print $1 }"],"stdin":{"text":"ba ab\naa\nb 1 a\n\n\n1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0412","argv":["/1/ || NR == 2\n$2 !~ /a/ { $0 = $2 \" b\" }\n!/a/\n/^$/, 0\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\naa\nbb a.\naa\na b\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0413","argv":["/a/\nNR % 2, $0 ~ \"^b\" { n += NF; print n }"],"stdin":{"text":"b\nab 1\nbb a.\na b\n\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0414","argv":["/a.*b/ { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\nba ab\n\nba ab\nbb a.\nbb a.\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0415","argv":["/a{2}/ { $1 = \"ab\" }\n/b$/ { $1 = \"ab\" }\nn++ < 2, $1 ~ /b/ { $0 = $2 \" b\" }\nn++ < 2 { print $1 }"],"stdin":{"text":"aa\nba ab\na b\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0416","argv":["/^a/ { print (/a/) (/b/) }\n/b$/ { $0 = $2 \" b\" }"],"stdin":{"text":"bb a.\nbb a.\n1 a\n\n1 a\nab ab\nab ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0417","argv":["/b$/ { print $1 }"],"stdin":{"text":"ab 1\nbb a.\nb\n\nab 1\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0418","argv":["/\\yb/, $2 !~ /a/ { print $1 }"],"stdin":{"text":"ab ab\nab ab\naab 2\nb 1 a\nab ab\nbb a.\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0419","argv":["/1/ || NR == 2 { $1 = \"ab\" }\n/a/ && /b/, NR == 3 { print $1 }\n0 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nx\nab 1\nb\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0420","argv":["$1 == \"ab\" { p = !p }\n/(ab|ba)+/, $2 > 1 { print $1 }\n1, /\\yb/ { print (/a/) (/b/) }\n/a{2}/, NR % 2"],"stdin":{"text":"aab 2\nx\nx\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0421","argv":["$2 !~ /a/, $2 !~ /a/ { p = !p }\nn++ < 2\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nab 1\nb\naab 2\naab 2\nba ab\nb\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0422","argv":["$1 ~ /b/\nNR == 3, /b/ { n += NF; print n }\np, $0 ~ \"^b\" { print NR \": \" $0 }\n/a/, /^$/ { print (/a/) (/b/) }"],"stdin":{"text":"aab 2\naa\n1 a\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0423","argv":["NF > 1 { n += NF; print n }"],"stdin":{"text":"bb a.\n\nba ab\nb 1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0424","argv":["/^a/, NR == 3 { print match($0, /b+/), RSTART, RLENGTH }\n/^$/\nNR == 3 { print $1 }"],"stdin":{"text":"ab ab\nb 1 a\nx\n\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0425","argv":["NF > 1, p { print (/a/) (/b/) }\n$1 ~ $2, p { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nx\naab 2\nx\nab ab\naab 2\nab ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0426","argv":["$2 ~ 1 { $0 = $2 \" b\" }\n$1 ~ /b/ { print (/a/) (/b/) }\n/^$/ { print (/a/) (/b/) }\n$1 ~ /b/, n++ < 2 { $1 = \"ab\" }"],"stdin":{"text":"a b\naab 2\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0427","argv":["$2 ~ 1 { p = !p }"],"stdin":{"text":"ab 1\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0428","argv":["$1 ~ /b/ { print $1 }\n/b/, /a{2}/ { n += NF; print n }\n1, 1 { n += NF; print n }"],"stdin":{"text":"ba ab\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0429","argv":["$2 ~ 1\nNF > 1 { print (/a/) (/b/) }\n/1/ || NR == 2, /a/ && /b/ { $1 = \"ab\" }\nNR == 3, (/a/ ? /b/ : /1/) { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\na b\naab 2\nb 1 a\nbb a.\naab 2\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0430","argv":["/a.*b/, /b/ { print match($0, /b+/), RSTART, RLENGTH }\n$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/, /a.*b/ { n += NF; print n }"],"stdin":{"text":"ab 1\nab ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0431","argv":["0\n/b/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nab 1\naa\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0432","argv":["/^a/, /b$/"],"stdin":{"text":"ba ab\nab 1\nbb a.\nba ab\n\nbb a.\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0433","argv":["$1 ~ /b/ { print $1 }\n$2 > 1 { n += NF; print n }\nNF > 1 { print (/a/) (/b/) }\n/a/"],"stdin":{"text":"a b\nb 1 a\nab 1\nba ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0434","argv":["/b$/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\naa\n1 a\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0435","argv":["/a/ && /b/ { $0 = $2 \" b\" }\n(/a/ ? /b/ : /1/) { print $1 }\n$2 ~ 1 { n += NF; print n }\n0\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0436","argv":["1, $2 ~ 1 { $1 = \"ab\" }\n$1 ~ $2, /[^ab]/\n$1 ~ $2 { $0 = $2 \" b\" }\n$2 !~ /a/, /b$/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\n\nx\nbb a.\nba ab\na b\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0437","argv":["$2 > 1 { print $1 }"],"stdin":{"text":"ab ab\nab ab\n1 a\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0438","argv":["$2 !~ /a/ { $0 = $2 \" b\" }\nNR % 2 { p = !p }\n0, /1/ || NR == 2 { print $1 }"],"stdin":{"text":"ab ab\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0439","argv":["$2 !~ /a/ { print (/a/) (/b/) }\nn++ < 2 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\nb\nbb a.\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0440","argv":["$2 ~ 1 { print NR \": \" $0 }\n/(ab|ba)+/, $2 ~ 1 { n += NF; print n }\n/[^ab]/ { print NR \": \" $0 }\nn++ < 2 { $1 = \"ab\" }"],"stdin":{"text":"ab 1\n1 a\na b\n1 a\naa\nx\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0441","argv":["/^$/, /^$/ { print $1 }\n/a/ { print $1 }\nn++ < 2, $0 ~ \"^b\" { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\n\nab ab\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0442","argv":["/a/, NR % 2 { print $1 }\n(/a/ ? /b/ : /1/) { p = !p }\n/a/ && /b/ { print (/a/) (/b/) }"],"stdin":{"text":"aa\nb 1 a\na b\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0443","argv":["/\\yb/, $2 ~ 1\nNR % 2 { n += NF; print n }"],"stdin":{"text":"bb a.\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0444","argv":["1, $2 !~ /a/ { $0 = $2 \" b\" }"],"stdin":{"text":"\n\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0445","argv":["0 { n += NF; print n }\n/(ab|ba)+/ { print NR \": \" $0 }\n$2 !~ /a/, 1 { $1 = \"ab\" }"],"stdin":{"text":"x\nb 1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0446","argv":["/b$/, /a{2}/ { n += NF; print n }\n/1/ || NR == 2, /^a/\n/a.*b/\n/b/ { $1 = \"ab\" }"],"stdin":{"text":"b 1 a\nab 1\nbb a.\nb 1 a\n1 a\nb 1 a\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0447","argv":["/a{2}/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/ { print (/a/) (/b/) }"],"stdin":{"text":"aa\naab 2\nb\naab 2\naa\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0448","argv":["$2 !~ /a/ { $0 = $2 \" b\" }\n$0 ~ \"^b\" { print (/a/) (/b/) }\n/a{2}/ { $1 = \"ab\" }"],"stdin":{"text":"1 a\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0449","argv":["NR == 3 { print (/a/) (/b/) }\n/a/ && /b/, $1 == \"ab\" { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab 1\nab ab\n\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0450","argv":["/b$/, /^$/ { $0 = $2 \" b\" }\n/a/ && /b/ { $1 = \"ab\" }\nn++ < 2 { print NR \": \" $0 }\n/a/ && /b/"],"stdin":{"text":"ab ab\nb 1 a\naa\nb\nb 1 a\naa\na b\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0451","argv":["NR == 3 { p = !p }\n/1/ || NR == 2 { print (/a/) (/b/) }\n/[^ab]/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nx\n1 a\n1 a\nb 1 a\naab 2\nx\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0452","argv":["/1/ || NR == 2 { print $1 }\n$1 ~ /b/ { print NR \": \" $0 }\n0, n++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2 { $1 = \"ab\" }"],"stdin":{"text":"ab 1\naab 2\nb\naab 2\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0453","argv":["$2 > 1 { print $1 }\nNR % 2, /a{2}/ { print match($0, /b+/), RSTART, RLENGTH }\n/b$/"],"stdin":{"text":"x\n1 a\nab 1\nb\nb\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0454","argv":["$1 ~ /b/ { n += NF; print n }"],"stdin":{"text":"ab 1\nab ab\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0455","argv":["1 { $1 = \"ab\" }\n/a.*b/, $2 !~ /a/\n/a{2}/ { print $1 }\n/a{2}/ { print NR \": \" $0 }"],"stdin":{"text":"ba ab\naab 2\nab 1\nb 1 a\nba ab\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0456","argv":["0 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b 1 a\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0457","argv":["$0 ~ \"^b\" { print $1 }\n/^a/, 0 { $1 = \"ab\" }\n$0 ~ \"^b\", /b$/ { $1 = \"ab\" }"],"stdin":{"text":"ba ab\nb\nab 1\na b\nb\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0458","argv":["/^a/, NR == 3 { n += NF; print n }"],"stdin":{"text":"ab 1\nab 1\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0459","argv":["!/a/ { print NR \": \" $0 }\n/(ab|ba)+/ { print NR \": \" $0 }"],"stdin":{"text":"aab 2\n1 a\nab 1\nba ab\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0460","argv":["/^a/, /a/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nab 1\nb 1 a\na b\nb 1 a\n\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0461","argv":["NR == 3 { $0 = $2 \" b\" }"],"stdin":{"text":"bb a.\nab 1\nx\nba ab\na b\naa\n\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0462","argv":["/b/ { $1 = \"ab\" }\n$1 ~ $2 { p = !p }\nNR == 3, 0 { print $1 }\np"],"stdin":{"text":"1 a\nb 1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0463","argv":["!/a/ { n += NF; print n }\n1\nNR % 2\n/b/ { n += NF; print n }"],"stdin":{"text":"aab 2\nab 1\nba ab\nb\nab ab\naab 2\naa\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0464","argv":["NR == 3 { print $1 }\n/a/, $1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/ { n += NF; print n }\n$1 ~ /b/ { $0 = $2 \" b\" }"],"stdin":{"text":"aab 2\nb\nbb a.\nb\na b\nab 1\n\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0465","argv":["$1 ~ $2 { print (/a/) (/b/) }\n/a{2}/, /1/ || NR == 2 { print NR \": \" $0 }\n/a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nbb a.\nb\n1 a\nab ab\nbb a.\nab 1\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0466","argv":["/\\yb/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0467","argv":["0, NF > 1 { $0 = $2 \" b\" }\n!/a/ { $1 = \"ab\" }\n/a/, (/a/ ? /b/ : /1/) { $1 = \"ab\" }"],"stdin":{"text":"\n\n1 a\nx\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0468","argv":["0, !/a/ { print $1 }\n!/a/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/, p { $1 = \"ab\" }\n/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ba ab\nab 1\nab ab\nba ab\n1 a\nba ab\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0469","argv":["p, /a/ { print NR \": \" $0 }\n1, /1/ || NR == 2 { print NR \": \" $0 }\nn++ < 2 { print $1 }\nNR % 2 { print $1 }"],"stdin":{"text":"b 1 a\n\nab ab\nab ab\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0470","argv":["p\n/1/ || NR == 2, 1"],"stdin":{"text":"ab ab\nbb a.\nba ab\nb\nb 1 a\naa\n1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0471","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }"],"stdin":{"text":"aa\naab 2\nab 1\nb 1 a\n1 a\nbb a.\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0472","argv":["$1 ~ /b/, $1 ~ $2 { print match($0, /b+/), RSTART, RLENGTH }\n/\\yb/, $2 > 1 { $1 = \"ab\" }\n$2 ~ 1 { print $1 }\n$2 !~ /a/, /1/ || NR == 2 { print $1 }"],"stdin":{"text":"\nx\n\nbb a.\naa\nb 1 a\nb 1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0473","argv":["/a/ { print NR \": \" $0 }"],"stdin":{"text":"bb a.\nb\n1 a\nx\n\na b\nab 1\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0474","argv":["n++ < 2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nb\n\nba ab\nab 1\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0475","argv":["/a.*b/, /\\yb/ { p = !p }\n!/a/ { print NR \": \" $0 }"],"stdin":{"text":"x\n1 a\nb\nab 1\n1 a\nx\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0476","argv":["NR == 3 { print $1 }\n/a/ && /b/, n++ < 2 { print (/a/) (/b/) }\n1 { $1 = \"ab\" }\n$1 ~ $2, /[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"b\naa\nb 1 a\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0477","argv":["$2 !~ /a/\n/(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n/b$/ { $1 = \"ab\" }"],"stdin":{"text":"b\n1 a\na b\nb\n1 a\naa\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0478","argv":["/a/ { $0 = $2 \" b\" }\n/[^ab]/, /[^ab]/ { $0 = $2 \" b\" }"],"stdin":{"text":"a b\nb 1 a\naab 2\na b\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0479","argv":["$1 ~ /b/, $2 > 1 { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nab 1\n\nbb a.\nba ab\naa\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0480","argv":["/a.*b/ { print (/a/) (/b/) }"],"stdin":{"text":"x\nx\nab ab\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0481","argv":["NF > 1 { p = !p }\nNR % 2 { print (/a/) (/b/) }\np { $0 = $2 \" b\" }"],"stdin":{"text":"a b\nab 1\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0482","argv":["$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n$0 ~ \"^b\" { $1 = \"ab\" }"],"stdin":{"text":"ab ab\na b\na b\n1 a\nbb a.\nb 1 a\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0483","argv":["/[^ab]/, !/a/ { n += NF; print n }"],"stdin":{"text":"ab 1\naab 2\nb 1 a\nb 1 a\naab 2\na b\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0484","argv":["$2 > 1\n$1 ~ $2\np, /^$/ { $0 = $2 \" b\" }\n/(ab|ba)+/ { $0 = $2 \" b\" }"],"stdin":{"text":"b 1 a\nx\n1 a\nab 1\nab 1\n1 a\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0485","argv":["/a/\nNR % 2, $1 ~ /b/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb\n1 a\nx\nba ab\nab ab\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0486","argv":["$1 ~ $2 { print $1 }"],"stdin":{"text":"x\n1 a\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0487","argv":["/b/, /a/ { p = !p }\np, 1\n/1/ || NR == 2 { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\nx\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0488","argv":["!/a/ { $1 = \"ab\" }\nNR == 3\n!/a/, NR == 3 { print NR \": \" $0 }\nNR == 3, /b$/"],"stdin":{"text":"\n1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0489","argv":["n++ < 2 { n += NF; print n }\n/a.*b/ { $0 = $2 \" b\" }\nNR % 2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nb 1 a\nb 1 a\naab 2\naab 2\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0490","argv":["/a/\n0, (/a/ ? /b/ : /1/) { $1 = \"ab\" }\n/a/, NR % 2 { $1 = \"ab\" }"],"stdin":{"text":"aab 2\nab 1\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0491","argv":["/a{2}/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\n1 a\nba ab\nab 1\n\naa\nab 1\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0492","argv":["/1/ || NR == 2, /a.*b/\n$2 !~ /a/ { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\nb 1 a\n\na b\nab ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0493","argv":["/[^ab]/, /^$/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb 1 a\nbb a.\nb\nb 1 a\n1 a\nb\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0494","argv":["$2 ~ 1 { print $1 }"],"stdin":{"text":"bb a.\naa\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0495","argv":["$0 ~ \"^b\" { $1 = \"ab\" }\n/a.*b/ { p = !p }\n$1 ~ $2 { print NR \": \" $0 }\nNR == 3 { $1 = \"ab\" }"],"stdin":{"text":"bb a.\nab ab\nba ab\nb 1 a\n\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0496","argv":["$2 > 1 { $0 = $2 \" b\" }\n$2 ~ 1 { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\naa\naa\na b\nab ab\nx\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0497","argv":["/a{2}/, $2 ~ 1 { $0 = $2 \" b\" }"],"stdin":{"text":"\naab 2\nb 1 a\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0498","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }\n/a/ && /b/, (/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/\n/^$/, $2 !~ /a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"a b\n\naa\nb\naab 2\n1 a\nab ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0499","argv":["(/a/ ? /b/ : /1/) { n += NF; print n }\n/a.*b/ { $0 = $2 \" b\" }"],"stdin":{"text":"aab 2\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0500","argv":["0 { print $1 }\n/^a/ { print NR \": \" $0 }\n/a.*b/ { $1 = \"ab\" }\nn++ < 2 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\n\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0501","argv":["/a{2}/ { print (/a/) (/b/) }\n$1 ~ $2 { p = !p }\n(/a/ ? /b/ : /1/) { print NR \": \" $0 }"],"stdin":{"text":"x\n\nab 1\nba ab\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0502","argv":["0 { $0 = $2 \" b\" }"],"stdin":{"text":"ab 1\na b\n1 a\nba ab\nba ab\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0503","argv":["/a/ && /b/ { print (/a/) (/b/) }\nNR == 3, NR % 2"],"stdin":{"text":"ab 1\nbb a.\nbb a.\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0504","argv":["n++ < 2 { p = !p }\n/a{2}/\n$2 !~ /a/ { print (/a/) (/b/) }"],"stdin":{"text":"aa\nba ab\nbb a.\naa\nbb a.\naa\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0505","argv":["/\\yb/, /a/ && /b/ { p = !p }\n$2 > 1, /^$/\nNR == 3, NF > 1\nNR == 3 { print $1 }"],"stdin":{"text":"ab 1\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0506","argv":["/^$/\n!/a/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nab 1\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0507","argv":["/b/, 1 { $0 = $2 \" b\" }"],"stdin":{"text":"a b\nbb a.\nab ab\n1 a\na b\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0508","argv":["!/a/, /1/ || NR == 2 { p = !p }\n(/a/ ? /b/ : /1/), /(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n(/a/ ? /b/ : /1/)\nNF > 1, $1 == \"ab\""],"stdin":{"text":"ab ab\n\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0509","argv":["/^a/, !/a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nx\n\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0510","argv":["$0 ~ \"^b\""],"stdin":{"text":"ba ab\naa\nba ab\nb\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0511","argv":["/a{2}/ { $0 = $2 \" b\" }\n/[^ab]/ { print $1 }\nn++ < 2 { print $1 }"],"stdin":{"text":"x\nbb a.\nb 1 a\n1 a\nab 1\nba ab\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0512","argv":["NR % 2, (/a/ ? /b/ : /1/) { $1 = \"ab\" }"],"stdin":{"text":"b\nab ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0513","argv":["p { print (/a/) (/b/) }\n/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0514","argv":["NF > 1"],"stdin":{"text":"x\nab 1\nx\naa\naa\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0515","argv":["!/a/ { $0 = $2 \" b\" }\n/b$/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 !~ /a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"1 a\n\nb 1 a\n1 a\nab 1\nab ab\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0516","argv":["$2 !~ /a/, /\\yb/ { p = !p }"],"stdin":{"text":"a b\nbb a.\na b\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0517","argv":["$1 == \"ab\" { p = !p }"],"stdin":{"text":"aa\nab 1\nbb a.\naab 2\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0518","argv":["$0 ~ \"^b\" { p = !p }\n/a.*b/, $1 ~ $2 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ /b/\n/a.*b/ { $1 = \"ab\" }"],"stdin":{"text":"a b\naab 2\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0519","argv":["$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n/\\yb/ { print (/a/) (/b/) }\n/^a/ { p = !p }\nNR == 3"],"stdin":{"text":"aab 2\nab 1\n\nb\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0520","argv":["NF > 1 { print (/a/) (/b/) }\n/b$/ { n += NF; print n }\n$1 ~ $2 { print NR \": \" $0 }\n$1 ~ /b/, /a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\n\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0521","argv":["p, /1/ || NR == 2\n0 { p = !p }\n/1/ || NR == 2 { $1 = \"ab\" }\nNF > 1, /b$/ { print $1 }"],"stdin":{"text":"\naab 2\naa\nab ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0522","argv":["$0 ~ \"^b\", p { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\naab 2\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0523","argv":["$1 ~ /b/, /a.*b/ { $1 = \"ab\" }\n/a{2}/, NR == 3 { p = !p }"],"stdin":{"text":"\nb\na b\n1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0524","argv":["/^$/\n$2 ~ 1, $2 > 1\n$1 == \"ab\" { print $1 }\n(/a/ ? /b/ : /1/)\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naa\n\n1 a\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0525","argv":["/(ab|ba)+/ { p = !p }\n$0 ~ \"^b\"\n/a.*b/, $0 ~ \"^b\" { p = !p }\nNF > 1, $2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"x\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0526","argv":["!/a/, /(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\n/a.*b/ { n += NF; print n }\n1 { print NR \": \" $0 }"],"stdin":{"text":"x\na b\nba ab\nbb a.\n\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0527","argv":["/[^ab]/, /^$/"],"stdin":{"text":"b\n1 a\nab ab\naa\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0528","argv":["/a/ && /b/ { print (/a/) (/b/) }"],"stdin":{"text":"ab ab\na b\n\nb 1 a\nb 1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0529","argv":["/b/, !/a/ { print $1 }\n/(ab|ba)+/, /^$/"],"stdin":{"text":"bb a.\nab 1\nab 1\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0530","argv":["1 { $1 = \"ab\" }\n$1 ~ $2 { print (/a/) (/b/) }\nNF > 1 { $1 = \"ab\" }\n/a{2}/ { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\nb 1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0531","argv":["/\\yb/"],"stdin":{"text":"aa\nb\nab 1\nab ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0532","argv":["$2 ~ 1, $1 == \"ab\" { print $1 }\nn++ < 2, $1 ~ /b/ { print NR \": \" $0 }\n(/a/ ? /b/ : /1/) { print NR \": \" $0 }"],"stdin":{"text":"a b\naa\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0533","argv":["$1 == \"ab\" { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ba ab\nb\naab 2\nba ab\nx\nba ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0534","argv":["NF > 1\n$2 !~ /a/ { print $1 }"],"stdin":{"text":"bb a.\nb 1 a\n\nab 1\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0535","argv":["$0 ~ \"^b\"\n/\\yb/ { print (/a/) (/b/) }\nNR == 3, 0\n/a.*b/"],"stdin":{"text":"aa\nbb a.\n\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0536","argv":["/(ab|ba)+/, $2 > 1 { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\naab 2\nbb a.\nab 1\nbb a.\naa\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0537","argv":["0\n/a/ { $1 = \"ab\" }"],"stdin":{"text":"a b\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0538","argv":["$1 ~ $2\n/\\yb/ { $1 = \"ab\" }\n$1 ~ $2, /a{2}/ { n += NF; print n }\n/\\yb/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nab 1\na b\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0539","argv":["NF > 1, !/a/ { print $1 }\n/^a/ { p = !p }\n/1/ || NR == 2 { p = !p }\n$1 ~ $2, /(ab|ba)+/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nb\na b\nba ab\nb\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0540","argv":["/b$/, /b$/\n/b$/ { $0 = $2 \" b\" }\nNR == 3 { n += NF; print n }\n/(ab|ba)+/"],"stdin":{"text":"a b\nab 1\n\nba ab\naa\nx\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0541","argv":["(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\n$0 ~ \"^b\", $2 !~ /a/\n$0 ~ \"^b\", /b$/ { print NR \": \" $0 }\n/1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab ab\nb\n1 a\na b\nb\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0542","argv":["1, $1 ~ /b/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0543","argv":["$0 ~ \"^b\"\n/(ab|ba)+/ { print NR \": \" $0 }\nNR == 3 { print $1 }\n$2 ~ 1 { $0 = $2 \" b\" }"],"stdin":{"text":"1 a\nba ab\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0544","argv":["/b$/ { $1 = \"ab\" }\n/^a/ { print (/a/) (/b/) }"],"stdin":{"text":"a b\nx\nb 1 a\nb 1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0545","argv":["/b/ { p = !p }\n/a/ && /b/, /^a/\n$1 == \"ab\", !/a/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 ~ 1, /b$/ { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\naa\na b\naa\nba ab\nba ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0546","argv":["NR == 3, /b/ { $1 = \"ab\" }\n/a/ { $1 = \"ab\" }"],"stdin":{"text":"aa\nba ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0547","argv":["/(ab|ba)+/, $1 ~ $2 { p = !p }\n1 { print $1 }\nn++ < 2, NR == 3\n/(ab|ba)+/, NR == 3 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nx\nab ab\naa\nb\nba ab\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0548","argv":["p { print match($0, /b+/), RSTART, RLENGTH }\n/\\yb/ { print match($0, /b+/), RSTART, RLENGTH }\n/^$/, /a/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab 1\nba ab\nba ab\nbb a.\nb 1 a\na b\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0549","argv":["n++ < 2, $2 ~ 1\n(/a/ ? /b/ : /1/), /^$/ { print $1 }"],"stdin":{"text":"1 a\nb 1 a\n\nb\nb\na b\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0550","argv":["/a/, 0 { p = !p }\n/[^ab]/ { $0 = $2 \" b\" }\n/b/ { print (/a/) (/b/) }\n/a{2}/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nab ab\nba ab\nab ab\na b\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0551","argv":["NR % 2 { print (/a/) (/b/) }\n1\nNR == 3, !/a/ { p = !p }\n/^a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"x\n\nab 1\nbb a.\nba ab\nba ab\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0552","argv":["/b$/\n!/a/ { n += NF; print n }\n/^$/, $2 !~ /a/ { print (/a/) (/b/) }"],"stdin":{"text":"x\naab 2\nb\naa\nb 1 a\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0553","argv":["/1/ || NR == 2 { n += NF; print n }\n$2 !~ /a/\n!/a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"\nbb a.\nb 1 a\nba ab\naa\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0554","argv":["$1 == \"ab\" { print NR \": \" $0 }\n/^$/, n++ < 2 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nb 1 a\nb 1 a\n\nx\nba ab\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0555","argv":["NR % 2 { print $1 }\n/a{2}/ { n += NF; print n }\n$0 ~ \"^b\" { p = !p }"],"stdin":{"text":"1 a\naab 2\nab 1\naab 2\n\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0556","argv":["$1 ~ /b/ { print NR \": \" $0 }\n$2 !~ /a/ { print NR \": \" $0 }"],"stdin":{"text":"aab 2\nb 1 a\nbb a.\nx\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0557","argv":["!/a/ { print match($0, /b+/), RSTART, RLENGTH }\n0\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\naa\nbb a.\nab 1\n\nb 1 a\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0558","argv":["$2 ~ 1 { print (/a/) (/b/) }\n$2 > 1 { n += NF; print n }\n/a/ && /b/\n/a.*b/ { print NR \": \" $0 }"],"stdin":{"text":"b 1 a\naa\nx\n\naab 2\na b\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0559","argv":["/b/, NR % 2 { $0 = $2 \" b\" }"],"stdin":{"text":"x\naa\nba ab\naa\nb 1 a\naa\nb 1 a\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0560","argv":["/\\yb/ { print (/a/) (/b/) }\nNR % 2, 1 { $1 = \"ab\" }\n!/a/ { print match($0, /b+/), RSTART, RLENGTH }\n/^$/ { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nab ab\nab ab\naa\nb\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0561","argv":["$2 ~ 1 { print NR \": \" $0 }\n/a/ && /b/"],"stdin":{"text":"bb a.\nb 1 a\naab 2\n\na b\nab 1\nab 1\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0562","argv":["NR % 2 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"bb a.\nab ab\naab 2\nb 1 a\nab 1\n1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0563","argv":["/a.*b/ { print (/a/) (/b/) }\n/a/ && /b/ { n += NF; print n }\n0, /a.*b/\n$2 !~ /a/ { n += NF; print n }"],"stdin":{"text":"a b\nb 1 a\n\nba ab\naa\nab 1\nab ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0564","argv":["NF > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"aa\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0565","argv":["/(ab|ba)+/\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nba ab\nab 1\nba ab\nba ab\nb 1 a\nba ab\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0566","argv":["!/a/ { print $1 }\n(/a/ ? /b/ : /1/) { print $1 }"],"stdin":{"text":"b 1 a\naab 2\nb 1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0567","argv":["(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }\n1 { n += NF; print n }\n/\\yb/ { print match($0, /b+/), RSTART, RLENGTH }\n/[^ab]/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\naa\n1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0568","argv":["/[^ab]/ { p = !p }\n/a/ { $1 = \"ab\" }\nNR == 3, /a/ && /b/"],"stdin":{"text":"ba ab\nab 1\nb\nb\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0569","argv":["/a/, NR % 2 { $0 = $2 \" b\" }\n/^a/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nba ab\naa\nbb a.\n\nx\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0570","argv":["$0 ~ \"^b\" { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\nab 1\naab 2\nx\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0571","argv":["n++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\n/b/ { $1 = \"ab\" }"],"stdin":{"text":"b\n\nbb a.\n1 a\nb 1 a\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0572","argv":["n++ < 2, NR % 2 { print (/a/) (/b/) }"],"stdin":{"text":"\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0573","argv":["$2 !~ /a/ { $0 = $2 \" b\" }\n/a/ { n += NF; print n }\n$0 ~ \"^b\" { print NR \": \" $0 }\nNR % 2 { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b\nab 1\nab 1\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0574","argv":["!/a/, n++ < 2 { $0 = $2 \" b\" }"],"stdin":{"text":"1 a\nx\na b\n\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0575","argv":["p { n += NF; print n }\np { print (/a/) (/b/) }\nNR % 2 { print NR \": \" $0 }"],"stdin":{"text":"ab ab\naa\n\nab 1\n1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0576","argv":["/^$/, $0 ~ \"^b\" { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\nba ab\naab 2\nbb a.\nb\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0577","argv":["$1 ~ /b/, /\\yb/ { print (/a/) (/b/) }"],"stdin":{"text":"bb a.\naa\nba ab\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0578","argv":["p { print NR \": \" $0 }\n(/a/ ? /b/ : /1/) { print $1 }\n/a{2}/"],"stdin":{"text":"ab ab\naab 2\nb 1 a\nb\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0579","argv":["NR % 2, /[^ab]/ { p = !p }\n/^a/ { p = !p }"],"stdin":{"text":"\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0580","argv":["$0 ~ \"^b\" { print $1 }\n/a{2}/ { $1 = \"ab\" }\n$2 > 1, $2 > 1\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\na b\nb 1 a\n\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0581","argv":["/a/ { $0 = $2 \" b\" }"],"stdin":{"text":"ab 1\nx\naab 2\nb\na b\nb 1 a\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0582","argv":["/a.*b/ { print (/a/) (/b/) }\n1, /a.*b/ { n += NF; print n }\n/a{2}/"],"stdin":{"text":"ba ab\nb 1 a\nba ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0583","argv":["$2 ~ 1\n$2 ~ 1"],"stdin":{"text":"ab 1\nbb a.\nx\nb 1 a\nx\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0584","argv":["$2 ~ 1 { $1 = \"ab\" }\n!/a/, $2 !~ /a/ { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nb 1 a\na b\nb 1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0585","argv":["$0 ~ \"^b\", /\\yb/ { $0 = $2 \" b\" }\n(/a/ ? /b/ : /1/) { $1 = \"ab\" }\n/(ab|ba)+/ { p = !p }"],"stdin":{"text":"x\nx\n\nab 1\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0586","argv":["/^$/ { p = !p }"],"stdin":{"text":"\nx\na b\n\n1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0587","argv":["/^$/ { $0 = $2 \" b\" }\nNR % 2 { p = !p }\n/a/ && /b/, $2 > 1\n$1 ~ $2, 0"],"stdin":{"text":"ab ab\na b\naab 2\nab ab\nab ab\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0588","argv":["/a/ { print (/a/) (/b/) }\n/a/ && /b/ { n += NF; print n }\n!/a/ { print (/a/) (/b/) }\n/a/ && /b/ { p = !p }"],"stdin":{"text":"b 1 a\nba ab\nba ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0589","argv":["/b$/\n/a{2}/ { print $1 }\nn++ < 2\n/1/ || NR == 2, NF > 1 { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0590","argv":["$1 ~ /b/ { print (/a/) (/b/) }\n0 { print $1 }\n$2 !~ /a/, 1 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"a b\nb\nb 1 a\nb\n1 a\nx\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0591","argv":["$1 == \"ab\" { $1 = \"ab\" }\n/a{2}/ { print $1 }"],"stdin":{"text":"aab 2\n\naab 2\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0592","argv":["/b$/, /b$/ { $0 = $2 \" b\" }\nn++ < 2, /\\yb/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\naa\nb 1 a\nb\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0593","argv":["$2 > 1 { $0 = $2 \" b\" }\n$1 == \"ab\" { p = !p }\n/[^ab]/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\na b\naab 2\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0594","argv":["/a{2}/, /(ab|ba)+/"],"stdin":{"text":"\naa\nbb a.\naa\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0595","argv":["$1 == \"ab\" { print $1 }\n/(ab|ba)+/ { print $1 }\nNF > 1\n(/a/ ? /b/ : /1/) { $1 = \"ab\" }"],"stdin":{"text":"ba ab\na b\na b\nba ab\nab 1\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0596","argv":["!/a/ { print (/a/) (/b/) }\n/a/ && /b/ { $1 = \"ab\" }\n1, NR % 2 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nab ab\nb\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0597","argv":["/b$/ { print $1 }\n$2 > 1 { p = !p }\n$1 ~ $2, 0 { print NR \": \" $0 }"],"stdin":{"text":"ab ab\nx\n1 a\n1 a\naab 2\n\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0598","argv":["$1 ~ $2, /b/ { print (/a/) (/b/) }\n!/a/, /1/ || NR == 2\n/b$/ { $1 = \"ab\" }\n/b$/ { print NR \": \" $0 }"],"stdin":{"text":"aa\nba ab\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0599","argv":["NF > 1 { print match($0, /b+/), RSTART, RLENGTH }\n/^a/, $0 ~ \"^b\"\nn++ < 2 { n += NF; print n }\n$2 > 1"],"stdin":{"text":"\na b\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0600","argv":["p, /[^ab]/ { $1 = \"ab\" }"],"stdin":{"text":"b 1 a\nba ab\nab 1\naa\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0601","argv":["NF > 1 { print (/a/) (/b/) }\n/\\yb/ { print (/a/) (/b/) }\n$2 > 1, $2 !~ /a/ { print $1 }"],"stdin":{"text":"bb a.\nba ab\nx\nb 1 a\naab 2\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0602","argv":["/^a/, /a/ { print $1 }\n$1 ~ $2, $2 !~ /a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab 1\nba ab\nb 1 a\nab 1\nb 1 a\naab 2\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0603","argv":["$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab ab\nbb a.\na b\nab 1\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0604","argv":["NF > 1\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\naa\nab ab\nx\nbb a.\nbb a.\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0605","argv":["/(ab|ba)+/ { print NR \": \" $0 }\n/(ab|ba)+/ { n += NF; print n }\n/a/, 0 { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/ { n += NF; print n }"],"stdin":{"text":"b 1 a\n1 a\n\nb\nbb a.\na b\nb\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0606","argv":["$2 !~ /a/ { n += NF; print n }"],"stdin":{"text":"aab 2\naa\n1 a\nx\n\nab 1\nb 1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0607","argv":["$2 !~ /a/ { print (/a/) (/b/) }\n/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\n/b/ { print $1 }"],"stdin":{"text":"x\naab 2\nab 1\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0608","argv":["1 { print (/a/) (/b/) }\n!/a/ { $0 = $2 \" b\" }\n/^$/"],"stdin":{"text":"x\nbb a.\nx\na b\n\n\nx\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0609","argv":["$1 == \"ab\" { print (/a/) (/b/) }\n/a.*b/ { $0 = $2 \" b\" }\n/\\yb/"],"stdin":{"text":"a b\nab ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0610","argv":["$2 ~ 1 { $1 = \"ab\" }\n$2 !~ /a/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"ba ab\nba ab\naab 2\n1 a\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0611","argv":["NR % 2, /[^ab]/\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nx\nab 1\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0612","argv":["NF > 1 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"ab 1\nab ab\naa\nb\n1 a\nab 1\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0613","argv":["0, NR % 2"],"stdin":{"text":"ab 1\naa\naab 2\nab ab\nx\n1 a\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0614","argv":["(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\n/1/ || NR == 2, /a/ { print match($0, /b+/), RSTART, RLENGTH }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\na b\n\nb 1 a\nab 1\nba ab\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0615","argv":["/a.*b/ { p = !p }\n/a{2}/, NR % 2 { $0 = $2 \" b\" }\n$0 ~ \"^b\" { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2 { print (/a/) (/b/) }"],"stdin":{"text":"1 a\nb\nbb a.\nbb a.\n\naab 2\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0616","argv":["$2 ~ 1 { print $1 }\n/(ab|ba)+/\n/b/ { print (/a/) (/b/) }"],"stdin":{"text":"b 1 a\nb 1 a\nab 1\nb 1 a\nbb a.\n\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0617","argv":["$1 == \"ab\" { print (/a/) (/b/) }\n0, /1/ || NR == 2"],"stdin":{"text":"ab ab\naa\nab 1\naa\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0618","argv":["(/a/ ? /b/ : /1/) { n += NF; print n }\nNR % 2"],"stdin":{"text":"ba ab\nab 1\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0619","argv":["/^$/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"ba ab\naab 2\n\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0620","argv":["/a{2}/, /^a/ { $1 = \"ab\" }"],"stdin":{"text":"ab ab\nab ab\nx\nb\naa\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0621","argv":["NR == 3 { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\nb\nab ab\nba ab\n1 a\nx\n1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0622","argv":["0 { p = !p }\n/a/ { print (/a/) (/b/) }"],"stdin":{"text":"1 a\nx\n\nab 1\naa\nbb a.\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0623","argv":["/^$/ { print match($0, /b+/), RSTART, RLENGTH }\n0 { print NR \": \" $0 }\n/a/ && /b/, NR == 3 { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\nb 1 a\nab 1\naa\nab 1\n\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0624","argv":["/a{2}/ { p = !p }\n0 { print (/a/) (/b/) }"],"stdin":{"text":"ab 1\nab ab\nbb a.\nba ab\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0625","argv":["/^$/ { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/) { p = !p }\n/[^ab]/"],"stdin":{"text":"b\nba ab\n\nab ab\nba ab\n1 a\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0626","argv":["$1 ~ $2, /a/ && /b/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nab ab\n\na b\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0627","argv":["/^$/, NF > 1 { $0 = $2 \" b\" }\np { print NR \": \" $0 }\nn++ < 2 { $1 = \"ab\" }\n/[^ab]/ { $1 = \"ab\" }"],"stdin":{"text":"a b\naab 2\nab 1\nab 1\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0628","argv":["/^$/ { print (/a/) (/b/) }\nNR == 3, $2 ~ 1\n/a{2}/, (/a/ ? /b/ : /1/) { print $1 }\n/a/ && /b/, $1 ~ /b/ { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\nb 1 a\n\nb\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0629","argv":["n++ < 2 { print match($0, /b+/), RSTART, RLENGTH }\np"],"stdin":{"text":"1 a\nab 1\nab 1\nbb a.\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0630","argv":["/a{2}/ { n += NF; print n }\n$1 ~ $2"],"stdin":{"text":"ab 1\nab 1\nx\nab 1\nab ab\na b\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0631","argv":["$0 ~ \"^b\", $1 ~ /b/\n$0 ~ \"^b\", 1 { print $1 }"],"stdin":{"text":"1 a\nab 1\nx\nx\nab 1\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0632","argv":["/^$/ { print (/a/) (/b/) }\nNF > 1\np, /a.*b/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"a b\nab 1\nab 1\naab 2\nba ab\nb 1 a\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0633","argv":["/a{2}/ { print $1 }\n/a/ { print (/a/) (/b/) }\n(/a/ ? /b/ : /1/) { $1 = \"ab\" }"],"stdin":{"text":"ab ab\nx\nb 1 a\nbb a.\nb 1 a\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0634","argv":["/\\yb/ { print (/a/) (/b/) }"],"stdin":{"text":"aa\n1 a\nb 1 a\nab ab\nab 1\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0635","argv":["n++ < 2 { print $1 }\n/^a/, /[^ab]/\n/(ab|ba)+/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb\nb\naab 2\nb 1 a\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0636","argv":["/^a/ { n += NF; print n }\nNR % 2, NR % 2 { print $1 }\n(/a/ ? /b/ : /1/) { $0 = $2 \" b\" }"],"stdin":{"text":"x\nab 1\na b\n\nab 1\nbb a.\na b\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0637","argv":["/^$/\n/\\yb/, /a.*b/ { n += NF; print n }\n$2 ~ 1, NF > 1 { $1 = \"ab\" }\n$1 ~ $2"],"stdin":{"text":"b 1 a\nx\nb\nb\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0638","argv":["/b$/\n/a/ && /b/ { print (/a/) (/b/) }\n/a/ { p = !p }\nNR == 3 { $1 = \"ab\" }"],"stdin":{"text":"ab ab\nx\nx\nab ab\nab 1\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0639","argv":["p { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"bb a.\nab ab\nab 1\nb 1 a\nx\nab ab\n\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0640","argv":["$1 ~ /b/ { print $1 }\n$0 ~ \"^b\", /\\yb/ { p = !p }\nNF > 1, /(ab|ba)+/ { print (/a/) (/b/) }\n/\\yb/, NR == 3 { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nb 1 a\nb\n1 a\nx\naab 2\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0641","argv":["0 { print (/a/) (/b/) }\nNF > 1 { $0 = $2 \" b\" }"],"stdin":{"text":"bb a.\nb 1 a\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0642","argv":["/b$/ { print NR \": \" $0 }\n$1 ~ $2, $2 ~ 1\n/b/ { $0 = $2 \" b\" }\nNR % 2, 1 { $0 = $2 \" b\" }"],"stdin":{"text":"aa\na b\nb\nba ab\nx\n\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0643","argv":["$1 ~ $2 { print NR \": \" $0 }\n0"],"stdin":{"text":"aa\nb 1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0644","argv":["$1 ~ $2 { print match($0, /b+/), RSTART, RLENGTH }\n/(ab|ba)+/ { print $1 }\n$1 == \"ab\" { print (/a/) (/b/) }\nNR % 2 { p = !p }"],"stdin":{"text":"b 1 a\naab 2\nbb a.\nx\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0645","argv":["/[^ab]/ { print NR \": \" $0 }\n/a/ { print NR \": \" $0 }\n/1/ || NR == 2 { n += NF; print n }\n0, n++ < 2 { $1 = \"ab\" }"],"stdin":{"text":"ab 1\nab ab\n1 a\nba ab\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0646","argv":["/a/ && /b/, /^a/ { $1 = \"ab\" }\n$2 > 1 { n += NF; print n }\n/[^ab]/ { print $1 }"],"stdin":{"text":"aa\nbb a.\nba ab\nb\nbb a.\na b\n\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0647","argv":["$1 ~ $2 { n += NF; print n }\nNR == 3, $1 ~ /b/ { p = !p }"],"stdin":{"text":"a b\nba ab\nab ab\nbb a.\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0648","argv":["!/a/ { p = !p }\n/b/ { $0 = $2 \" b\" }"],"stdin":{"text":"ab ab\nab ab\n1 a\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0649","argv":["/a{2}/ { print (/a/) (/b/) }"],"stdin":{"text":"ab ab\naa\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0650","argv":["NF > 1, $1 ~ $2 { print $1 }\n$1 ~ $2 { $0 = $2 \" b\" }\n/b$/, $2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"ba ab\nx\n1 a\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0651","argv":["$1 ~ /b/ { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\n1 a\n\na b\nab ab\naab 2\nb\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0652","argv":["/^a/ { n += NF; print n }\nn++ < 2 { $0 = $2 \" b\" }\n$1 ~ $2, $2 !~ /a/\n$1 == \"ab\" { $0 = $2 \" b\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"a b\nba ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0653","argv":["0, /[^ab]/\n$2 > 1 { $0 = $2 \" b\" }\n(/a/ ? /b/ : /1/) { print (/a/) (/b/) }\n$2 !~ /a/, 0"],"stdin":{"text":"aab 2\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0654","argv":["/a/\n$2 !~ /a/ { $0 = $2 \" b\" }\n$2 > 1 { print $1 }"],"stdin":{"text":"ba ab\nb\naab 2\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0655","argv":["(/a/ ? /b/ : /1/) { print match($0, /b+/), RSTART, RLENGTH }\n1 { print (/a/) (/b/) }\n/1/ || NR == 2 { p = !p }\nNR == 3 { n += NF; print n }"],"stdin":{"text":"a b\naa\nba ab\nab 1\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0656","argv":["$0 ~ \"^b\" { print NR \": \" $0 }\np { print $1 }"],"stdin":{"text":"1 a\nba ab\nab 1\n\nbb a.\nba ab\n\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0657","argv":["/a/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\naab 2\nx\naa\nba ab\nab 1\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0658","argv":["0 { p = !p }\n$1 ~ $2, 1 { $0 = $2 \" b\" }\n(/a/ ? /b/ : /1/) { n += NF; print n }\n$0 ~ \"^b\" { print (/a/) (/b/) }"],"stdin":{"text":"ba ab\n1 a\naa\n\na b\n\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0659","argv":["$0 ~ \"^b\" { n += NF; print n }\np, NR % 2\nEND { print NR, $0, n, p }"],"stdin":{"text":"ab ab\naa\na b\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0660","argv":["$2 ~ 1 { print match($0, /b+/), RSTART, RLENGTH }\n$1 ~ $2, !/a/ { print NR \": \" $0 }\n$2 > 1 { n += NF; print n }\n/b/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"1 a\naa\nab 1\nb 1 a\nb\nb 1 a\nb\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0661","argv":["n++ < 2 { n += NF; print n }"],"stdin":{"text":"bb a.\nbb a.\naab 2\nab 1\nx\nab ab\nx\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0662","argv":["/a/, /1/ || NR == 2 { $0 = $2 \" b\" }\n/b/, /\\yb/ { n += NF; print n }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\n\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0663","argv":["/1/ || NR == 2 { n += NF; print n }\n$2 > 1, 0 { p = !p }\n$1 ~ $2\nNR % 2, NF > 1 { print (/a/) (/b/) }"],"stdin":{"text":"x\nb\nx\nx\nba ab\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0664","argv":["$2 > 1 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"\nbb a.\na b\nx\nab ab\nb 1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0665","argv":["1 { print NR \": \" $0 }\n/b/"],"stdin":{"text":"b\nab 1\nba ab\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0666","argv":["$1 == \"ab\" { print $1 }\n/^a/, NF > 1"],"stdin":{"text":"x\naab 2\naa\nba ab\nab ab\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0667","argv":["NR % 2 { print NR \": \" $0 }\n/a.*b/ { n += NF; print n }"],"stdin":{"text":"1 a\n\nbb a.\nx\naa\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0668","argv":["n++ < 2 { print (/a/) (/b/) }\nNR % 2 { p = !p }\n$0 ~ \"^b\" { print NR \": \" $0 }"],"stdin":{"text":"ab 1\na b\nab ab\n\na b\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0669","argv":["$2 ~ 1\nNR % 2 { print NR \": \" $0 }\n/a{2}/, /(ab|ba)+/ { print NR \": \" $0 }"],"stdin":{"text":"ba ab\nab 1\n1 a\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0670","argv":["$2 !~ /a/, /1/ || NR == 2 { print NR \": \" $0 }\n0 { $1 = \"ab\" }\n$1 == \"ab\" { print NR \": \" $0 }"],"stdin":{"text":"aa\naa\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0671","argv":["/a/, /a/ { n += NF; print n }\n0 { p = !p }\np { print match($0, /b+/), RSTART, RLENGTH }\n/b$/"],"stdin":{"text":"\naab 2\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0672","argv":["NR % 2 { print $1 }\nNF > 1, NR == 3 { p = !p }\nEND { print NR, $0, n, p }"],"stdin":{"text":"x\nbb a.\nba ab\nab 1\n1 a\nx\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0673","argv":["/a.*b/\n/a.*b/, 0 { print (/a/) (/b/) }"],"stdin":{"text":"ab ab\nab ab\nab ab\nbb a.\naab 2\nb\nab ab\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0674","argv":["/[^ab]/ { print match($0, /b+/), RSTART, RLENGTH }\n$2 > 1 { print (/a/) (/b/) }\n$1 ~ $2, $2 > 1 { print NR \": \" $0 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nba ab\n\nx\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0675","argv":["$2 !~ /a/ { p = !p }\n$1 ~ $2 { n += NF; print n }"],"stdin":{"text":"x\nbb a.\nbb a.\n\nba ab\nx\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0676","argv":["/a.*b/ { p = !p }"],"stdin":{"text":"b\n1 a\nab 1\nb\nab 1\nb 1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0677","argv":["/b$/, /^a/ { print NR \": \" $0 }\nNR % 2, /^a/ { print match($0, /b+/), RSTART, RLENGTH }\n0 { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aab 2\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0678","argv":["$0 ~ \"^b\" { print NR \": \" $0 }\nn++ < 2 { print NR \": \" $0 }\nn++ < 2 { print $1 }"],"stdin":{"text":"a b\nb 1 a\na b\naab 2\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0679","argv":["/a{2}/\nn++ < 2 { p = !p }\n/a/ { $1 = \"ab\" }\n/\\yb/ { n += NF; print n }"],"stdin":{"text":"bb a.\n\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0680","argv":["/a{2}/, /^$/ { print $1 }\np, NR == 3 { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"bb a.\naa\nab ab\nab ab\nba ab\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0681","argv":["/a{2}/, $0 ~ \"^b\" { print $1 }\n$1 == \"ab\""],"stdin":{"text":"b\nb\nb\n\nb\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0682","argv":["/a.*b/ { $1 = \"ab\" }\n/\\yb/, NF > 1 { $1 = \"ab\" }\nEND { print NR, $0, n, p }"],"stdin":{"text":"\nbb a.\nbb a.\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0683","argv":["/a/ { n += NF; print n }\n$2 > 1, 0\n/^$/ { print NR \": \" $0 }"],"stdin":{"text":"aab 2\nb 1 a\nx\naa\naa\n1 a\n"},"section":"m4-rules"}
+{"name":"m4-r-0684","argv":["$2 > 1 { p = !p }"],"stdin":{"text":"aa\n1 a\nab 1\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0685","argv":["!/a/ { $0 = $2 \" b\" }\n$2 ~ 1, /^a/ { print (/a/) (/b/) }\n!/a/ { print (/a/) (/b/) }\nEND { print NR, $0, n, p }"],"stdin":{"text":"aa\nb\nab ab\nx\nb\naa\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0686","argv":["/a{2}/ { print (/a/) (/b/) }"],"stdin":{"text":"bb a.\nb 1 a\nb\n1 a\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0687","argv":["/a.*b/ { n += NF; print n }\nn++ < 2 { $0 = $2 \" b\" }\n$2 > 1 { print NR \": \" $0 }"],"stdin":{"text":"x\nab ab\n1 a\n\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0688","argv":["$0 ~ \"^b\" { $1 = \"ab\" }\n$1 ~ /b/ { print match($0, /b+/), RSTART, RLENGTH }\n/a/ && /b/, /1/ || NR == 2 { n += NF; print n }\n$1 == \"ab\" { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\na b\nbb a.\nba ab\naa\nba ab\nab ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0689","argv":["/^a/ { $1 = \"ab\" }\n/b$/ { print (/a/) (/b/) }\n/\\yb/, !/a/\n/^a/ { print NR \": \" $0 }"],"stdin":{"text":"a b\nab ab\nx\nab ab\n1 a\nx\naab 2\n"},"section":"m4-rules"}
+{"name":"m4-r-0690","argv":["/a{2}/ { n += NF; print n }\n0 { p = !p }\n$2 > 1, n++ < 2 { p = !p }"],"stdin":{"text":"aab 2\nb\nab ab\naab 2\n\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0691","argv":["/[^ab]/ { $1 = \"ab\" }"],"stdin":{"text":"\na b\n\na b\nbb a.\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0692","argv":["/[^ab]/, /a.*b/ { $1 = \"ab\" }\n$1 ~ /b/, /b/ { $0 = $2 \" b\" }\n$0 ~ \"^b\""],"stdin":{"text":"a b\nab 1\na b\naa\nba ab\n1 a\nbb a.\nab 1\n"},"section":"m4-rules"}
+{"name":"m4-r-0693","argv":["1"],"stdin":{"text":"bb a.\na b\nab 1\naa\n"},"section":"m4-rules"}
+{"name":"m4-r-0694","argv":["/^a/ { print $1 }\n0 { $0 = $2 \" b\" }"],"stdin":{"text":"a b\nbb a.\naa\nbb a.\n"},"section":"m4-rules"}
+{"name":"m4-r-0695","argv":["/a/ && /b/, /a/ { print $1 }\nEND { print NR, $0, n, p }"],"stdin":{"text":"b 1 a\nx\naa\nab 1\nbb a.\nbb a.\nx\n"},"section":"m4-rules"}
+{"name":"m4-r-0696","argv":["/^a/ { p = !p }\n$2 > 1 { print (/a/) (/b/) }\np, !/a/ { print match($0, /b+/), RSTART, RLENGTH }"],"stdin":{"text":"1 a\n\nab 1\naab 2\nab ab\nbb a.\nb\n"},"section":"m4-rules"}
+{"name":"m4-r-0697","argv":["/(ab|ba)+/, $2 > 1 { $0 = $2 \" b\" }\n/b/, $0 ~ \"^b\" { $0 = $2 \" b\" }\n/1/ || NR == 2 { n += NF; print n }"],"stdin":{"text":"a b\nba ab\nab ab\na b\naa\naa\nab ab\n\n"},"section":"m4-rules"}
+{"name":"m4-r-0698","argv":["$1 == \"ab\" { print $1 }\nNF > 1 { print NR \": \" $0 }\nNR == 3\n/^a/"],"stdin":{"text":"1 a\nab 1\nb 1 a\n\nab ab\nba ab\n"},"section":"m4-rules"}
+{"name":"m4-r-0699","argv":["/b$/ { $1 = \"ab\" }\n0, /1/ || NR == 2 { print match($0, /b+/), RSTART, RLENGTH }\nn++ < 2, 0 { p = !p }\n$1 == \"ab\", NF > 1"],"stdin":{"text":"bb a.\nb\nx\na b\n"},"section":"m4-rules"}
+{"name":"m4-r-0700","argv":["$1 ~ /b/ { print (/a/) (/b/) }\n$2 ~ 1, $1 ~ $2 { n += NF; print n }"],"stdin":{"text":"aa\nab ab\naab 2\nab 1\nbb a.\n"},"section":"m4-rules"}

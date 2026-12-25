@@ -146,8 +146,14 @@ Controls: a field compared as a string; an integral value past 2^53 put through
 with constants and with strings read as patterns, whose escapes are read twice;
 `$0` in `END`; `FS` and `RS` as regular expressions. The engine is described
 below.
-Cases: 200 tables, 9,120 generated (every pattern of 1 to 3 of 20 symbols, each
-through `match()` on six strings, 8,420; 700 seeded range and pattern programs).
+Cases: 289 tables, 8,920 generated (every pattern of 1 to 3 of 20 symbols, each
+through `match()` on six strings, 8,220 without the 200 that ask for a shortest
+match; 700 seeded range and pattern programs).
+gawk 5.4.2 also takes the shortest-match operators of the 2024 standard, `a*?` and
+the like. How they combine with the longest match round them is not to be learnt
+from its manual, and black-box runs give answers no simple rule explains
+(`(a+?|b)*` takes one `a` of `aaa`). Until that is settled they are refused with a
+message.
 Controls: a range that starts again on the record that closed it; the shortest
 match instead of the longest; a `.` that refuses a newline.
 
@@ -222,7 +228,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,385 table cases and 30,251 generated ones.
+In all, M1 to M9 hold 3,474 table cases and 30,051 generated ones.
 
 ## The regular expression engine
 

@@ -10,6 +10,11 @@ concatenation; then seeded expressions over the same kinds of value. Nothing in 
 and an expression assigns only d and e, which it reads only after it is finished. None gives a
 not-a-number: the sign gawk prints for one is the processor's.
 m3-digits.jsonl: 20,000 seeded numbers, 500 a case, printed through eight formats.
+m4-patterns.jsonl: every pattern of one to three of 20 symbols, each through match() on six
+strings; many are no patterns at all, and then the message is what is compared. The 200 with a
+shortest-match operator, such as `a+?`, are left out.
+m4-rules.jsonl: seeded programs of one to four rules, with regular expressions, comparisons and
+ranges, over a few short lines.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -220,6 +225,47 @@ def digits():
                        stdin={'text': ''.join(number() + '\n' for _ in range(500))}, section='m3-digits')
 
 
+SYMBOLS = ['a', 'b', '.', '*', '+', '?', '|', '(', ')', '[ab]', '[^a]', '^', '$', '{2}', '{1,}', '{', '\\n', '\\y', '\\<',
+           '\\B']
+STRINGS = ['', 'a', 'aab', 'ba\nab', 'a b.a', '{2}bbb']
+PATTERNS_FLOOR = 20 + 20 ** 2 + 20 ** 3 - 200
+
+
+def patterns():
+    k = 0
+    for n in (1, 2, 3):
+        for parts in itertools.product(SYMBOLS, repeat=n):
+            k += 1
+            # A `?` after a repeat asks for the shortest match, which rend does not take yet.
+            if any(b == '?' and a in ('*', '+', '?', '{2}', '{1,}') for a, b in zip(parts, parts[1:])):
+                continue
+            yield dict(name='m4-p-%04d' % k,
+                       argv=['BEGIN { RS = ";" } { print match($0, /%s/), RSTART, RLENGTH }' % ''.join(parts)],
+                       stdin={'text': ''.join(s + ';' for s in STRINGS)}, section='m4-patterns')
+
+
+TESTS = ['/a/', '/b/', '/^a/', '/b$/', '/[^ab]/', '/a.*b/', '/(ab|ba)+/', '/^$/', '/a{2}/', '/\\yb/', '!/a/', '$1 ~ /b/', '$2 !~ /a/',
+         '$1 ~ $2', '$0 ~ "^b"', '$2 ~ 1', 'NR == 3', 'NR % 2', 'NF > 1', '$1 == "ab"', '$2 > 1', 'n++ < 2', 'p', '/a/ && /b/', '/1/ || NR == 2',
+         '(/a/ ? /b/ : /1/)', '1', '0']
+ACTIONS = ['', '', '{ print NR ": " $0 }', '{ print $1 }', '{ p = !p }', '{ $1 = "ab" }', '{ $0 = $2 " b" }', '{ n += NF; print n }',
+           '{ print match($0, /b+/), RSTART, RLENGTH }', '{ print (/a/) (/b/) }']
+LINES = ['a b', 'ab 1', 'b', 'ba ab', '', 'aab 2', '1 a', 'b 1 a', 'bb a.', 'x', 'aa', 'ab ab']
+RULES_FLOOR = 700
+
+
+def rules():
+    rng = Seeded(0x72756C65)
+    for k in range(1, RULES_FLOOR + 1):
+        parts = []
+        for _ in range(1 + rng.below(4)):
+            test = rng.of(TESTS) + (', ' + rng.of(TESTS) if rng.below(3) == 0 else '')
+            parts.append((test + ' ' + rng.of(ACTIONS)).strip())
+        if rng.below(4) == 0:
+            parts.append('END { print NR, $0, n, p }')
+        yield dict(name='m4-r-%04d' % k, argv=['\n'.join(parts)],
+                   stdin={'text': ''.join(rng.of(LINES) + '\n' for _ in range(3 + rng.below(6)))}, section='m4-rules')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -230,6 +276,8 @@ def trees():
 
 SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.jsonl', m2, M2_FLOOR),
           (CASES / 'm3-generated.jsonl', m3, M3_FLOOR), (CASES / 'm3-digits.jsonl', digits, DIGITS_FLOOR),
+          (CASES / 'm4-patterns.jsonl', patterns, PATTERNS_FLOOR),
+          (CASES / 'm4-rules.jsonl', rules, RULES_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
