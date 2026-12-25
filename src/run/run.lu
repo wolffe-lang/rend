@@ -2329,7 +2329,7 @@ fn general(
         let span = next_match(m.patterns, mut s, k, who, any, text, from) else { break }
         // Right behind another match, one that is empty is counted and not replaced for
         // `g`, as gsub does; by its number it can be.
-        if which == 0 && span.lo == span.hi && span.lo == ended {
+        if span.lo == span.hi && span.lo == ended {
             from = span.lo + 1
             ended = -1
             continue
