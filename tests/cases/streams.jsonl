@@ -270,3 +270,16 @@
 {"name":"o-rule-10","argv":["{ print; if (NR == 2) exit 4 } END { print \"x\" > \"o\"; close(\"o\"); getline < \"o\"; print $0, NR }"],"section":"streams","stdin":{"text":"1 a\n2 b\n3 c\n4 d\n"},"tree":true}
 {"name":"o-closed-1","argv":["BEGIN { print \"x\"; print \"a\" >> \"/dev/fd/8\"; print \"after\" }"],"section":"streams"}
 {"name":"o-closed-2","argv":["BEGIN { x = \"kept\"; print (getline x < \"/dev/fd/9\"), x, (getline < \"/dev/fd/9\") }"],"section":"streams"}
+{"name":"o-target-01","argv":["BEGIN { print ++i, \"a\" > (\"out\" ++i) }"],"section":"streams","tree":true}
+{"name":"o-target-02","argv":["BEGIN { printf \"%d\\n\", ++i > (\"out\" ++i) }"],"section":"streams","tree":true}
+{"name":"o-target-03","argv":["BEGIN { print ++i >> (\"out\" ++i) }"],"section":"streams","tree":true}
+{"name":"o-target-04","argv":["BEGIN { print ++i | (\"cat; echo \" ++i) }"],"section":"streams","tree":true}
+{"name":"o-target-05","argv":["BEGIN { x = \"a\"; print x > (x = \"b\") }"],"section":"streams","tree":true}
+{"name":"o-target-06","argv":["BEGIN { x = \"a\"; print (x = \"c\") > x }"],"section":"streams","tree":true}
+{"name":"o-target-07","argv":["BEGIN { x = \"a\"; print (x = \"c\"), x > (x \"1\") }"],"section":"streams","tree":true}
+{"name":"o-target-08","argv":["{ print $0 > ($0 = \"f\" NR) }"],"section":"streams","tree":true,"stdin":{"text":"r1\nr2\nr3\n"}}
+{"name":"o-target-09","argv":["BEGIN { a[\"k\"] = 1; print length(a) > (a[\"z\"] \"o\") }"],"section":"streams","tree":true}
+{"name":"o-target-10","argv":["BEGIN { print (getline), $0 > (\"o\" $0) }"],"section":"streams","tree":true,"stdin":{"text":"r1\nr2\nr3\n"}}
+{"name":"o-target-11","argv":["BEGIN { while ((getline line) > 0) print line > (\"n\" ++k) }"],"section":"streams","tree":true,"stdin":{"text":"r1\nr2\nr3\n"}}
+{"name":"o-target-12","argv":["BEGIN { OFS = \"-\"; print 1, 2 > (OFS = \"+\") }"],"section":"streams","tree":true}
+{"name":"o-target-13","argv":["function n() { return ++c } BEGIN { print n(), n() > (\"out\" n()); printf \"%s\\n\", n() | (\"cat; echo \" n()) }"],"section":"streams","tree":true}

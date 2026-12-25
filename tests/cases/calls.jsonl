@@ -220,3 +220,48 @@
 {"name":"u-stale-3","argv":["function g(a, l) { l = a } function f(p, q) { return (q < 3) (p > 3) } BEGIN { g(9); print f(), f(1) }"],"section":"calls"}
 {"name":"u-stale-4","argv":["function f(x) { y = x; z[1] = x; return x } BEGIN { f(7); f(); print (y < 1), (z[1] < 1), (y == 0), (y == \"\") }"],"section":"calls"}
 {"name":"u-stale-5","argv":["function g() { return 5 } function f() { } BEGIN { g(); print (f() < 1); g(); print (f() == 0), (f() == \"\") }"],"section":"calls"}
+{"name":"u-order-01","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { z = 0; x = 1 / z + n() }"],"section":"calls"}
+{"name":"u-order-02","argv":["function f() { $0 = \"none\"; return \"r\" } BEGIN { $0 = \"abc\"; print /b/, f(), /b/; $0 = \"abc\"; print /b/ + f() + /b/ }"],"section":"calls"}
+{"name":"u-order-03","argv":["function f() { $0 = \"none\"; return 1 } BEGIN { $0 = \"abc\"; print f() ~ /b/, /b/ == f() }"],"section":"calls"}
+{"name":"u-order-04","argv":["function f() { CONVFMT = \"%.1f\"; return \"-\" } BEGIN { x = 1.239; print (x x) f() x; CONVFMT = \"%.6g\"; print x x f() (x x) }"],"section":"calls"}
+{"name":"u-order-05","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { a[n()] += n(); for (k in a) print k, a[k] }"],"section":"calls"}
+{"name":"u-order-06","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { a[n(), n()] = n(); for (k in a) { split(k, b, SUBSEP); print b[1], b[2], a[k] } }"],"section":"calls"}
+{"name":"u-order-07","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { $(n()) = n(); print; $(n()) += n(); print }"],"section":"calls"}
+{"name":"u-order-08","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { x = n() > 1 ? n() : n() * 10; print x; print (n() ? n() \"y\" : \"z\") }"],"section":"calls"}
+{"name":"u-order-09","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { x = n() && !n() || n(); print x; print n() || n(), n() && n(), !n(), !!n() }"],"section":"calls"}
+{"name":"u-order-10","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print (n() > 0 && n() > 0 && n() < 0 && n() > 0); print (n() < 0 || n() < 0 || n() > 0 || n()) }"],"section":"calls"}
+{"name":"u-order-11","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { a[3] = \"x1y2\"; print sub(n(), n(), a[n()]), a[3]; print gsub(/y/, n(), a[3]), a[3] }"],"section":"calls"}
+{"name":"u-order-12","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print split(\"a1b2c3\", a, n()), a[1], a[2]; print split(n() \":\" n(), a, \":\"), a[1], a[2] }"],"section":"calls"}
+{"name":"u-order-13","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { a[2]; a[3, 4]; print n() in a, n() in a; print (n(), n()) in a, (n(), 1) in a }"],"section":"calls"}
+{"name":"u-order-14","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print (getline a[n()] < (\"/none/\" n())), length(a); for (k in a) print k }"],"section":"calls"}
+{"name":"u-order-15","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print substr(\"abcdefgh\" n(), n(), n()), index(n() \"4\", n()), length(n() \"x\") }"],"section":"calls"}
+{"name":"u-order-16","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print n(), n() > (\"/dev/\" substr(\"xstdout\", n() + 1)); print n() }"],"section":"calls"}
+{"name":"u-order-17","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { a[1]; a[2]; delete a[n()]; for (k in a) print k; delete a[n(), n()]; print length(a) }"],"section":"calls"}
+{"name":"u-order-18","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print a[n()]++ + ++a[n()], a[1], a[2]; print a[n()]-- - --a[n()], $(n() - 5)++ }"],"section":"calls"}
+{"name":"u-order-19","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { while (n() < 3) print \"w\"; do print \"d\"; while (n() < 6); for (i = n(); i < 9; i += n() - i) print \"l\", i }"],"section":"calls"}
+{"name":"u-order-20","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { for (i = 0; i < 6; i++) { if (n() == 2) continue; if (n() > 6) break; print \"b\", i } print i }"],"section":"calls"}
+{"name":"u-order-21","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { while (1) { while (1) { if (n() > 2) break; print \"in\" } if (n() > 6) break; print \"out\" } print \"end\" }"],"section":"calls"}
+{"name":"u-order-22","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { do { if (n() < 3) continue; print \"x\"; if (c > 4) break } while (n()); print \"end\" }"],"section":"calls"}
+{"name":"u-order-23","argv":["function f(a, k) { for (k in a) { if (g(k)) return k } return \"none\" } function g(k, j) { for (j in b) if (j == k) return 1; return 0 } BEGIN { b[\"q\"]; a[\"p\"]; a[\"q\"]; print f(a); delete b; print f(a) }"],"section":"calls"}
+{"name":"u-order-24","argv":["function f(x) { return x } BEGIN { a[1]; a[2]; a[3]; for (k in a) { if (f(k) == 2) break; print k } print \"after\", k; for (k in a) for (j in a) { if (f(j) == 2) break; print k, j } }"],"section":"calls"}
+{"name":"u-order-25","argv":["function f(x) { delete a; return x } BEGIN { a[1]; a[2]; a[3]; for (k in a) print f(k); print length(a) }"],"section":"calls"}
+{"name":"u-order-26","argv":["function t(n, i, s, a) { a[1]; a[2]; for (i in a) { s = s n i; if (n) s = s \"(\" t(n - 1) \")\" } return s } BEGIN { print t(2) }"],"section":"calls"}
+{"name":"u-order-27","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { exit n() + n() } END { print \"end\", n() }"],"section":"calls"}
+{"name":"u-order-28","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { printf n() \"%s|%d|%s\\n\", n(), n(), n() }"],"section":"calls"}
+{"name":"u-order-29","argv":["function f(x) { return x == 2 } f(NR) { print \"p\", $0 } f(NR), f(NR - 1) { print \"r\", $0 } !f(NR) && NR < 3 { print \"n\", $0 }"],"section":"calls","stdin":{"text":"one\ntwo\nthree\nfour\n"}}
+{"name":"u-order-30","argv":["function f(x) { x = 5; return 1 } BEGIN { x = 2; x = x + f(x) * x; print x; x = x f(x) x; print x }"],"section":"calls"}
+{"name":"u-order-31","argv":["function f() { x = 9; return 1 } BEGIN { x = 2; print x + f(), x; x = 2; print x f() x; x = 2; print -x f(), x ^ f(); x = 2; print (x == f()), (x < 5) f() }"],"section":"calls"}
+{"name":"u-order-32","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { print -n(), +n(), n() ^ n(), n() % n(), n() n() n() }"],"section":"calls"}
+{"name":"u-order-33","argv":["function f() { return } function g() { return u } BEGIN { print f() == 0, f() == \"\", g() == 0, g() == \"\", length(f()), f() + 1, \"[\" g() \"]\" }"],"section":"calls"}
+{"name":"u-order-34","argv":["{ a[NR] = $0 } function f(k) { if (k == 2) next; return k } END { print NR } { for (k in a) print f(k) }"],"section":"calls","stdin":{"text":"one\ntwo\nthree\nfour\n"}}
+{"name":"u-order-35","argv":["function f(k) { if (k == 2) exit k; return k } { a[1]; a[2]; a[3]; for (k in a) print f(k) } END { print \"end\", NR }"],"section":"calls","stdin":{"text":"one\ntwo\nthree\nfour\n"}}
+{"name":"u-order-36","argv":["function f(a, b) { a[1] = 1; b[2] = 2; return length(a) length(b) } BEGIN { print f(x, x), length(x); print f(y, z), length(y) length(z) }"],"section":"calls"}
+{"name":"u-order-37","argv":["function f(a) { return g(a) } function g(a) { a[\"k\"] = 1; return h(a) } function h(a) { return length(a) } BEGIN { print f(v), length(v); print f(v) }"],"section":"calls"}
+{"name":"u-order-38","argv":["function f(a) { return g(a) } function g(a) { return a + 0 } BEGIN { f(v); v[1] = 1 }"],"section":"calls"}
+{"name":"u-order-39","argv":["function f(x, y) { return x \",\" y } function g() { v = \"new\"; return \"g\" } BEGIN { v = \"old\"; print f(v, g()), f(g(), v); print f(w, g()) }"],"section":"calls"}
+{"name":"u-order-40","argv":["function f(x, y) { x[1] = y; return x[1] } function g() { return 7 } BEGIN { print f(q, g()), q[1] }"],"section":"calls"}
+{"name":"u-order-41","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { if (n() > 5) print \"a\"; else if (n() == 2) { print \"b\" } else print \"c\"; if (n() == 3 && n() == 5 || n() == 5) print \"d\"; if (!(n() < 0)) print \"e\" }"],"section":"calls"}
+{"name":"u-order-42","argv":["function f(x) { return x ~ /^a/ } BEGIN { s = \"abc\"; if (f(s) && f(\"x\" s) || !f(s)) print 1; else print 2; print f(s) ? f(\"b\") ? 1 : 2 : 3 }"],"section":"calls"}
+{"name":"u-order-43","argv":["function n(s) { printf \"%s \", ++c > \"/dev/stdout\"; return c } BEGIN { x[\"a\"] = 1; y = x[\"a\"] = n(); print y, x[\"a\"]; y = z = n(); print y, z; print (q = n()) + q }"],"section":"calls"}
+{"name":"u-order-44","argv":["function f(x) { return x * 2 } BEGIN { print f(f(f(f(1)))), f(1) + f(2) * f(3) - f(4) / f(1), f(1) f(2) f(3), f(f(1) + f(2)) }"],"section":"calls"}
+{"name":"u-order-45","argv":["function f(x) { return x } BEGIN { \"echo \" f(\"one\") | getline v; print v; print f(\"two\") | (\"ca\" f(\"t\")); close(\"ca\" f(\"t\")); print system(\"exit \" f(3)) }"],"section":"calls"}
