@@ -229,6 +229,12 @@ pub fn constant(raw: List[byte]) -> f64 {
     out
 }
 
+/// Whether a number is finite and has no fraction.
+pub fn is_whole(x: f64) -> bool {
+    if x > -1e18 && x < 1e18 { return x as int as f64 == x }
+    x - x == 0.0
+}
+
 /// Write a number as awk does: a whole one with all its digits whatever its
 /// size, any other by the format.
 pub fn put(mut out: List[byte], x: f64, f: digits.Format, mut w: digits.Work) {

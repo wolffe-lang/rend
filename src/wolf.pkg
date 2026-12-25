@@ -1,7 +1,7 @@
-// No dependency but wolf-std. Arguments as bytes, the environment and files.
+// No dependency but wolf-std. Arguments as bytes, the environment, files and commands.
 pkg {
     name: "rend",
     version: "0.0.1",
     edition: "1",
-    capabilities: [env, fs],
+    capabilities: [env, exec, fs],
 }

@@ -11,20 +11,15 @@
 //! a number format that is not one of a double.
 
 use digits
+use form
 use lex
 use num
 use parse
 use pattern
 use re
 use record
+use stream
 use table
-
-// `kind` is one of record's. An INPUT value's number is not found until asked for.
-struct Value {
-    kind: int,
-    number: f64,
-    text: List[byte],
-}
 
 // What is special about a variable.
 const PLAIN: int = 0
@@ -100,6 +95,16 @@ pub struct Machine {
     ofmt: digits.Format,
     convfmt: digits.Format,
     work: digits.Work,
+    writer: form.Writer,
+    /// The files and commands that are open.
+    streams: stream.Streams,
+    /// The program's line that is running, for a format that is at fault.
+    line: int,
+    /// Whether standard output is a terminal, where each line is written at once.
+    live: bool,
+    /// Whether each node is a `print` or `printf` whose items may write or make others
+    /// write: its line is made apart, and what was printed before it goes first.
+    loud: List[bool],
     /// The formats already warned of.
     warned: List[List[byte]],
     /// NF's own value, as it was assigned, holds for this turn of the record and
@@ -185,6 +190,8 @@ fn beyond_expression(program: parse.Program, at: int) -> int {
         kind == parse.CONDITION ||
         kind == parse.REGEX ||
         kind == parse.MATCH ||
+        kind == parse.GETLINE ||
+        kind == parse.PIPE_GETLINE ||
         kind == parse.BUILTIN && function_of(lex.builtin(value)) != NO_FUNCTION
     if !runs { return line }
     for i in 0..program.nodes[at].count {
@@ -210,7 +217,8 @@ fn beyond_statement(program: parse.Program, at: int) -> int {
         kind == parse.EXIT ||
         kind == parse.FOR_IN ||
         kind == parse.DELETE && !unkept(program.pools.names[program.nodes[at].value]) ||
-        kind == parse.PRINT && program.nodes[at].value == 0
+        kind == parse.PRINT ||
+        kind == parse.PRINTF
     if !runs { return program.nodes[at].line }
     for i in 0..program.nodes[at].count {
         let part = child(program, at, i)
@@ -235,9 +243,8 @@ pub fn unfinished(program: parse.Program) -> int {
 }
 
 /// The line of the first thing in the program this build cannot run, or 0. It
-/// runs BEGIN, END and rules with their patterns, whose statements are `print`
-/// without a redirection, tests, loops, `next`, `exit`, `delete` and expressions
-/// over fields, variables, arrays and constants, with every operator.
+/// runs everything but functions of the program's own, and some variables and
+/// functions of awk's.
 pub fn beyond(program: parse.Program) -> int {
     for item in program.items {
         let kind = program.nodes[item].kind
@@ -274,6 +281,20 @@ fn leaves(program: parse.Program, at: int, name: int) -> bool {
         if !leaves(program, child(program, at, i), name) { return false }
     }
     true
+}
+
+// Whether anything under a node may write, or start a command that does.
+fn writes(program: parse.Program, at: int) -> bool {
+    let kind = program.nodes[at].kind
+    if kind == parse.CALL || kind == parse.PIPE_GETLINE { return true }
+    if kind == parse.BUILTIN {
+        let function = function_of(lex.builtin(program.nodes[at].value))
+        if function == SYSTEM || function == CLOSE || function == FFLUSH { return true }
+    }
+    for i in 0..program.nodes[at].count {
+        if writes(program, child(program, at, i)) { return true }
+    }
+    false
 }
 
 // Whether running an expression assigns CONVFMT, or SUBSEP.
@@ -324,12 +345,20 @@ const SRAND: int = 14
 
 const SPLIT: int = 15
 
+const SYSTEM: int = 16
+
+const CLOSE: int = 17
+
+const FFLUSH: int = 18
+
 // From here on they give text.
-const SUBSTR: int = 16
+const SUBSTR: int = 19
 
-const TOLOWER: int = 17
+const TOLOWER: int = 20
 
-const TOUPPER: int = 18
+const TOUPPER: int = 21
+
+const SPRINTF: int = 22
 
 fn function_of(name: str) -> int {
     match name {
@@ -348,6 +377,10 @@ fn function_of(name: str) -> int {
         "rand" => RAND,
         "srand" => SRAND,
         "split" => SPLIT,
+        "system" => SYSTEM,
+        "close" => CLOSE,
+        "fflush" => FFLUSH,
+        "sprintf" => SPRINTF,
         "substr" => SUBSTR,
         "tolower" => TOLOWER,
         "toupper" => TOUPPER,
@@ -474,6 +507,11 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         ofmt: digits.format("%.6g".bytes()),
         convfmt: digits.format("%.6g".bytes()),
         work: digits.new(),
+        writer: form.new(),
+        streams: stream.new(),
+        line: 0,
+        live: os_isatty(1) else false,
+        loud: List[bool](),
         warned: List[List[byte]](),
         nf_turn: -1,
         nf_count: 0,
@@ -488,6 +526,10 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     for _ in program.items { (mut m.open).push(false) }
     for name in lex.builtins() { (mut m.functions).push(function_of(name)) }
     for at in 0..program.nodes.len { (mut m.grows).push(adds_to_itself(program, at)) }
+    for at in 0..program.nodes.len {
+        let prints = program.nodes[at].kind == parse.PRINT || program.nodes[at].kind == parse.PRINTF
+        (mut m.loud).push(prints && writes(program, at))
+    }
     for at in 0..program.nodes.len {
         let kind = program.nodes[at].kind
         let joins = kind == parse.CONCAT ||
@@ -657,6 +699,7 @@ fn array_of(program: parse.Program, mut m: Machine, slot: int, line: int) -> int
 fn append_key(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     mut key: List[byte],
@@ -664,9 +707,9 @@ fn append_key(
     let count = program.nodes[at].count
     if m.late[at] {
         // All of them are found before any is written or joined.
-        var values = List[Value]()
+        var values = List[form.Value]()
         for i in 0..count {
-            (mut values).push(value(program, mut m, mut s, child(program, at, i))?)
+            (mut values).push(value(program, mut m, mut output, mut s, child(program, at, i))?)
         }
         for i in 0..count {
             if i > 0 { append_bytes(mut key, m.subsep) }
@@ -676,14 +719,20 @@ fn append_key(
     }
     for i in 0..count {
         if i > 0 { append_bytes(mut key, m.subsep) }
-        append(program, mut m, mut s, child(program, at, i), mut key, false)?
+        append(program, mut m, mut output, mut s, child(program, at, i), mut key, false)?
     }
 }
 
 // The place of the element a node names, which is made when it was not there.
-fn element(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> int ! {halt} {
+fn element(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
     var key = List[byte]()
-    append_key(program, mut m, mut s, at, mut key)?
+    append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, program.nodes[at].value, program.nodes[at].line)?
     ELEMENT + k * PER_TABLE + table.make(mut m.tables[k], key)
 }
@@ -709,12 +758,12 @@ fn element_number(tables: List[table.Table], place: int) -> f64 {
     num.parse(tables[k].texts[t], 0, tables[k].texts[t].len)
 }
 
-fn element_value(tables: List[table.Table], place: int) -> Value {
+fn element_value(tables: List[table.Table], place: int) -> form.Value {
     let k = (place - ELEMENT) / PER_TABLE
     let e = (place - ELEMENT) % PER_TABLE
     let kind = tables[k].kinds[e]
     let worded = kind == record.TEXT || kind == record.INPUT
-    Value {
+    form.Value {
         kind: kind,
         number: tables[k].numbers[e],
         text: if worded then copy tables[k].texts[tables[k].places[e]] else List[byte](),
@@ -722,11 +771,15 @@ fn element_value(tables: List[table.Table], place: int) -> Value {
 }
 
 // Whether an array has a key, which asking does not make.
-fn has_key(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {
-    halt,
-} {
+fn has_key(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> bool ! {halt} {
     var key = List[byte]()
-    append_key(program, mut m, mut s, at, mut key)?
+    append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, program.nodes[at].value, program.nodes[at].line)?
     table.find(mut m.tables[k], key) >= 0
 }
@@ -735,11 +788,12 @@ fn has_key(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: in
 fn delete_statement(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
 ) -> () ! {halt} {
     var key = List[byte]()
-    append_key(program, mut m, mut s, at, mut key)?
+    append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, program.nodes[at].value, program.nodes[at].line)?
     if program.nodes[at].count == 0 {
         table.clear(mut m.tables[k])
@@ -752,25 +806,57 @@ fn append_bytes(mut out: List[byte], bytes: List[byte]) {
     for b in bytes { (mut out).push(b) }
 }
 
+// Say what is wrong with a format: `how` is what form.put gave.
+fn short(mut m: Machine, text: List[byte], how: int) -> () ! {halt} {
+    if how == form.POSITION { stop(mut m, "this build does not take `count$' in a format")? }
+    let shown = str_from_utf8(text) else "?"
+    var gap = List[byte]()
+    for _ in 0..how { (mut gap).push(32 as byte) }
+    let blanks = str_from_utf8(gap) else ""
+    fatal(
+        mut m,
+        m.line,
+        "not enough arguments to satisfy format string\n\t`{shown}'\n\t{blanks}^ ran out for this one",
+    )?
+}
+
 // Add a number's text, by OFMT when it is printed and CONVFMT otherwise.
 fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> () ! {halt} {
-    if x == x && x - x == 0.0 && !(if printed then m.ofmt.known else m.convfmt.known) {
-        let whole = x > -1e18 && x < 1e18 && x as int as f64 != x
-        if whole { stop(mut m, "this build does not write numbers by that format yet")? }
-    }
     if printed {
-        num.put(mut out, x, m.ofmt, mut m.work)
-    } else {
+        if m.ofmt.known {
+            num.put(mut out, x, m.ofmt, mut m.work)
+            return
+        }
+        let how = form.number(mut m.writer, mut m.work, mut out, x, m.ofmt, m.convfmt)
+        if how != form.DONE {
+            let text = copy m.ofmt.text
+            short(mut m, text, how)?
+        }
+        return
+    }
+    if m.convfmt.known {
         num.put(mut out, x, m.convfmt, mut m.work)
+        return
+    }
+    // A string asked for by CONVFMT itself is written as at first.
+    let plain = digits.format("%.6g".bytes())
+    let how = form.number(mut m.writer, mut m.work, mut out, x, m.convfmt, plain)
+    if how != form.DONE {
+        let text = copy m.convfmt.text
+        short(mut m, text, how)?
     }
 }
 
 // The field number an operand of `$` gives.
-fn field_number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> int ! {
-    halt,
-} {
+fn field_number(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
     let operand = child(program, at, 0)
-    let x = number(program, mut m, mut s, operand)?
+    let x = number(program, mut m, mut output, mut s, operand)?
     if x <= -1.0 { fatal(mut m, program.nodes[at].line, "attempt to access field {x as int}")? }
     if x > 1e9 { return 1000000000 }
     x as int
@@ -784,7 +870,7 @@ fn append_field(
     printed: bool,
 ) -> () ! {halt} {
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
         if m.record.kind == record.NUMBER {
             let x = m.record.number
             append_number(mut m, mut out, x, printed)?
@@ -830,7 +916,7 @@ fn append_variable(
     }
 }
 
-fn append_value(mut m: Machine, v: Value, mut out: List[byte], printed: bool) -> () ! {halt} {
+fn append_value(mut m: Machine, v: form.Value, mut out: List[byte], printed: bool) -> () ! {halt} {
     if v.kind == record.NUMBER {
         append_number(mut m, mut out, v.number, printed)?
     } else {
@@ -843,6 +929,7 @@ fn append_value(mut m: Machine, v: Value, mut out: List[byte], printed: bool) ->
 fn append(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     mut out: List[byte],
@@ -851,34 +938,38 @@ fn append(
     let kind = program.nodes[at].kind
     let slot = program.nodes[at].value
     if kind == parse.FIELD {
-        let i = field_number(program, mut m, mut s, at)?
+        let i = field_number(program, mut m, mut output, mut s, at)?
         append_field(mut m, mut s, i, mut out, printed)?
     } else if kind == parse.STRING {
         append_bytes(mut out, program.pools.strings[slot])
     } else if kind == parse.NAME {
         append_variable(program, mut m, mut s, slot, program.nodes[at].line, mut out, printed)?
     } else if kind == parse.INDEX {
-        let place = element(program, mut m, mut s, at)?
+        let place = element(program, mut m, mut output, mut s, at)?
         append_element(mut m, place, mut out, printed)?
     } else if kind == parse.BUILTIN && m.functions[slot] >= SUBSTR {
-        text_function(program, mut m, mut s, at, mut out)?
+        text_function(program, mut m, mut output, mut s, at, mut out)?
     } else if kind == parse.CONCAT && m.late[at] {
-        var values = List[Value]()
-        operands(program, mut m, mut s, at, mut values)?
+        var values = List[form.Value]()
+        operands(program, mut m, mut output, mut s, at, mut values)?
         for v in values { append_value(mut m, v, mut out, false)? }
     } else if kind == parse.CONCAT {
-        append(program, mut m, mut s, child(program, at, 0), mut out, false)?
-        append(program, mut m, mut s, child(program, at, 1), mut out, false)?
+        append(program, mut m, mut output, mut s, child(program, at, 0), mut out, false)?
+        append(program, mut m, mut output, mut s, child(program, at, 1), mut out, false)?
     } else if kind == parse.PAREN {
-        append(program, mut m, mut s, child(program, at, 0), mut out, printed)?
+        append(program, mut m, mut output, mut s, child(program, at, 0), mut out, printed)?
     } else if kind == parse.CONDITION {
-        let chosen = if truth(program, mut m, mut s, child(program, at, 0))? then 1 else 2
-        append(program, mut m, mut s, child(program, at, chosen), mut out, printed)?
+        let chosen = if truth(program, mut m, mut output, mut s, child(program, at, 0))? {
+            1
+        } else {
+            2
+        }
+        append(program, mut m, mut output, mut s, child(program, at, chosen), mut out, printed)?
     } else if kind == parse.ASSIGN && slot == 0 {
-        let v = value(program, mut m, mut s, at)?
+        let v = value(program, mut m, mut output, mut s, at)?
         append_value(mut m, v, mut out, printed)?
     } else {
-        let x = number(program, mut m, mut s, at)?
+        let x = number(program, mut m, mut output, mut s, at)?
         append_number(mut m, mut out, x, printed)?
     }
 }
@@ -888,19 +979,20 @@ fn append(
 fn operands(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
-    mut values: List[Value],
+    mut values: List[form.Value],
 ) -> () ! {halt} {
     // Only the left of a chain is part of it: a join on the right was in
     // parentheses.
     let left = child(program, at, 0)
     if program.nodes[left].kind == parse.CONCAT && program.nodes[left].value == 0 {
-        operands(program, mut m, mut s, left, mut values)?
+        operands(program, mut m, mut output, mut s, left, mut values)?
     } else {
-        (mut values).push(value(program, mut m, mut s, left)?)
+        (mut values).push(value(program, mut m, mut output, mut s, left)?)
     }
-    (mut values).push(value(program, mut m, mut s, child(program, at, 1))?)
+    (mut values).push(value(program, mut m, mut output, mut s, child(program, at, 1))?)
 }
 
 // The first operand of a chain of joins.
@@ -941,7 +1033,7 @@ fn assign_number(
         m.numbers[-place - 1] = x
         return
     }
-    let v = Value { kind: record.NUMBER, number: x, text: List[byte]() }
+    let v = form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
     assign(program, mut m, mut s, place, v, line)?
 }
 
@@ -1004,14 +1096,20 @@ fn calculate(mut m: Machine, op: int, a: f64, b: f64, line: int, assigning: bool
 
 // The pattern an operand gives, ready to search with: a constant's place, or
 // -1 - that of one made from a string.
-fn wanted(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> int ! {halt} {
+fn wanted(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
     if program.nodes[at].kind == parse.REGEX {
         let k = m.pattern_of[program.nodes[at].value]
         pattern.ready(mut s.constants, m.patterns, k)
         return k
     }
     var text = List[byte]()
-    append(program, mut m, mut s, at, mut text, false)?
+    append(program, mut m, mut output, mut s, at, mut text, false)?
     made(mut m, mut s, text, program.nodes[at].line)?
 }
 
@@ -1059,7 +1157,7 @@ fn matches(
 fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool ! {halt} {
     var number = false
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
         number = m.record.kind == record.NUMBER
     } else if record.has(mut m.record, i, mut s) {
         number = record.kind_of(m.record, i) == record.NUMBER
@@ -1081,6 +1179,7 @@ fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool 
 fn match_operator(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
 ) -> bool ! {halt} {
@@ -1088,23 +1187,27 @@ fn match_operator(
     let right = child(program, at, 1)
     let negated = program.nodes[at].value == 1
     if program.nodes[left].kind == parse.FIELD && program.nodes[right].kind == parse.REGEX {
-        let i = field_number(program, mut m, mut s, left)?
-        let k = wanted(program, mut m, mut s, right)?
+        let i = field_number(program, mut m, mut output, mut s, left)?
+        let k = wanted(program, mut m, mut output, mut s, right)?
         return field_matches(mut m, mut s, k, i)? != negated
     }
     var text = List[byte]()
-    append(program, mut m, mut s, left, mut text, false)?
-    let k = wanted(program, mut m, mut s, right)?
+    append(program, mut m, mut output, mut s, left, mut text, false)?
+    let k = wanted(program, mut m, mut output, mut s, right)?
     matches(m.patterns, mut s, k, text) != negated
 }
 
 // match(s, r): where the match starts, from 1, or 0; RSTART and RLENGTH too.
-fn match_function(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> f64 ! {
-    halt,
-} {
+fn match_function(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
     var text = List[byte]()
-    append(program, mut m, mut s, child(program, at, 0), mut text, false)?
-    let k = wanted(program, mut m, mut s, child(program, at, 1))?
+    append(program, mut m, mut output, mut s, child(program, at, 0), mut text, false)?
+    let k = wanted(program, mut m, mut output, mut s, child(program, at, 1))?
     let none = re.Span { lo: -1, hi: -2 }
     let span = if k >= 0 {
         pattern.find(m.patterns[k], mut s.constants[k], mut s.others, text, 0, text.len) else none
@@ -1167,6 +1270,7 @@ fn negative(mut m: Machine, name: str, x: f64, line: int) {
 fn argument_text(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     i: int,
@@ -1175,7 +1279,7 @@ fn argument_text(
     if program.nodes[at].count == 0 {
         append_field(mut m, mut s, 0, mut text, false)?
     } else {
-        append(program, mut m, mut s, child(program, at, i), mut text, false)?
+        append(program, mut m, mut output, mut s, child(program, at, i), mut text, false)?
     }
     text
 }
@@ -1183,14 +1287,15 @@ fn argument_text(
 fn number_function(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
 ) -> f64 ! {halt} {
     let function = m.functions[program.nodes[at].value]
     let line = program.nodes[at].line
-    if function == MATCH { return match_function(program, mut m, mut s, at)? }
+    if function == MATCH { return match_function(program, mut m, mut output, mut s, at)? }
     if function == SUB || function == GSUB {
-        return substitute(program, mut m, mut s, at, function == GSUB)?
+        return substitute(program, mut m, mut output, mut s, at, function == GSUB)?
     }
     if function == LENGTH && program.nodes[at].count > 0 {
         let what = child(program, at, 0)
@@ -1200,7 +1305,7 @@ fn number_function(
         }
         if program.nodes[what].kind == parse.INDEX {
             // A text is counted where it lies.
-            let place = element(program, mut m, mut s, what)?
+            let place = element(program, mut m, mut output, mut s, what)?
             let k = (place - ELEMENT) / PER_TABLE
             let e = (place - ELEMENT) % PER_TABLE
             let kind = m.tables[k].kinds[e]
@@ -1212,14 +1317,17 @@ fn number_function(
             return text.len as f64
         }
     }
-    if function == SPLIT { return split(program, mut m, mut s, at)? as f64 }
+    if function == SYSTEM || function == CLOSE || function == FFLUSH {
+        return stream_function(program, mut m, mut output, mut s, at)?
+    }
+    if function == SPLIT { return split(program, mut m, mut output, mut s, at)? as f64 }
     if function == LENGTH {
-        let text = argument_text(program, mut m, mut s, at, 0)?
+        let text = argument_text(program, mut m, mut output, mut s, at, 0)?
         return text.len as f64
     }
     if function == INDEX {
-        let text = argument_text(program, mut m, mut s, at, 0)?
-        let part = argument_text(program, mut m, mut s, at, 1)?
+        let text = argument_text(program, mut m, mut output, mut s, at, 0)?
+        let part = argument_text(program, mut m, mut output, mut s, at, 1)?
         return (first_place(text, part) + 1) as f64
     }
     if function == RAND { return random(mut m) }
@@ -1228,17 +1336,17 @@ fn number_function(
         m.seed = if program.nodes[at].count == 0 {
             (time_unix_ms() / 1000) as f64
         } else {
-            whole_part(number(program, mut m, mut s, child(program, at, 0))?)
+            whole_part(number(program, mut m, mut output, mut s, child(program, at, 0))?)
         }
         m.random = scattered(if m.seed > -9e18 && m.seed < 9e18 then m.seed as int else 0)
         return before
     }
     if function >= SUBSTR {
         var text = List[byte]()
-        text_function(program, mut m, mut s, at, mut text)?
+        text_function(program, mut m, mut output, mut s, at, mut text)?
         return num.parse(text, 0, text.len)
     }
-    let x = number(program, mut m, mut s, child(program, at, 0))?
+    let x = number(program, mut m, mut output, mut s, child(program, at, 0))?
     if function == INT { return whole_part(x) }
     if function == EXP { return num.exp(x) }
     if function == SQRT {
@@ -1250,7 +1358,7 @@ fn number_function(
         return num.ln(x)
     }
     if function == ATAN2 {
-        let y = number(program, mut m, mut s, child(program, at, 1))?
+        let y = number(program, mut m, mut output, mut s, child(program, at, 1))?
         return num.angle(x, y)
     }
     if x - x == 0.0 && (x >= num.TOO_FAR || x <= -num.TOO_FAR) {
@@ -1287,20 +1395,25 @@ fn cut_at(x: f64) -> int {
 fn text_function(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     mut out: List[byte],
 ) -> () ! {halt} {
     let function = m.functions[program.nodes[at].value]
-    let text = argument_text(program, mut m, mut s, at, 0)?
+    if function == SPRINTF {
+        let count = program.nodes[at].count
+        return format_items(program, mut m, mut output, mut s, at, count, mut out)?
+    }
+    let text = argument_text(program, mut m, mut output, mut s, at, 0)?
     s.bytes += text.len
     if function == SUBSTR {
         // gawk 5.4.2 takes a start below 1 as 1, and does not shorten the length.
-        let start = cut_at(number(program, mut m, mut s, child(program, at, 1))?)
+        let start = cut_at(number(program, mut m, mut output, mut s, child(program, at, 1))?)
         let lo = if start < 1 then 0 else start - 1
         var hi = text.len
         if program.nodes[at].count > 2 {
-            let length = cut_at(number(program, mut m, mut s, child(program, at, 2))?)
+            let length = cut_at(number(program, mut m, mut output, mut s, child(program, at, 2))?)
             if lo + length < hi { hi = lo + length }
         }
         var i = lo
@@ -1386,13 +1499,14 @@ fn replace(
 fn substitute(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     all: bool,
 ) -> f64 ! {halt} {
-    let k = wanted(program, mut m, mut s, child(program, at, 0))?
+    let k = wanted(program, mut m, mut output, mut s, child(program, at, 0))?
     var with = List[byte]()
-    append(program, mut m, mut s, child(program, at, 1), mut with, false)?
+    append(program, mut m, mut output, mut s, child(program, at, 1), mut with, false)?
     var where = 0
     var text = List[byte]()
     var kept = true
@@ -1401,9 +1515,9 @@ fn substitute(
         let third = child(program, at, 2)
         let kind = program.nodes[third].kind
         if kind == parse.FIELD || kind == parse.NAME || kind == parse.INDEX {
-            where = target(program, mut m, mut s, third)?
+            where = target(program, mut m, mut output, mut s, third)?
         } else {
-            append(program, mut m, mut s, third, mut text, false)?
+            append(program, mut m, mut output, mut s, third, mut text, false)?
             kept = false
         }
     }
@@ -1433,7 +1547,7 @@ fn substitute(
     // put together again for it.
     if count == 0 { m.record.stale = stale }
     if kept && count > 0 {
-        let v = Value { kind: record.TEXT, number: 0.0, text: out }
+        let v = form.Value { kind: record.TEXT, number: 0.0, text: out }
         assign(program, mut m, mut s, where, v, program.nodes[at].line)?
     }
     count as f64
@@ -1441,9 +1555,15 @@ fn substitute(
 
 // split(s, a) or split(s, a, separator): how many pieces there are. The text and the
 // separator are found before the array is emptied, since either may be in it.
-fn split(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> int ! {halt} {
+fn split(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
     let line = program.nodes[at].line
-    let text = argument_text(program, mut m, mut s, at, 0)?
+    let text = argument_text(program, mut m, mut output, mut s, at, 0)?
     var mode = m.record.field_mode
     var by = m.record.field_byte
     var k = 0
@@ -1452,10 +1572,10 @@ fn split(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
         let what = child(program, at, 2)
         if program.nodes[what].kind == parse.REGEX {
             mode = record.PATTERN
-            k = wanted(program, mut m, mut s, what)?
+            k = wanted(program, mut m, mut output, mut s, what)?
             if m.patterns[k].text.len == 0 { mode = record.EACH }
         } else {
-            let separator = argument_text(program, mut m, mut s, at, 2)?
+            let separator = argument_text(program, mut m, mut output, mut s, at, 2)?
             if separator.len == 0 {
                 mode = record.EACH
             } else if separator.len > 1 {
@@ -1467,7 +1587,7 @@ fn split(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
             }
         }
     }
-    let t = split_into(program, mut m, mut s, child(program, at, 1), line)?
+    let t = split_into(program, mut m, mut output, mut s, child(program, at, 1), line)?
     var starts = List[int]()
     var ends = List[int]()
     let hi = text.len
@@ -1522,6 +1642,7 @@ fn split(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
 fn split_into(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     line: int,
@@ -1529,7 +1650,7 @@ fn split_into(
     let kind = program.nodes[at].kind
     let slot = program.nodes[at].value
     if kind == parse.INDEX {
-        let _place = element(program, mut m, mut s, at)?
+        let _place = element(program, mut m, mut output, mut s, at)?
         stop(mut m, "this build does not keep an array in an array")?
     }
     let fresh = kind == parse.NAME && m.kinds[slot] == record.UNSET && !m.read[slot]
@@ -1541,7 +1662,7 @@ fn split_into(
 
 // Whether a value is true: a number that is not 0, or text that is not empty.
 // Input that looks like a number is one.
-fn true_value(v: Value) -> bool {
+fn true_value(v: form.Value) -> bool {
     if v.kind == record.NUMBER { return v.number != 0.0 }
     if v.kind == record.INPUT && num.looks(v.text, 0, v.text.len) {
         return num.parse(v.text, 0, v.text.len) != 0.0
@@ -1549,31 +1670,39 @@ fn true_value(v: Value) -> bool {
     v.text.len > 0
 }
 
-fn truth(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {halt} {
+fn truth(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> bool ! {halt} {
     let kind = program.nodes[at].kind
     if kind == parse.AND {
-        return truth(program, mut m, mut s, child(program, at, 0))? &&
-            truth(program, mut m, mut s, child(program, at, 1))?
+        return truth(program, mut m, mut output, mut s, child(program, at, 0))? &&
+            truth(program, mut m, mut output, mut s, child(program, at, 1))?
     }
     if kind == parse.OR {
-        return truth(program, mut m, mut s, child(program, at, 0))? ||
-            truth(program, mut m, mut s, child(program, at, 1))?
+        return truth(program, mut m, mut output, mut s, child(program, at, 0))? ||
+            truth(program, mut m, mut output, mut s, child(program, at, 1))?
     }
     if kind == parse.UNARY && program.nodes[at].value == 33 {
-        return !truth(program, mut m, mut s, child(program, at, 0))?
+        return !truth(program, mut m, mut output, mut s, child(program, at, 0))?
     }
-    if kind == parse.COMPARE { return compare(program, mut m, mut s, at)? }
-    if kind == parse.MATCH { return match_operator(program, mut m, mut s, at)? }
-    if kind == parse.IN || kind == parse.GROUP_IN { return has_key(program, mut m, mut s, at)? }
+    if kind == parse.COMPARE { return compare(program, mut m, mut output, mut s, at)? }
+    if kind == parse.MATCH { return match_operator(program, mut m, mut output, mut s, at)? }
+    if kind == parse.IN || kind == parse.GROUP_IN {
+        return has_key(program, mut m, mut output, mut s, at)?
+    }
     if kind == parse.REGEX {
-        let k = wanted(program, mut m, mut s, at)?
+        let k = wanted(program, mut m, mut output, mut s, at)?
         return field_matches(mut m, mut s, k, 0)?
     }
-    let v = value(program, mut m, mut s, at)?
+    let v = value(program, mut m, mut output, mut s, at)?
     true_value(v)
 }
 
-fn numeric(v: Value) -> bool {
+fn numeric(v: form.Value) -> bool {
     v.kind == record.NUMBER ||
         v.kind == record.UNSET ||
         v.kind == record.INPUT && num.looks(v.text, 0, v.text.len)
@@ -1597,20 +1726,24 @@ fn numbers_compare(op: int, x: f64, y: f64) -> bool {
     if op == lex.GREATER then x > y else x >= y
 }
 
-fn compare(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {
-    halt,
-} {
+fn compare(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> bool ! {halt} {
     let op = program.nodes[at].value
     let left = child(program, at, 0)
     let right = child(program, at, 1)
     if surely_number(program, m.roles, m.kinds, left) &&
         surely_number(program, m.roles, m.kinds, right) {
-        let x = number(program, mut m, mut s, left)?
-        let y = number(program, mut m, mut s, right)?
+        let x = number(program, mut m, mut output, mut s, left)?
+        let y = number(program, mut m, mut output, mut s, right)?
         return numbers_compare(op, x, y)
     }
-    let a = value(program, mut m, mut s, left)?
-    let b = value(program, mut m, mut s, right)?
+    let a = value(program, mut m, mut output, mut s, left)?
+    let b = value(program, mut m, mut output, mut s, right)?
     if numeric(a) && numeric(b) {
         let x = number_of(a)
         let y = number_of(b)
@@ -1627,7 +1760,13 @@ fn compare(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: in
 }
 
 // An expression's number.
-fn number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> f64 ! {halt} {
+fn number(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
     if kind == parse.NUMBER { return m.constants[op] }
@@ -1635,19 +1774,22 @@ fn number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
         return variable_number(program, mut m, mut s, op, program.nodes[at].line)?
     }
     if kind == parse.INDEX {
-        let place = element(program, mut m, mut s, at)?
+        let place = element(program, mut m, mut output, mut s, at)?
         return element_number(m.tables, place)
     }
     if kind == parse.FIELD {
-        let i = field_number(program, mut m, mut s, at)?
+        let i = field_number(program, mut m, mut output, mut s, at)?
         return field_worth(mut m, mut s, i)?
     }
     if kind == parse.BINARY {
-        let a = number(program, mut m, mut s, child(program, at, 0))?
-        let b = number(program, mut m, mut s, child(program, at, 1))?
+        let a = number(program, mut m, mut output, mut s, child(program, at, 0))?
+        let b = number(program, mut m, mut output, mut s, child(program, at, 1))?
         return calculate(mut m, op, a, b, program.nodes[at].line, false)?
     }
-    if kind == parse.BUILTIN { return number_function(program, mut m, mut s, at)? }
+    if kind == parse.GETLINE || kind == parse.PIPE_GETLINE {
+        return line_read(program, mut m, mut output, mut s, at)?
+    }
+    if kind == parse.BUILTIN { return number_function(program, mut m, mut output, mut s, at)? }
     if kind == parse.COMPARE ||
         kind == parse.MATCH ||
         kind == parse.REGEX ||
@@ -1656,39 +1798,61 @@ fn number(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
         kind == parse.IN ||
         kind == parse.GROUP_IN ||
         kind == parse.UNARY && op == 33 {
-        return if truth(program, mut m, mut s, at)? then 1.0 else 0.0
+        return if truth(program, mut m, mut output, mut s, at)? then 1.0 else 0.0
     }
     if kind == parse.CONDITION {
-        let chosen = if truth(program, mut m, mut s, child(program, at, 0))? then 1 else 2
-        return number(program, mut m, mut s, child(program, at, chosen))?
+        let chosen = if truth(program, mut m, mut output, mut s, child(program, at, 0))? {
+            1
+        } else {
+            2
+        }
+        return number(program, mut m, mut output, mut s, child(program, at, chosen))?
     }
     if kind == parse.UNARY {
-        let a = number(program, mut m, mut s, child(program, at, 0))?
+        let a = number(program, mut m, mut output, mut s, child(program, at, 0))?
         return if op == 45 then -a else a
     }
-    if kind == parse.PAREN { return number(program, mut m, mut s, child(program, at, 0))? }
+    if kind == parse.PAREN {
+        return number(program, mut m, mut output, mut s, child(program, at, 0))?
+    }
     if kind == parse.BEFORE || kind == parse.AFTER {
         let place = child(program, at, 0)
-        let i = target(program, mut m, mut s, place)?
+        let i = target(program, mut m, mut output, mut s, place)?
         let old = place_number(program, mut m, mut s, i, program.nodes[at].line)?
         let new = if op == 43 then old + 1.0 else old - 1.0
         assign_number(program, mut m, mut s, i, new, program.nodes[at].line)?
         return if kind == parse.BEFORE then new else old
     }
-    let v = value(program, mut m, mut s, at)?
+    let v = value(program, mut m, mut output, mut s, at)?
     number_of(v)
 }
 
 // The place an assignment changes: a field's number, -1 - a variable's, or an
 // element's, from ELEMENT on.
-fn target(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> int ! {halt} {
-    if program.nodes[at].kind == parse.FIELD { return field_number(program, mut m, mut s, at)? }
-    if program.nodes[at].kind == parse.INDEX { return element(program, mut m, mut s, at)? }
+fn target(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
+    if program.nodes[at].kind == parse.FIELD {
+        return field_number(program, mut m, mut output, mut s, at)?
+    }
+    if program.nodes[at].kind == parse.INDEX {
+        return element(program, mut m, mut output, mut s, at)?
+    }
     -1 - program.nodes[at].value
 }
 
 // An expression's value, to keep.
-fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> Value ! {halt} {
+fn value(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> form.Value ! {halt} {
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
     if kind == parse.NAME && (m.roles[op] != NF || nf_kept(mut m, mut s)) {
@@ -1698,39 +1862,45 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
         if !worded && kind != record.NUMBER {
             scalar(program, mut m, op, program.nodes[at].line)?
         }
-        return Value {
+        return form.Value {
             kind: kind,
             number: m.numbers[op],
             text: if worded then copy m.texts[op] else List[byte](),
         }
     }
     if kind == parse.INDEX {
-        let place = element(program, mut m, mut s, at)?
+        let place = element(program, mut m, mut output, mut s, at)?
         return element_value(m.tables, place)
     }
-    if kind == parse.PAREN { return value(program, mut m, mut s, child(program, at, 0))? }
+    if kind == parse.PAREN {
+        return value(program, mut m, mut output, mut s, child(program, at, 0))?
+    }
     if kind == parse.ASSIGN {
         let place = child(program, at, 0)
         if op == 0 {
             // The value first: `$(i++) = i` is settled by gawk's order.
-            let v = value(program, mut m, mut s, child(program, at, 1))?
-            let i = target(program, mut m, mut s, place)?
+            let v = value(program, mut m, mut output, mut s, child(program, at, 1))?
+            let i = target(program, mut m, mut output, mut s, place)?
             assign(program, mut m, mut s, i, v, program.nodes[at].line)?
             return v
         }
-        let b = number(program, mut m, mut s, child(program, at, 1))?
-        let i = target(program, mut m, mut s, place)?
+        let b = number(program, mut m, mut output, mut s, child(program, at, 1))?
+        let i = target(program, mut m, mut output, mut s, place)?
         let a = place_number(program, mut m, mut s, i, program.nodes[at].line)?
         let x = calculate(mut m, op, a, b, program.nodes[at].line, true)?
         assign_number(program, mut m, mut s, i, x, program.nodes[at].line)?
-        return Value { kind: record.NUMBER, number: x, text: List[byte]() }
+        return form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
     }
     if kind == parse.CONDITION {
-        let chosen = if truth(program, mut m, mut s, child(program, at, 0))? then 1 else 2
-        return value(program, mut m, mut s, child(program, at, chosen))?
+        let chosen = if truth(program, mut m, mut output, mut s, child(program, at, 0))? {
+            1
+        } else {
+            2
+        }
+        return value(program, mut m, mut output, mut s, child(program, at, chosen))?
     }
     if kind == parse.FIELD {
-        let i = field_number(program, mut m, mut s, at)?
+        let i = field_number(program, mut m, mut output, mut s, at)?
         return field_value(mut m, mut s, i)?
     }
     if kind == parse.CONCAT && !m.late[at] {
@@ -1740,9 +1910,9 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
             if m.roles[slot] == PLAIN && m.kinds[slot] == record.TEXT {
                 // The longest part is often the first: one block copy.
                 var text = copy m.texts[slot]
-                join_added(program, mut m, mut s, at, mut text)?
+                join_added(program, mut m, mut output, mut s, at, mut text)?
                 s.bytes += text.len
-                return Value { kind: record.TEXT, number: 0.0, text: text }
+                return form.Value { kind: record.TEXT, number: 0.0, text: text }
             }
         }
     }
@@ -1750,20 +1920,20 @@ fn value(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int)
         kind == parse.CONCAT ||
         kind == parse.BUILTIN && m.functions[op] >= SUBSTR {
         var text = List[byte]()
-        append(program, mut m, mut s, at, mut text, false)?
+        append(program, mut m, mut output, mut s, at, mut text, false)?
         s.bytes += text.len
-        return Value { kind: record.TEXT, number: 0.0, text: text }
+        return form.Value { kind: record.TEXT, number: 0.0, text: text }
     }
-    let x = number(program, mut m, mut s, at)?
-    Value { kind: record.NUMBER, number: x, text: List[byte]() }
+    let x = number(program, mut m, mut output, mut s, at)?
+    form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
 }
 
 // A field's value. One that is not there is empty text, not an unset variable.
-fn field_value(mut m: Machine, mut s: pattern.Spaces, i: int) -> Value ! {halt} {
+fn field_value(mut m: Machine, mut s: pattern.Spaces, i: int) -> form.Value ! {halt} {
     var kind = record.TEXT
     var x = 0.0
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
         kind = m.record.kind
         x = m.record.number
     } else if record.has(mut m.record, i, mut s) {
@@ -1772,11 +1942,11 @@ fn field_value(mut m: Machine, mut s: pattern.Spaces, i: int) -> Value ! {halt} 
     }
     var text = List[byte]()
     if kind != record.NUMBER { append_field(mut m, mut s, i, mut text, false)? }
-    Value { kind: kind, number: x, text: text }
+    form.Value { kind: kind, number: x, text: text }
 }
 
 // A value's text.
-fn text_of(mut m: Machine, v: Value) -> List[byte] ! {halt} {
+fn text_of(mut m: Machine, v: form.Value) -> List[byte] ! {halt} {
     if v.kind != record.NUMBER { return copy v.text }
     var out = List[byte]()
     append_number(mut m, mut out, v.number, false)?
@@ -1788,7 +1958,7 @@ fn assign(
     mut m: Machine,
     mut s: pattern.Spaces,
     place: int,
-    v: Value,
+    v: form.Value,
     line: int,
 ) -> () ! {halt} {
     if place >= ELEMENT {
@@ -1823,7 +1993,7 @@ fn assign(
     }
 }
 
-fn number_of(v: Value) -> f64 {
+fn number_of(v: form.Value) -> f64 {
     if v.kind == record.TEXT || v.kind == record.INPUT {
         num.parse(v.text, 0, v.text.len)
     } else {
@@ -1866,9 +2036,13 @@ fn whole_part(x: f64) -> f64 {
 }
 
 // What else happens when one of awk's own variables is assigned.
-fn assign_special(mut m: Machine, mut s: pattern.Spaces, role: int, v: Value, line: int) -> () ! {
-    halt,
-} {
+fn assign_special(
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    role: int,
+    v: form.Value,
+    line: int,
+) -> () ! {halt} {
     if role == NR {
         m.nr = whole_part(number_of(v))
     } else if role == FNR {
@@ -1884,7 +2058,7 @@ fn assign_special(mut m: Machine, mut s: pattern.Spaces, role: int, v: Value, li
         table.keep(mut m.ors, text)
     } else if role == OFS {
         // A record changed before now is joined by the old separator.
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work)
+        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
         let text = text_of(mut m, v)?
         table.keep(mut m.ofs, text)
     } else if role == SUBSEP {
@@ -1932,9 +2106,59 @@ fn assign_special(mut m: Machine, mut s: pattern.Spaces, role: int, v: Value, li
     }
 }
 
-// The items go straight into the output's buffer. When one of them stops the
-// run, what the earlier ones left there is taken back: a print writes all of its
-// line or none.
+// The items of a `print` as they are written, into `line`.
+fn print_items(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    count: int,
+    mut line: List[byte],
+) -> () ! {halt} {
+    if program.nodes[at].kind == parse.PRINTF {
+        format_items(program, mut m, mut output, mut s, at, count, mut line)?
+        return
+    }
+    if count == 0 { append_field(mut m, mut s, 0, mut line, true)? }
+    for i in 0..count {
+        if i > 0 { append_bytes(mut line, m.ofs) }
+        append(program, mut m, mut output, mut s, child(program, at, i), mut line, true)?
+    }
+    append_bytes(mut line, m.ors)
+}
+
+// What `printf` and `sprintf` write: the first of `count` items is the format.
+fn format_items(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    count: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let line = program.nodes[at].line
+    if count == 0 {
+        let name = if program.nodes[at].kind == parse.PRINTF then "printf" else "sprintf"
+        fatal(mut m, line, "{name}: no arguments")?
+    }
+    var text = List[byte]()
+    append(program, mut m, mut output, mut s, child(program, at, 0), mut text, false)?
+    var values = List[form.Value]()
+    for i in 1..count {
+        (mut values).push(value(program, mut m, mut output, mut s, child(program, at, i))?)
+    }
+    m.line = line
+    let had = out.len
+    let how = form.put(mut m.writer, mut m.work, mut out, text, values, m.convfmt)
+    s.bytes += out.len - had
+    if how != form.DONE { short(mut m, text, how)? }
+}
+
+// An unredirected line goes straight into the output's buffer when nothing in it can
+// write. When one of its items stops the run, what the earlier ones left there is
+// taken back: a print writes all of its line or none.
 fn print_statement(
     program: parse.Program,
     mut m: Machine,
@@ -1942,37 +2166,210 @@ fn print_statement(
     at: int,
     mut out: List[byte],
 ) -> () ! {halt} {
-    let mark = out.len
+    let way = program.nodes[at].value
     let count = program.nodes[at].count
-    if count == 0 { append_field(mut m, mut s, 0, mut out, true)? }
-    for i in 0..count {
-        if i > 0 { append_bytes(mut out, m.ofs) }
-        append(program, mut m, mut s, child(program, at, i), mut out, true) else |_| {
+    if way == 0 && !m.loud[at] {
+        let mark = out.len
+        // Nothing here touches this one.
+        var none = List[byte]()
+        print_items(program, mut m, mut none, mut s, at, count, mut out) else |_| {
             while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
             return halt
         }
+        if out.len >= FULL || m.live { flush(mut m, mut out)? }
+        return
     }
-    append_bytes(mut out, m.ors)
-    if out.len >= FULL { flush(mut m, mut out)? }
+    var line = List[byte]()
+    print_items(
+        program,
+        mut m,
+        mut out,
+        mut s,
+        at,
+        if way == 0 then count else count - 1,
+        mut line,
+    )?
+    s.bytes += line.len
+    if way == 0 {
+        append_bytes(mut out, line)
+        if out.len >= FULL || m.live { flush(mut m, mut out)? }
+        return
+    }
+    var name = List[byte]()
+    append(program, mut m, mut out, mut s, child(program, at, count - 1), mut name, false)?
+    let where = program.nodes[at].line
+    let k = output_place(mut m, mut out, name, way, where)?
+    stream.write(mut m.streams, mut out, k, line) else |_| {
+        let shown = str_from_utf8(name) else "?"
+        let why = os_error_text(os_error())
+        return fatal(mut m, where, "print to \"{shown}\" failed: {why}")?
+    }
+    if m.live { flush(mut m, mut out)? }
+}
+
+// The open output a redirection names, opened when it is not.
+fn output_place(
+    mut m: Machine,
+    mut out: List[byte],
+    name: List[byte],
+    way: int,
+    line: int,
+) -> int ! {halt} {
+    let command = way == lex.PIPE
+    let k = stream.find_out(m.streams.outs, name, command)
+    if k >= 0 { return k }
+    if name.len == 0 {
+        let sign = if command then "|" else if way == lex.APPEND then ">>" else ">"
+        fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
+    }
+    if command {
+        return stream.open_command(mut m.streams, mut out, name) else |_| {
+            let shown = str_from_utf8(name) else "?"
+            fatal(mut m, line, "cannot open pipe `{shown}' for output")?
+            return halt
+        }
+    }
+    stream.open_file(mut m.streams, name, way == lex.APPEND) else |_| {
+        let shown = str_from_utf8(name) else "?"
+        let why = os_error_text(os_error())
+        fatal(mut m, line, "cannot redirect to `{shown}': {why}")?
+        return halt
+    }
+}
+
+// `getline` in all its forms: 1 for a record, 0 at the end and -1 when it cannot be
+// read. The place it reads into is found first.
+fn line_read(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
+    let command = program.nodes[at].kind == parse.PIPE_GETLINE
+    let line = program.nodes[at].line
+    let count = program.nodes[at].count
+    let how = program.nodes[at].value
+    let named = command || how & parse.FILE != 0
+    let kept = if command then count > 1 else how & parse.VARIABLE != 0
+    var name = List[byte]()
+    if named {
+        let source = child(program, at, if command then 0 else count - 1)
+        append(program, mut m, mut output, mut s, source, mut name, false)?
+    }
+    var place = 0
+    if kept {
+        let into = child(program, at, if command then 1 else 0)
+        place = target(program, mut m, mut output, mut s, into)?
+    }
+    var got = List[byte]()
+    if !named {
+        let more = if kept {
+            record.next_beside(mut m.record, mut s, mut got) else |_| { return -1.0 }
+        } else {
+            record.next(mut m.record, mut s) else |_| { return -1.0 }
+        }
+        if !more { return 0.0 }
+        count_record(mut m)
+    } else {
+        var k = stream.find_in(m.streams.ins, name, command)
+        if k < 0 {
+            if name.len == 0 {
+                let sign = if command then "|" else "<"
+                fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
+            }
+            k = stream.open_in(mut m.streams, name, command) else |_| { return -1.0 }
+        }
+        let more = stream.next(
+            mut m.streams,
+            k,
+            m.record.record_mode,
+            m.record.record_byte,
+            m.record.record_pattern,
+            m.record.patterns,
+            mut s,
+            mut got,
+        ) else |_| { return -1.0 }
+        if !more { return 0.0 }
+    }
+    s.bytes += got.len
+    if kept {
+        let v = form.Value { kind: record.INPUT, number: 0.0, text: got }
+        assign(program, mut m, mut s, place, v, line)?
+    } else if named {
+        record.set_whole(mut m.record, got, record.INPUT, 0.0)
+    }
+    1.0
+}
+
+// system, close and fflush.
+fn stream_function(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
+    let function = m.functions[program.nodes[at].value]
+    let line = program.nodes[at].line
+    var name = List[byte]()
+    let given = program.nodes[at].count > 0
+    if given { append(program, mut m, mut output, mut s, child(program, at, 0), mut name, false)? }
+    if function == SYSTEM {
+        let status = stream.system(mut m.streams, mut output, name) else |_| {
+            stop(mut m, "this build cannot run that command")?
+            return halt
+        }
+        return status as f64
+    }
+    if function == CLOSE { return stream.close(mut m.streams, mut output, name) as f64 }
+    if name.len == 0 {
+        return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
+    }
+    var k = stream.find_out(m.streams.outs, name, false)
+    if k < 0 { k = stream.find_out(m.streams.outs, name, true) }
+    if k >= 0 { return if stream.flush(mut m.streams, mut output, k) then 0.0 else -1.0 }
+    let shown = str_from_utf8(name) else "?"
+    let where = place(m, line)
+    if stream.find_in(m.streams.ins, name, false) >= 0 {
+        eprint(
+            "{m.name}: {where} warning: fflush: cannot flush: file `{shown}' opened for reading, not writing",
+        )
+    } else if stream.find_in(m.streams.ins, name, true) >= 0 {
+        eprint(
+            "{m.name}: {where} warning: fflush: cannot flush: pipe `{shown}' opened for reading, not writing",
+        )
+    } else {
+        eprint(
+            "{m.name}: {where} warning: fflush: `{shown}' is not an open file, pipe or co-process",
+        )
+    }
+    -1.0
 }
 
 // Add what is joined to a variable's text, or an element's, to its end, where the
 // text lies, so that a string built a piece at a time costs its length and not its
 // square. False when it is not plain text: the ordinary way then does it.
-fn grow(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {halt} {
+fn grow(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> bool ! {halt} {
     let first = child(program, at, 0)
     if program.nodes[first].kind == parse.INDEX {
-        let place = element(program, mut m, mut s, first)?
+        let place = element(program, mut m, mut output, mut s, first)?
         let k = (place - ELEMENT) / PER_TABLE
         var e = (place - ELEMENT) % PER_TABLE
         if m.tables[k].kinds[e] != record.TEXT { return false }
         let moves = m.tables[k].moves
         var added = List[byte]()
-        join_added(program, mut m, mut s, child(program, at, 1), mut added)?
+        join_added(program, mut m, mut output, mut s, child(program, at, 1), mut added)?
         s.bytes += added.len
         // Making another element may have moved this one.
         if m.tables[k].moves != moves {
-            e = (element(program, mut m, mut s, first)? - ELEMENT) % PER_TABLE
+            e = (element(program, mut m, mut output, mut s, first)? - ELEMENT) % PER_TABLE
         }
         append_bytes(mut m.tables[k].texts[m.tables[k].places[e]], added)
         return true
@@ -1981,7 +2378,7 @@ fn grow(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) 
     if m.roles[slot] != PLAIN || m.kinds[slot] != record.TEXT { return false }
     // The pieces first, all of them: one may read the variable.
     var added = List[byte]()
-    join_added(program, mut m, mut s, child(program, at, 1), mut added)?
+    join_added(program, mut m, mut output, mut s, child(program, at, 1), mut added)?
     s.bytes += added.len
     append_bytes(mut m.texts[slot], added)
     true
@@ -1991,15 +2388,16 @@ fn grow(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) 
 fn join_added(
     program: parse.Program,
     mut m: Machine,
+    mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     mut out: List[byte],
 ) -> () ! {halt} {
     let left = child(program, at, 0)
     if program.nodes[left].kind == parse.CONCAT {
-        join_added(program, mut m, mut s, left, mut out)?
+        join_added(program, mut m, mut output, mut s, left, mut out)?
     }
-    append(program, mut m, mut s, child(program, at, 1), mut out, false)?
+    append(program, mut m, mut output, mut s, child(program, at, 1), mut out, false)?
 }
 
 // What a statement leaves to do. Everything but GO is on its way out: BREAK and
@@ -2026,11 +2424,11 @@ fn statement(
     let kind = program.nodes[at].kind
     if kind == parse.EXPRESSION {
         let expression = child(program, at, 0)
-        if m.grows[expression] && grow(program, mut m, mut s, expression)? { return GO }
-        let _dropped = value(program, mut m, mut s, expression)?
+        if m.grows[expression] && grow(program, mut m, mut out, mut s, expression)? { return GO }
+        let _dropped = value(program, mut m, mut out, mut s, expression)?
         return GO
     }
-    if kind == parse.PRINT {
+    if kind == parse.PRINT || kind == parse.PRINTF {
         print_statement(program, mut m, mut s, at, mut out)?
         return GO
     }
@@ -2042,7 +2440,7 @@ fn statement(
         return GO
     }
     if kind == parse.IF {
-        if truth(program, mut m, mut s, child(program, at, 0))? {
+        if truth(program, mut m, mut out, mut s, child(program, at, 0))? {
             return statement(program, mut m, mut s, child(program, at, 1), mut out)?
         }
         if program.nodes[at].count < 3 { return GO }
@@ -2053,7 +2451,7 @@ fn statement(
     }
     if kind == parse.FOR_IN { return each_key(program, mut m, mut s, at, mut out)? }
     if kind == parse.DELETE {
-        delete_statement(program, mut m, mut s, at)?
+        delete_statement(program, mut m, mut out, mut s, at)?
         return GO
     }
     if kind == parse.BREAK { return BREAK }
@@ -2062,7 +2460,7 @@ fn statement(
     if kind == parse.NEXTFILE { return NEXTFILE }
     if kind == parse.EXIT {
         if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
-            m.status = exit_status(number(program, mut m, mut s, child(program, at, 0))?)
+            m.status = exit_status(number(program, mut m, mut out, mut s, child(program, at, 0))?)
         }
         return EXIT
     }
@@ -2181,7 +2579,7 @@ fn key_round(
     var key = List[byte]()
     for j in (if i == 0 then 0 else ends[i - 1])..ends[i] { (mut key).push(keys[j]) }
     let name = child(program, at, 0)
-    let v = Value { kind: record.TEXT, number: 0.0, text: key }
+    let v = form.Value { kind: record.TEXT, number: 0.0, text: key }
     assign(program, mut m, mut s, -1 - program.nodes[name].value, v, program.nodes[at].line)?
     let code = statement(program, mut m, mut s, child(program, at, 2), mut out)?
     if code == CONTINUE then GO else code
@@ -2202,7 +2600,7 @@ fn round(
     let test = if kind == parse.WHILE then 0 else 1
     let body = if kind == parse.WHILE then 1 else if kind == parse.DO then 0 else 3
     if tested && program.nodes[child(program, at, test)].kind != parse.EMPTY {
-        if !truth(program, mut m, mut s, child(program, at, test))? { return BREAK }
+        if !truth(program, mut m, mut out, mut s, child(program, at, test))? { return BREAK }
     }
     let code = statement(program, mut m, mut s, child(program, at, body), mut out)?
     if code != GO && code != CONTINUE { return code }
@@ -2215,16 +2613,22 @@ fn round(
 // Whether a rule's patterns choose this record. A range opens at a record its
 // first pattern takes, holds the records after it, and closes with the one its
 // second takes, which may be the same.
-fn chosen(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, k: int) -> bool ! {halt} {
+fn chosen(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    k: int,
+) -> bool ! {halt} {
     let item = program.items[k]
     let patterns = program.nodes[item].value
     if patterns == 0 { return true }
-    if patterns == 1 { return truth(program, mut m, mut s, child(program, item, 0))? }
+    if patterns == 1 { return truth(program, mut m, mut output, mut s, child(program, item, 0))? }
     if !m.open[k] {
-        if !truth(program, mut m, mut s, child(program, item, 0))? { return false }
+        if !truth(program, mut m, mut output, mut s, child(program, item, 0))? { return false }
         m.open[k] = true
     }
-    if truth(program, mut m, mut s, child(program, item, 1))? { m.open[k] = false }
+    if truth(program, mut m, mut output, mut s, child(program, item, 1))? { m.open[k] = false }
     true
 }
 
@@ -2238,7 +2642,7 @@ fn items(
     for k in 0..program.items.len {
         let item = program.items[k]
         if program.nodes[item].kind != kind { continue }
-        if kind == parse.RULE && !chosen(program, mut m, mut s, k)? { continue }
+        if kind == parse.RULE && !chosen(program, mut m, mut out, mut s, k)? { continue }
         let action = child(program, item, program.nodes[item].count - 1)
         if program.nodes[action].kind != parse.EMPTY {
             let code = statement(program, mut m, mut s, action, mut out)?
@@ -2295,6 +2699,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
                     count_record(mut m)
                     code = items(program, mut m, mut s, parse.RULE, mut out)?
                     // Standard input is the only file there is.
+                    if code == NEXTFILE { record.finish(mut m.record) }
                     if code == EXIT || code == NEXTFILE { more = false }
                 }
                 sound(mut m, s.others.stuck)?
@@ -2317,10 +2722,17 @@ fn count_record(mut m: Machine) {
     }
 }
 
+/// Close every file and command, waiting for each, and then write what was printed:
+/// how a run ends, whichever way it does.
+pub fn close(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    stream.close_all(mut m.streams, mut out)
+    flush(mut m, mut out)?
+}
+
 /// Set FS from the command line's `-F`.
 pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
-    let v = Value { kind: record.TEXT, number: 0.0, text: text }
+    let v = form.Value { kind: record.TEXT, number: 0.0, text: text }
     for slot in 0..m.roles.len {
         if m.roles[slot] == FS { return assign(program, mut m, mut s, -1 - slot, v, 0)? }
     }

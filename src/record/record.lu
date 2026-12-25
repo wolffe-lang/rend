@@ -9,6 +9,7 @@
 //! first calls `split_all` or `whole` (gawk 5.4.2, measured).
 
 use digits
+use form
 use num
 use pattern
 use re
@@ -48,6 +49,8 @@ pub struct Record {
     filled: int,
     at: int,
     ended: bool,
+    /// The handle that is read.
+    fd: int,
     /// The record is bytes lo..hi of `text` when `apart`, else of `chunk`.
     text: List[byte],
     /// Where the next text is made; it and `text` change places.
@@ -103,6 +106,7 @@ pub fn new() -> Record {
         filled: 0,
         at: 0,
         ended: false,
+        fd: 0,
         text: List[byte](),
         spare: List[byte](),
         apart: true,
@@ -402,7 +406,13 @@ pub fn set_whole(mut r: Record, bytes: List[byte], kind: int, number: f64) {
 
 /// Make the record's text again when a field has changed, joined by `ofs`, with
 /// its numbers written by `f`.
-pub fn whole(mut r: Record, ofs: List[byte], f: digits.Format, mut w: digits.Work) {
+pub fn whole(
+    mut r: Record,
+    ofs: List[byte],
+    f: digits.Format,
+    mut w: digits.Work,
+    mut writer: form.Writer,
+) {
     if !r.stale { return }
     (mut r.spare).reset()
     for i in 0..r.starts.len {
@@ -412,7 +422,12 @@ pub fn whole(mut r: Record, ofs: List[byte], f: digits.Format, mut w: digits.Wor
         let end = r.ends[i]
         if r.kinds.len > i && r.kinds[i] == NUMBER {
             let x = r.numbers[i]
-            num.put(mut r.spare, x, f, mut w)
+            if f.known {
+                num.put(mut r.spare, x, f, mut w)
+            } else {
+                let plain = digits.format("%.6g".bytes())
+                let _how = form.number(mut writer, mut w, mut r.spare, x, f, plain)
+            }
         } else if start < 0 {
             copy_range(mut r.spare, r.pool, -start - 1, end)
         } else if r.apart {
@@ -564,7 +579,7 @@ pub fn set_field(
     r.stale = true
 }
 
-// Another chunk of standard input, in the place of the last one; false at the
+// Another chunk of the input, in the place of the last one; false at the
 // end. The buffer the read makes is freed here, so the input's length never
 // shows in the memory held.
 fn refill(mut r: Record) -> bool ! {io} {
@@ -575,7 +590,7 @@ fn refill(mut r: Record) -> bool ! {io} {
         for _ in 0..CHUNK { (mut r.chunk).push(0 as byte) }
     }
     region reading {
-        let got = fs_read_chunk(0, CHUNK) else |e| match e {
+        let got = fs_read_chunk(r.fd, CHUNK) else |e| match e {
             eof => {
                 r.ended = true
                 return false
@@ -785,6 +800,90 @@ fn give_back(mut r: Record, from: int) {
     r.at = 1
     r.filled = n
     r.nul = -1
+}
+
+/// Start reading another input, from the handle's own place.
+pub fn read_from(mut r: Record, fd: int) {
+    r.fd = fd
+    r.filled = 0
+    r.at = 0
+    r.ended = false
+    r.previous = -1
+    r.nul = -1
+    r.after_paragraph = false
+}
+
+/// Read as another record does now: its RS, and its patterns at the same places.
+pub fn follow(mut r: Record, mode: int, by: byte, which: int, patterns: List[pattern.Pattern]) {
+    r.record_mode = mode
+    r.record_byte = by
+    r.record_pattern = which
+    if mode != PATTERN { return }
+    while r.patterns.len < patterns.len { (mut r.patterns).push(copy patterns[r.patterns.len]) }
+}
+
+/// Read no more: there is nothing after the current record.
+pub fn finish(mut r: Record) {
+    r.ended = true
+    r.at = r.filled
+    r.after_paragraph = false
+}
+
+/// Read the next record into `got` and leave the current one, its fields and what they
+/// are, as it is; false at the end of the input.
+pub fn next_beside(mut r: Record, mut s: pattern.Spaces, mut got: List[byte]) -> bool ! {io} {
+    let lo = r.lo
+    var text = List[byte]()
+    if r.apart {
+        copy_range(mut text, r.text, r.lo, r.hi)
+    } else {
+        copy_range(mut text, r.chunk, r.lo, r.hi)
+    }
+    let starts = copy r.starts
+    let ends = copy r.ends
+    let pool = copy r.pool
+    let kinds = copy r.kinds
+    let numbers = copy r.numbers
+    let going = if r.next < 0 then -1 else r.next - lo
+    let kind = r.kind
+    let number = r.number
+    let turn = r.turn
+    let stale = r.stale
+    let lines_too = r.lines_too
+    let more = next(mut r, mut s)?
+    if more {
+        if r.apart {
+            copy_range(mut got, r.text, r.lo, r.hi)
+        } else {
+            copy_range(mut got, r.chunk, r.lo, r.hi)
+        }
+    }
+    (mut r.text).reset()
+    copy_range(mut r.text, text, 0, text.len)
+    r.apart = true
+    r.lo = 0
+    r.hi = text.len
+    (mut r.starts).reset()
+    (mut r.ends).reset()
+    (mut r.pool).reset()
+    (mut r.kinds).reset()
+    (mut r.numbers).reset()
+    for i in 0..starts.len {
+        // A changed field is in the pool, which has not moved.
+        let moved = if starts[i] < 0 then 0 else lo
+        (mut r.starts).push(starts[i] - moved)
+        (mut r.ends).push(ends[i] - moved)
+    }
+    copy_range(mut r.pool, pool, 0, pool.len)
+    for k in kinds { (mut r.kinds).push(k) }
+    for x in numbers { (mut r.numbers).push(x) }
+    r.next = going
+    r.kind = kind
+    r.number = number
+    r.turn = turn
+    r.stale = stale
+    r.lines_too = lines_too
+    more
 }
 
 /// Read the next record; false at the end of the input, with the last record

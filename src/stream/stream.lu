@@ -1,0 +1,375 @@
+//! The files and commands a program has open: what `print > file` and
+//! `print | command` write to, and what `getline < file` and `command | getline`
+//! read.
+//!
+//! A stream is known by its name and by which of the four it is, and stays open
+//! until it is closed. What is written waits in the stream's buffer; it goes out when
+//! the buffer is full, at `fflush` and `close`, and before a command is started that
+//! might read it. Measured on gawk 5.4.2: `system` and `print | command` flush
+//! everything first, `command | getline` nothing, and at the end of the run the last
+//! stream opened is closed first, before standard output is written.
+
+use pattern
+use record
+
+/// Standard output and standard error, by the handles they always have.
+const OUTPUT: int = 1
+
+const ERROR: int = 2
+
+/// How much is held before it is written.
+pub const FULL: int = 65536
+
+/// An open file or command that is written to. `born` is 0 when the place is free.
+pub struct Out {
+    name: List[byte],
+    command: bool,
+    fd: int,
+    child: int,
+    buffer: List[byte],
+    born: int,
+}
+
+/// An open file or command that is read.
+pub struct In {
+    name: List[byte],
+    command: bool,
+    fd: int,
+    child: int,
+    source: record.Record,
+    born: int,
+}
+
+/// All of them.
+pub struct Streams {
+    outs: List[Out],
+    ins: List[In],
+    births: int,
+}
+
+/// None open.
+pub fn new() -> Streams {
+    Streams { outs: List[Out](), ins: List[In](), births: 0 }
+}
+
+fn same(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
+fn spells(name: List[byte], text: str) -> bool {
+    if name.len != text.len { return false }
+    var i = 0
+    for b in text.bytes() {
+        if name[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+// The descriptor a name stands for: 0 to 2 for the standard ones, N for `/dev/fd/N`,
+// or -1. `-` is standard input or output, whichever is wanted.
+fn descriptor(name: List[byte], plain: int) -> int {
+    if spells(name, "-") { return plain }
+    if spells(name, "/dev/stdin") { return 0 }
+    if spells(name, "/dev/stdout") { return OUTPUT }
+    if spells(name, "/dev/stderr") { return ERROR }
+    if name.len < 9 || name.len > 15 { return -1 }
+    var i = 0
+    for b in "/dev/fd/".bytes() {
+        if name[i] != b { return -1 }
+        i += 1
+    }
+    var n: int = 0
+    while i < name.len {
+        let c = name[i] as int
+        if c < 48 || c > 57 { return -1 }
+        n = n * 10 + c - 48
+        i += 1
+    }
+    n
+}
+
+/// Write what standard output's buffer holds.
+pub fn flush_output(mut output: List[byte]) -> () ! {io} {
+    if output.len == 0 { return }
+    fs_write_chunk(OUTPUT, output) else |_| { return io }
+    (mut output).reset()
+}
+
+fn flush_out(mut o: Out, mut output: List[byte]) -> () ! {io} {
+    if o.fd == OUTPUT { return flush_output(mut output)? }
+    if o.buffer.len == 0 { return }
+    fs_write_chunk(o.fd, o.buffer) else |_| {
+        // What could not be written is not tried again.
+        (mut o.buffer).reset()
+        return io
+    }
+    (mut o.buffer).reset()
+}
+
+/// Write everything that waits. False when some of it could not be.
+pub fn flush_all(mut t: Streams, mut output: List[byte]) -> bool {
+    var good = true
+    flush_output(mut output) else |_| { good = false }
+    for k in 0..t.outs.len {
+        if t.outs[k].born > 0 {
+            flush_out(mut t.outs[k], mut output) else |_| { good = false }
+        }
+    }
+    good
+}
+
+/// The place of the open output of that name and kind, or -1.
+pub fn find_out(outs: List[Out], name: List[byte], command: bool) -> int {
+    for k in 0..outs.len {
+        if outs[k].born > 0 && outs[k].command == command && same(outs[k].name, name) { return k }
+    }
+    -1
+}
+
+/// The place of the open input of that name and kind, or -1.
+pub fn find_in(ins: List[In], name: List[byte], command: bool) -> int {
+    for k in 0..ins.len {
+        if ins[k].born > 0 && ins[k].command == command && same(ins[k].name, name) { return k }
+    }
+    -1
+}
+
+// Start `sh -c text` with `input` and `out` as its standard input and output. The
+// last word is what the shell calls itself.
+fn start(text: List[byte], input: int, out: int) -> int ! {failed} {
+    let words = str_from_utf8(text) else { return failed }
+    var args = List[str]()
+    (mut args).push("-c")
+    (mut args).push(words)
+    (mut args).push("sh")
+    var map = List[int]()
+    (mut map).push(0)
+    (mut map).push(input)
+    if out != OUTPUT {
+        (mut map).push(1)
+        (mut map).push(out)
+    }
+    os_spawn_fds("/bin/sh", args, map) else |_| { return failed }
+}
+
+// How a command ended: its status, or 256 and the signal, or 512 and the signal when
+// it left a core.
+fn ended(child: int) -> int {
+    let status = os_wait_status_core(child) else |_| { return -1 }
+    if status < 0 then 256 - status else status
+}
+
+/// Run a command to its end, everything written first; what `system` gives.
+pub fn system(mut t: Streams, mut output: List[byte], text: List[byte]) -> int ! {failed} {
+    let _good = flush_all(mut t, mut output)
+    if text.len == 0 { return 0 }
+    let child = start(text, 0, OUTPUT)?
+    ended(child)
+}
+
+// A place for a new output, with the space an old one had.
+fn free_out(mut t: Streams) -> int {
+    for k in 0..t.outs.len {
+        if t.outs[k].born == 0 { return k }
+    }
+    let empty = Out {
+        name: List[byte](),
+        command: false,
+        fd: -1,
+        child: -1,
+        buffer: List[byte](),
+        born: 0,
+    }
+    (mut t.outs).push(copy empty)
+    t.outs.len - 1
+}
+
+fn free_in(mut t: Streams) -> int {
+    for k in 0..t.ins.len {
+        if t.ins[k].born == 0 { return k }
+    }
+    let empty = In {
+        name: List[byte](),
+        command: false,
+        fd: -1,
+        child: -1,
+        source: record.new(),
+        born: 0,
+    }
+    (mut t.ins).push(copy empty)
+    t.ins.len - 1
+}
+
+/// Open a file to write, from its start or, `adding`, from its end; its place. The
+/// host's error is in `os_error()` when it fails.
+pub fn open_file(mut t: Streams, name: List[byte], adding: bool) -> int ! {failed} {
+    let known = descriptor(name, OUTPUT)
+    var fd = known
+    if known > ERROR || known == 0 {
+        fd = fs_adopt(known) else |_| { return failed }
+    } else if known < 0 {
+        let path = str_from_utf8(name) else { return failed }
+        fd = if adding {
+            fs_open_mode(path, 2) else |_| { return failed }
+        } else {
+            fs_create(path) else |_| { return failed }
+        }
+    }
+    let k = free_out(mut t)
+    t.births += 1
+    (mut t.outs[k].name).reset()
+    for b in name { (mut t.outs[k].name).push(b) }
+    t.outs[k].command = false
+    t.outs[k].fd = fd
+    t.outs[k].child = -1
+    t.outs[k].born = t.births
+    k
+}
+
+/// Start a command to write to, everything written first; its place.
+pub fn open_command(mut t: Streams, mut output: List[byte], name: List[byte]) -> int ! {failed} {
+    let _good = flush_all(mut t, mut output)
+    let (theirs, ours) = os_pipe() else |_| { return failed }
+    let child = start(name, theirs, OUTPUT) else |_| { -1 }
+    fs_close(theirs) else |_| {}
+    if child < 0 {
+        fs_close(ours) else |_| {}
+        return failed
+    }
+    let k = free_out(mut t)
+    t.births += 1
+    (mut t.outs[k].name).reset()
+    for b in name { (mut t.outs[k].name).push(b) }
+    t.outs[k].command = true
+    t.outs[k].fd = ours
+    t.outs[k].child = child
+    t.outs[k].born = t.births
+    k
+}
+
+/// Add text to an output. Standard error does not wait.
+pub fn write(mut t: Streams, mut output: List[byte], k: int, text: List[byte]) -> () ! {io} {
+    if t.outs[k].fd == OUTPUT {
+        for b in text { (mut output).push(b) }
+        if output.len >= FULL { flush_output(mut output)? }
+        return
+    }
+    for b in text { (mut t.outs[k].buffer).push(b) }
+    if t.outs[k].fd == ERROR || t.outs[k].buffer.len >= FULL {
+        flush_out(mut t.outs[k], mut output)?
+    }
+}
+
+/// Write what one output holds. False when it could not be.
+pub fn flush(mut t: Streams, mut output: List[byte], k: int) -> bool {
+    flush_out(mut t.outs[k], mut output) else |_| { return false }
+    true
+}
+
+/// Open a file or start a command to read; its place, or `failed`.
+pub fn open_in(mut t: Streams, name: List[byte], command: bool) -> int ! {failed} {
+    var fd = -1
+    var child = -1
+    if command {
+        let (ours, theirs) = os_pipe() else |_| { return failed }
+        child = start(name, 0, theirs) else |_| { -1 }
+        fs_close(theirs) else |_| {}
+        if child < 0 {
+            fs_close(ours) else |_| {}
+            return failed
+        }
+        fd = ours
+    } else {
+        let known = descriptor(name, 0)
+        if known == 0 {
+            fd = 0
+        } else if known > 0 {
+            fd = fs_adopt(known) else |_| { return failed }
+        } else {
+            let path = str_from_utf8(name) else { return failed }
+            fd = fs_open(path) else |_| { return failed }
+        }
+    }
+    let k = free_in(mut t)
+    t.births += 1
+    (mut t.ins[k].name).reset()
+    for b in name { (mut t.ins[k].name).push(b) }
+    t.ins[k].command = command
+    t.ins[k].fd = fd
+    t.ins[k].child = child
+    t.ins[k].born = t.births
+    record.read_from(mut t.ins[k].source, fd)
+    k
+}
+
+/// The next record of an input into `got`, by the separators of the main record; false
+/// at its end.
+pub fn next(
+    mut t: Streams,
+    k: int,
+    mode: int,
+    by: byte,
+    which: int,
+    patterns: List[pattern.Pattern],
+    mut s: pattern.Spaces,
+    mut got: List[byte],
+) -> bool ! {io} {
+    record.follow(mut t.ins[k].source, mode, by, which, patterns)
+    if !record.next(mut t.ins[k].source, mut s)? { return false }
+    record.put_whole(t.ins[k].source, mut got)
+    true
+}
+
+fn close_out(mut t: Streams, mut output: List[byte], k: int) -> int {
+    var answer = 0
+    flush_out(mut t.outs[k], mut output) else |_| { answer = -1 }
+    if t.outs[k].fd > ERROR { fs_close(t.outs[k].fd) else |_| { answer = -1 } }
+    t.outs[k].born = 0
+    if t.outs[k].command then ended(t.outs[k].child) else answer
+}
+
+fn close_in(mut t: Streams, k: int) -> int {
+    var answer = 0
+    if t.ins[k].fd > ERROR { fs_close(t.ins[k].fd) else |_| { answer = -1 } }
+    t.ins[k].born = 0
+    if t.ins[k].command then ended(t.ins[k].child) else answer
+}
+
+/// Close the stream of that name that was opened last: how the command ended, 0 for a
+/// file, or -1 when there is none.
+pub fn close(mut t: Streams, mut output: List[byte], name: List[byte]) -> int {
+    close_last(mut t, mut output, name, false)
+}
+
+/// Close everything, the last opened first.
+pub fn close_all(mut t: Streams, mut output: List[byte]) {
+    for _ in 0..t.outs.len + t.ins.len {
+        let _how = close_last(mut t, mut output, List[byte](), true)
+    }
+}
+
+fn close_last(mut t: Streams, mut output: List[byte], name: List[byte], any: bool) -> int {
+    var born: int = 0
+    var place: int = -1
+    var reads = false
+    for k in 0..t.outs.len {
+        if t.outs[k].born > born && (any || same(t.outs[k].name, name)) {
+            born = t.outs[k].born
+            place = k
+        }
+    }
+    for k in 0..t.ins.len {
+        if t.ins[k].born > born && (any || same(t.ins[k].name, name)) {
+            born = t.ins[k].born
+            place = k
+            reads = true
+        }
+    }
+    if place < 0 { return -1 }
+    if reads then close_in(mut t, place) else close_out(mut t, mut output, place)
+}

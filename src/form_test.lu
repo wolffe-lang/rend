@@ -1,0 +1,80 @@
+//! member: false
+
+use digits
+use form
+use record
+
+fn number(x: f64) -> form.Value {
+    form.Value { kind: form.NUMBER, number: x, text: List[byte]() }
+}
+
+fn text(t: str) -> form.Value {
+    form.Value { kind: form.TEXT, number: 0.0, text: t.bytes() }
+}
+
+// What a format makes of the values, with what `put` answers after a bar when it did
+// not write it all.
+fn made(by: str, values: List[form.Value], convfmt: str) -> str {
+    var f = form.new()
+    var w = digits.new()
+    var out = List[byte]()
+    let format = by.bytes()
+    let how = form.put(mut f, mut w, mut out, format, values, digits.format(convfmt.bytes()))
+    let shown = str_from_utf8(out) else "?"
+    if how == form.DONE then shown else "{shown}|{how}"
+}
+
+fn one(by: str, x: f64) -> str {
+    made(by, [number(x)], "%.6g")
+}
+
+fn main() {
+    // record names the same kinds.
+    assert(form.UNSET == record.UNSET && form.NUMBER == record.NUMBER)
+    assert(form.TEXT == record.TEXT && form.INPUT == record.INPUT)
+
+    assert(one("%d", 3.7) == "3" && one("%d", -3.7) == "-3" && one("%+d", -0.5) == "+0")
+    assert(one("[%8.3d]", 42.0) == "[     042]" && one("[%-6d]", 42.0) == "[42    ]")
+    assert(one("[%06d]", -42.0) == "[-00042]" && one("[%.0d]", 0.0) == "[]")
+    assert(one("%d", 1e19) == "10000000000000000000")
+    assert(one("%x", -1.0) == "ffffffffffffffff" && one("%u", -1.0) == "18446744073709551615")
+    assert(one("%#o", 8.0) == "010" && one("%#x", 0.0) == "0" && one("%#08X", 255.0) == "0X0000FF")
+    assert(one("%x", 1e30) == "1e+30" && one("%X", 1e19) == "8AC7230489E80000")
+    assert(
+        one("[%5c]", 65.0) == "[    A]" &&
+            made("%c%c", [text("xyz"), number(66.0)], "%.6g") == "xB",
+    )
+    assert(made("[%5.2s]", [text("abc")], "%.6g") == "[   ab]")
+    assert(made("%s %s", [number(1.239), number(5.0)], "%.2f") == "1.24 5")
+    assert(one("%08.2f", -3.14159) == "-0003.14" && one("%+e", 1.5) == "+1.500000e+00")
+    assert(one("[%05d]", 1e308 * 10.0) == "[ +inf]" && one("%F", -1e308 * 10.0) == "-INF")
+
+    // A half is rounded to the even digit in hexadecimal too.
+    assert(one("%a", 1.0) == "0x1p+0" && one("%a", 0.1) == "0x1.999999999999ap-4")
+    assert(one("%.1a", 1.03125) == "0x1.0p+0" && one("%.1a", 1.09375) == "0x1.2p+0")
+    assert(one("%.3A", 255.5) == "0X1.FF0P+7" && one("%a", 0.0) == "0x0p+0")
+
+    // Widths and precisions among the values, and what runs out.
+    assert(made("[%*d]", [number(-5.0), number(42.0)], "%.6g") == "[42   ]")
+    assert(made("[%.*f]", [number(-1.0), number(1.5)], "%.6g") == "[1.500000]")
+    assert(made("%d-%d", [number(1.0)], "%.6g") == "1-|4" && one("%1$d", 1.0) == "|-2")
+    assert(made("%d", [number(1.0), number(2.0)], "%.6g") == "1")
+
+    // What is no conversion is text.
+    assert(one("%z|%d%%", 5.0) == "%z|5%" && one("%lld %ld", 5.0) == "%lld 5")
+    assert(one("%5", 5.0) == "%5" && one("%.3-d", 5.0) == "%.3-d" && one("%5-d|", 5.0) == "5    |")
+
+    // A number by a format of any kind, as OFMT gives one.
+    var f = form.new()
+    var w = digits.new()
+    var out = List[byte]()
+    let odd = digits.format("<%d>".bytes())
+    let usual = digits.format("%.6g".bytes())
+    assert(form.number(mut f, mut w, mut out, 1.5, odd, usual) == form.DONE)
+    // A whole number is written whole whatever the format.
+    assert(form.number(mut f, mut w, mut out, 7.0, odd, usual) == form.DONE)
+    let string = digits.format("%5s".bytes())
+    assert(form.number(mut f, mut w, mut out, 2.5, string, usual) == form.DONE)
+    assert((str_from_utf8(out) else "?") == "<1>7  2.5")
+    print("form: ok")
+}

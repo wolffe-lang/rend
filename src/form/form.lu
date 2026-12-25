@@ -1,0 +1,486 @@
+//! Text by a format: what `printf` and `sprintf` write, and numbers written by an
+//! OFMT or CONVFMT that is more than one conversion of a double.
+//!
+//! What no conversion is made of stays as it is written, as in gawk 5.4.2: `%z` and
+//! `%lld` are text, and `%ld` is `%d`.
+
+use digits
+use num
+
+/// What a value is. Never assigned: both "" and 0.
+pub const UNSET: int = 0
+
+/// A number.
+pub const NUMBER: int = 1
+
+/// Text, whatever it looks like.
+pub const TEXT: int = 2
+
+/// Text from the input, which is a number too when it looks like one.
+pub const INPUT: int = 3
+
+/// A value. An INPUT value's number is not found until asked for.
+pub struct Value {
+    kind: int,
+    number: f64,
+    text: List[byte],
+}
+
+/// What writing by a format needs, kept so that it allocates little.
+pub struct Writer {
+    real: digits.Format,
+    body: List[byte],
+}
+
+/// New buffers.
+pub fn new() -> Writer {
+    Writer {
+        real: digits.format("%.6g".bytes()),
+        body: List[byte](),
+    }
+}
+
+/// `put` wrote it all.
+pub const DONE: int = -1
+
+/// `put` met `count$`, which this does not take.
+pub const POSITION: int = -2
+
+// One conversion as it is read.
+struct Spec {
+    letter: int,
+    left: bool,
+    plus: bool,
+    blank: bool,
+    alternate: bool,
+    zeros: bool,
+    width: int,
+    /// Below 0 when there is none.
+    precision: int,
+}
+
+fn at(text: List[byte], i: int) -> int {
+    if i < text.len then text[i] as int else -1
+}
+
+fn is_digit(c: int) -> bool {
+    c >= 48 && c <= 57
+}
+
+// The number of a value, as arithmetic would have it.
+fn worth(kind: int, number: f64, text: List[byte]) -> f64 {
+    if kind == TEXT || kind == INPUT {
+        return num.parse(text, 0, text.len)
+    }
+    number
+}
+
+// A width or a precision among the arguments, without its fraction.
+fn sized(kind: int, number: f64, text: List[byte]) -> int {
+    let x = worth(kind, number, text)
+    if x != x { return 0 }
+    if x > 1e9 { return 1000000000 }
+    if x < -1e9 { return -1000000000 }
+    x as int
+}
+
+/// Write `values` by the format `text`; `convfmt` is how a number becomes a string.
+/// DONE, POSITION, or the place in the format of what had no argument left, with
+/// what came before it written.
+pub fn put(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    text: List[byte],
+    values: List[Value],
+    convfmt: digits.Format,
+) -> int {
+    var next = 0
+    var i = 0
+    while i < text.len {
+        if at(text, i) != 37 {
+            (mut out).push(text[i])
+            i += 1
+            continue
+        }
+        let begun = i
+        i += 1
+        var s = Spec {
+            letter: 0,
+            left: false,
+            plus: false,
+            blank: false,
+            alternate: false,
+            zeros: false,
+            width: 0,
+            precision: -1,
+        }
+        // Each of the letters C puts before a conversion may stand once.
+        var sizes = 0
+        var pointed = false
+        var reading = true
+        var good = false
+        while reading {
+            let c = at(text, i)
+            if c == 45 && !pointed {
+                s.left = true
+            } else if c == 43 && !pointed {
+                s.plus = true
+            } else if c == 32 && !pointed {
+                s.blank = true
+            } else if c == 35 && !pointed {
+                s.alternate = true
+            } else if c == 48 && !pointed {
+                s.zeros = true
+            } else if c == 39 && !pointed {
+                // A thousands separator, of which the C locale has none.
+            } else if is_digit(c) && !pointed {
+                s.width = 0
+                while is_digit(at(text, i)) {
+                    if s.width < 100000000 { s.width = s.width * 10 + at(text, i) - 48 }
+                    i += 1
+                }
+                if at(text, i) == 36 { return POSITION }
+                continue
+            } else if c == 42 && !pointed {
+                if next >= values.len { return i }
+                let n = sized(values[next].kind, values[next].number, values[next].text)
+                next += 1
+                if n < 0 { s.left = true }
+                s.width = if n < 0 then -n else n
+            } else if c == 46 && !pointed {
+                pointed = true
+                i += 1
+                if at(text, i) == 42 {
+                    if next >= values.len { return i }
+                    s.precision = sized(values[next].kind, values[next].number, values[next].text)
+                    next += 1
+                    i += 1
+                    continue
+                }
+                let below = at(text, i) == 45
+                if below { i += 1 }
+                s.precision = 0
+                while is_digit(at(text, i)) {
+                    if s.precision < 100000000 {
+                        s.precision = s.precision * 10 + at(text, i) - 48
+                    }
+                    i += 1
+                }
+                if below { s.precision = -1 }
+                continue
+            } else {
+                let size = size_bit(c)
+                reading = size > 0 && sizes & size == 0
+                sizes = sizes | size
+                if !reading {
+                    s.letter = c
+                    good = c == 37 || is_conversion(c)
+                }
+            }
+            i += 1
+        }
+        if s.letter == 37 {
+            (mut out).push(37 as byte)
+            continue
+        }
+        if !good {
+            let end = if i < text.len then i else text.len
+            for k in begun..end { (mut out).push(text[k]) }
+            continue
+        }
+        if next >= values.len { return i - 1 }
+        convert(
+            mut f,
+            mut w,
+            mut out,
+            s,
+            values[next].kind,
+            values[next].number,
+            values[next].text,
+            convfmt,
+        )
+        next += 1
+    }
+    DONE
+}
+
+// The bit of a letter that may stand before a conversion, or 0.
+fn size_bit(c: int) -> int {
+    if c == 104 { return 1 }
+    if c == 108 { return 2 }
+    if c == 76 { return 4 }
+    if c == 106 { return 8 }
+    if c == 122 { return 16 }
+    if c == 116 then 32 else 0
+}
+
+fn is_conversion(c: int) -> bool {
+    // a c d e f g i o s u x, and A E F G X
+    c == 97 ||
+        c >= 99 && c <= 103 ||
+        c == 105 ||
+        c == 111 ||
+        c == 115 ||
+        c == 117 ||
+        c == 120 ||
+        c == 65 ||
+        c >= 69 && c <= 71 ||
+        c == 88
+}
+
+fn fill(mut out: List[byte], from: int, to: int, b: int) {
+    var i = from
+    while i < to {
+        (mut out).push(b as byte)
+        i += 1
+    }
+}
+
+// Add `body` to `out` in a field: after a sign or a prefix, zeros when they are
+// asked for and it is a number.
+fn place(mut out: List[byte], body: List[byte], before: List[byte], s: Spec, zeros: bool) {
+    let length = body.len + before.len
+    if !s.left && !zeros { fill(mut out, length, s.width, 32) }
+    for b in before { (mut out).push(b) }
+    if !s.left && zeros { fill(mut out, length, s.width, 48) }
+    for b in body { (mut out).push(b) }
+    if s.left { fill(mut out, length, s.width, 32) }
+}
+
+fn convert(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    s: Spec,
+    kind: int,
+    number: f64,
+    text: List[byte],
+    convfmt: digits.Format,
+) {
+    (mut f.body).reset()
+    var before = List[byte]()
+    if s.letter == 115 {
+        if kind == NUMBER {
+            put_number(mut f, mut w, number, convfmt)
+        } else {
+            for b in text { (mut f.body).push(b) }
+        }
+        while s.precision >= 0 && f.body.len > s.precision {
+            let _gone = (mut f.body).pop() else 0 as byte
+        }
+        place(mut out, f.body, before, s, false)
+        return
+    }
+    if s.letter == 99 {
+        let numeric = kind == NUMBER || kind == INPUT && num.looks(text, 0, text.len)
+        if numeric {
+            let x = worth(kind, number, text)
+            // A number no int holds is no character; what C makes of one differs
+            // from machine to machine.
+            let n = if x > -9e18 && x < 9e18 then x as int else 0
+            (mut f.body).push((n & 255) as byte)
+        } else {
+            (mut f.body).push(if text.len > 0 then text[0] else 0 as byte)
+        }
+        place(mut out, f.body, before, s, false)
+        return
+    }
+    let x = worth(kind, number, text)
+    let upper = s.letter < 97
+    if x - x != 0.0 {
+        let word = if x != x {
+            if upper then "+NAN" else "+nan"
+        } else if x > 0.0 {
+            if upper && s.letter != 88 then "+INF" else "+inf"
+        } else if upper && s.letter != 88 then "-INF" else "-inf"
+        for b in word.bytes() { (mut f.body).push(b) }
+        place(mut out, f.body, before, s, false)
+        return
+    }
+    if s.letter == 100 || s.letter == 105 {
+        let n = if x < 0.0 then -x else x
+        if n >= 1.0 { digits.put_whole(mut w, mut f.body, whole(n)) }
+        pad_digits(mut f.body, s.precision)
+        if x <= -1.0 {
+            (mut before).push(45 as byte)
+        } else if s.plus {
+            (mut before).push(43 as byte)
+        } else if s.blank {
+            (mut before).push(32 as byte)
+        }
+        place(mut out, f.body, before, s, s.zeros && s.precision < 0)
+        return
+    }
+    let unsigned = s.letter == 111 || s.letter == 117 || s.letter == 120 || s.letter == 88
+    if unsigned && x < 18446744073709551616.0 && x >= -9223372036854775808.0 {
+        let base = if s.letter == 111 then 8 else if s.letter == 117 then 10 else 16
+        let some = put_unsigned(mut f.body, x, base, s.letter == 88)
+        pad_digits(mut f.body, s.precision)
+        if s.alternate && base == 8 && (f.body.len == 0 || f.body[0] as int != 48) {
+            (mut before).push(48 as byte)
+        }
+        if s.alternate && base == 16 && some {
+            (mut before).push(48 as byte)
+            (mut before).push(s.letter as byte)
+        }
+        place(mut out, f.body, before, s, s.zeros && s.precision < 0)
+        return
+    }
+    if s.letter == 97 || s.letter == 65 {
+        put_hex(mut f.body, if x < 0.0 then -x else x, s.precision, s.alternate, upper)
+        let below = x < 0.0 || x == 0.0 && 1.0 / x < 0.0
+        if below {
+            (mut before).push(45 as byte)
+        } else if s.plus {
+            (mut before).push(43 as byte)
+        } else if s.blank {
+            (mut before).push(32 as byte)
+        }
+        (mut before).push(48 as byte)
+        (mut before).push((if upper then 88 else 120) as byte)
+        place(mut out, f.body, before, s, s.zeros)
+        return
+    }
+    // The rest are digits' own. An unsigned conversion of a number past 64 bits is a
+    // `%g`.
+    f.real.letter = if unsigned then 103 else if upper then s.letter + 32 else s.letter
+    f.real.upper = upper && !unsigned
+    f.real.precision = if s.precision < 0 then 6 else s.precision
+    f.real.width = s.width
+    f.real.left = s.left
+    f.real.plus = s.plus
+    f.real.blank = s.blank
+    f.real.alternate = s.alternate
+    f.real.zeros = s.zeros
+    digits.put(mut w, mut out, f.real, x)
+}
+
+fn whole(x: f64) -> f64 {
+    if x < 9e18 then x as int as f64 else x
+}
+
+// Zeros before the digits up to the precision; with none, 0 has one digit, and with
+// a precision of 0 it has none.
+fn pad_digits(mut body: List[byte], precision: int) {
+    let least = if precision < 0 then 1 else precision
+    if body.len >= least { return }
+    let have = body.len
+    var i = 0
+    while body.len < least { (mut body).push(48 as byte) }
+    while i < have {
+        i += 1
+        body[least - i] = body[have - i]
+        if least - i > have - i { body[have - i] = 48 as byte }
+    }
+}
+
+// The digits of a number of 64 bits without a sign; one below 0 as its bits stand.
+// Whether it is not 0. No digit is written for 0.
+fn put_unsigned(mut body: List[byte], x: f64, base: int, upper: bool) -> bool {
+    var high: int = 0
+    var low: int = 0
+    if x < 0.0 {
+        let n = x as int
+        high = n >> 32 & 4294967295
+        low = n & 4294967295
+    } else {
+        let top = x / 4294967296.0
+        high = top as int
+        low = (x - high as f64 * 4294967296.0) as int
+    }
+    let some = high != 0 || low != 0
+    while high != 0 || low != 0 {
+        let rest = high % base * 4294967296 + low
+        high = high / base
+        low = rest / base
+        let d = rest % base
+        (mut body).push((if d < 10 then 48 + d else (if upper then 55 else 87) + d) as byte)
+    }
+    var i = 0
+    while i < body.len / 2 {
+        let other = body[body.len - 1 - i]
+        body[body.len - 1 - i] = body[i]
+        body[i] = other
+        i += 1
+    }
+    some
+}
+
+// `%a` without its sign and its `0x`: the digit before the point is 1, or 0 for 0 and
+// for a number too small to have one.
+fn put_hex(mut body: List[byte], x: f64, precision: int, dot: bool, upper: bool) {
+    var v = x
+    var e: int = 0
+    if v != 0.0 {
+        while v >= 2.0 {
+            v = v * 0.5
+            e += 1
+        }
+        while v < 1.0 && e > -1022 {
+            v = v * 2.0
+            e -= 1
+        }
+    }
+    // 1 and 52 bits after the point: 13 digits.
+    var bits: int = (v * 4503599627370496.0) as int
+    var places = 13
+    if precision >= 0 && precision < 13 {
+        places = precision
+        let drop = 4 * (13 - places)
+        let half: int = 1 << drop - 1
+        let rest = bits & (1 << drop) - 1
+        bits = bits >> drop
+        if rest > half || rest == half && bits % 2 == 1 { bits += 1 }
+    } else if precision < 0 {
+        while places > 0 && bits % 16 == 0 {
+            bits = bits / 16
+            places -= 1
+        }
+    }
+    (mut body).push((48 + (bits >> 4 * places)) as byte)
+    let asked = if precision < 0 then places else precision
+    if asked > 0 || dot { (mut body).push(46 as byte) }
+    for i in 0..places {
+        let d = bits >> 4 * (places - 1 - i) & 15
+        (mut body).push((if d < 10 then 48 + d else (if upper then 55 else 87) + d) as byte)
+    }
+    fill(mut body, places, asked, 48)
+    (mut body).push((if upper then 80 else 112) as byte)
+    (mut body).push((if e < 0 then 45 else 43) as byte)
+    num.put_int(mut body, if e < 0 then -e else e)
+}
+
+// A number as a string, into `body`.
+fn put_number(mut f: Writer, mut w: digits.Work, x: f64, convfmt: digits.Format) {
+    if convfmt.known || num.is_whole(x) || x - x != 0.0 {
+        num.put(mut f.body, x, convfmt, mut w)
+        return
+    }
+    // CONVFMT is more than a conversion of a double: written by a writer of its own,
+    // and a string it asks for as at first.
+    var inner = new()
+    let plain = digits.format("%.6g".bytes())
+    var values = List[Value]()
+    (mut values).push(Value { kind: NUMBER, number: x, text: List[byte]() })
+    let _where = put(mut inner, mut w, mut f.body, convfmt.text, values, plain)
+}
+
+/// Write a number as `print` or a join does, by a format of any kind: DONE, or what
+/// `put` says is wrong. `convfmt` is how a `%s` in it writes the number.
+pub fn number(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    x: f64,
+    by: digits.Format,
+    convfmt: digits.Format,
+) -> int {
+    if by.known || num.is_whole(x) || x - x != 0.0 {
+        num.put(mut out, x, by, mut w)
+        return DONE
+    }
+    var values = List[Value]()
+    (mut values).push(Value { kind: NUMBER, number: x, text: List[byte]() })
+    put(mut f, mut w, mut out, by.text, values, convfmt)
+}

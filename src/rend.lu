@@ -70,7 +70,7 @@ fn main() -> int {
     if status == 0 { run.run(program, mut machine, mut out) else |_| { status = 2 } }
     // What was printed before a run stopped is still written, and before the
     // message, as gawk does.
-    run.flush(mut machine, mut out) else |_| { status = 2 }
+    run.close(mut machine, mut out) else |_| { status = 2 }
     if status != 0 {
         eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
         return status

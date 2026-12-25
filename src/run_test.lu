@@ -1,6 +1,7 @@
 //! member: false
 
 use digits
+use form
 use lex
 use parse
 use pattern
@@ -27,7 +28,8 @@ fn field(mut r: record.Record, i: int) -> List[byte] {
 fn whole(mut r: record.Record, ofs: str) -> List[byte] {
     var out = List[byte]()
     var w = digits.new()
-    record.whole(mut r, ofs.bytes(), digits.format("%.1f".bytes()), mut w)
+    var writer = form.new()
+    record.whole(mut r, ofs.bytes(), digits.format("%.1f".bytes()), mut w, mut writer)
     record.put_whole(r, mut out)
     out
 }
@@ -52,7 +54,12 @@ fn main() {
     assert(
         beyond("/x/, $1 !~ 2 {{ print match($0, /y/) }}") == 0 &&
             beyond("{{ if (x) y; for (;;) {{ next; exit 1 }} }}") == 0 &&
-            beyond("{{ print > \"f\" }}") == 1,
+            beyond(
+                "{{ print > \"f\"; printf \"%d\", 1 | \"c\"; getline; getline x < \"f\"; \"c\" | getline }}",
+            ) ==
+                0 &&
+            beyond("{{ x = sprintf(\"a\") system(\"b\") close(\"c\"); fflush() }}") == 0 &&
+            beyond("function f(a) {{ }}\n{{ x }}") == 1,
     )
     assert(beyond("{{ print \"\\q\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
     assert(beyond("{{ print 0x10 % 010 ^ 2 / 3, !a && b || c ? d : e < f }}") == 0)
