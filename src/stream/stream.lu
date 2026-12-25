@@ -93,6 +93,11 @@ fn descriptor(name: List[byte], plain: int) -> int {
     n
 }
 
+/// Whether a name is that of standard output or standard error, spelled out.
+pub fn is_standard(name: List[byte]) -> bool {
+    spells(name, "/dev/stdout") || spells(name, "/dev/stderr")
+}
+
 /// Write what standard output's buffer holds.
 pub fn flush_output(mut output: List[byte]) -> () ! {io} {
     if output.len == 0 { return }

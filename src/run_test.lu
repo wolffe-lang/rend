@@ -61,7 +61,7 @@ fn main() {
             beyond("{{ x = sprintf(\"a\") system(\"b\") close(\"c\"); fflush() }}") == 0 &&
             beyond("function f(a) {{ }}\n{{ x }}") == 1,
     )
-    assert(beyond("{{ print \"\\q\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
+    assert(beyond("{{ print \"\\u00e9\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
     assert(beyond("{{ print 0x10 % 010 ^ 2 / 3, !a && b || c ? d : e < f }}") == 0)
     assert(run.unfinished(parse.program("BEGIN {{ x\ny = 0x1.8 }}".bytes())) == 2)
     assert(run.unfinished(parse.program("BEGIN {{ y = 0x1.8p1 1.8 }}".bytes())) == 0)

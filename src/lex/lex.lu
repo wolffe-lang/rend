@@ -186,9 +186,13 @@ pub struct Pools {
     /// Beside each raw of a string constant, the string it stands for; empty
     /// for the other constants.
     strings: List[List[byte]],
-    /// Beside each raw, whether it holds an escape whose reading or warning is
-    /// still to come (`\x`, `\u` or an unknown letter).
+    /// Beside each raw, whether it holds a `\u` this does not read: one past 7F.
     unread: List[bool],
+    /// The letters of escapes in strings that stand for nothing but themselves, which
+    /// are warned of; the raw each is in, and its line.
+    odd: List[byte],
+    odd_in: List[int],
+    odd_line: List[int],
     names: List[List[byte]],
 }
 
@@ -213,6 +217,9 @@ pub fn pools_new() -> Pools {
         raws: List[List[byte]](),
         strings: List[List[byte]](),
         unread: List[bool](),
+        odd: List[byte](),
+        odd_in: List[int](),
+        odd_line: List[int](),
         names: List[List[byte]](),
     }
 }
@@ -421,6 +428,13 @@ fn set(mut s: Scan, kind: int, value: int, end: int) {
     s.at = end
 }
 
+// What a hexadecimal digit is worth, or -1.
+fn hex_value(c: int) -> int {
+    if c >= 48 && c <= 57 { return c - 48 }
+    if c >= 65 && c <= 70 { return c - 55 }
+    if c >= 97 && c <= 102 then c - 87 else -1
+}
+
 // A string constant whose opening quote is at s.start.
 fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     let first = s.start + 1
@@ -460,12 +474,30 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
             value = value * 8 + (byte_at(text, j) - 48)
             j += 1
         }
-        if j > i + 1 && value <= 255 {
-            (mut out).push(value as byte)
+        if j > i + 1 {
+            (mut out).push((value & 255) as byte)
             i = j
             continue
         }
-        unread = true
+        if after == 120 || after == 117 {
+            // At most two digits after `\x`, and eight after `\u`.
+            let most = if after == 120 then i + 4 else i + 10
+            var code: int = 0
+            j = i + 2
+            while j < most && hex_value(byte_at(text, j)) >= 0 {
+                code = code * 16 + hex_value(byte_at(text, j))
+                j += 1
+            }
+            if j > i + 2 {
+                if code > 255 || after == 117 && code > 127 { unread = true }
+                (mut out).push((code & 255) as byte)
+                i = j
+                continue
+            }
+        }
+        (mut p.odd).push(text[i + 1])
+        (mut p.odd_in).push(p.raws.len)
+        (mut p.odd_line).push(s.line)
         (mut out).push(text[i + 1])
         i += 2
     }

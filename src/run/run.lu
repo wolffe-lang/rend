@@ -626,13 +626,55 @@ fn holds(list: List[byte], b: byte) -> bool {
     false
 }
 
+// Say what is odd about the escapes in the program's string number `raw`, once a
+// letter; a `\x` or `\u` without digits is said each time.
+fn odd_escapes(
+    program: parse.Program,
+    mut said: List[byte],
+    name: str,
+    raw: int,
+    from: int,
+) -> int {
+    var k = from
+    while k < program.pools.odd.len && program.pools.odd_in[k] == raw {
+        let letter = program.pools.odd[k]
+        let line = program.pools.odd_line[k]
+        k += 1
+        let shown = str_from_utf8([letter]) else "?"
+        if letter as int == 120 || letter as int == 117 {
+            eprint(
+                "{name}: cmd. line:{line}: warning: no hex digits in `\\{shown}' escape sequence",
+            )
+            continue
+        }
+        if holds(said, letter) { continue }
+        (mut said).push(letter)
+        eprint(
+            "{name}: cmd. line:{line}: warning: escape sequence `\\{shown}' treated as plain `{shown}'",
+        )
+    }
+    k
+}
+
 /// Compile the patterns written in the program: 0, or the exit status when one is
 /// refused, and then `problem` says why.
 pub fn prepare(program: parse.Program, mut m: Machine) -> int {
-    for _ in program.pools.raws { (mut m.pattern_of).push(-1) }
-    for node in program.nodes {
-        if node.kind != parse.REGEX || m.pattern_of[node.value] >= 0 { continue }
-        let text = copy program.pools.raws[node.value]
+    // Where each pattern is used; the constants are taken in the program's order.
+    var used = List[int]()
+    for _ in program.pools.raws {
+        (mut m.pattern_of).push(-1)
+        (mut used).push(-1)
+    }
+    for at in 0..program.nodes.len {
+        if program.nodes[at].kind == parse.REGEX { used[program.nodes[at].value] = at }
+    }
+    var said = List[byte]()
+    var odd = 0
+    for raw in 0..used.len {
+        odd = odd_escapes(program, mut said, m.name, raw, odd)
+        if used[raw] < 0 { continue }
+        let node = copy program.nodes[used[raw]]
+        let text = copy program.pools.raws[raw]
         var n = pattern.notes()
         let p = pattern.compile(text, mut n) else |_| {
             escapes(mut m, n, node.line)
@@ -2342,6 +2384,10 @@ fn stream_function(
     var k = stream.find_out(m.streams.outs, name, false)
     if k < 0 { k = stream.find_out(m.streams.outs, name, true) }
     if k >= 0 { return if stream.flush(mut m.streams, mut output, k) then 0.0 else -1.0 }
+    // The two standard outputs are there without being opened.
+    if stream.is_standard(name) {
+        return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
+    }
     let shown = str_from_utf8(name) else "?"
     let where = place(m, line)
     if stream.find_in(m.streams.ins, name, false) >= 0 {
@@ -2435,6 +2481,7 @@ fn statement(
     mut out: List[byte],
 ) -> int ! {halt} {
     let kind = program.nodes[at].kind
+    m.line = program.nodes[at].line
     if kind == parse.EXPRESSION {
         let expression = child(program, at, 0)
         if m.grows[expression] && grow(program, mut m, mut out, mut s, expression)? { return GO }
