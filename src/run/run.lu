@@ -1155,13 +1155,19 @@ fn random(mut m: Machine) -> f64 {
     (m.random >> 9) as f64 / 9007199254740992.0
 }
 
-// Say that a function was given a number below 0.
-fn negative(mut m: Machine, name: str, x: f64, line: int) {
+// Say what is wrong with a number a function was given, written as `%g` whatever
+// OFMT is.
+fn doubt(mut m: Machine, before: str, x: f64, after: str, line: int) {
     var shown = List[byte]()
-    num.put(mut shown, x, m.ofmt, mut m.work)
+    let plain = digits.format("%g".bytes())
+    if x - x == 0.0 {
+        digits.put(mut m.work, mut shown, plain, x)
+    } else {
+        num.put(mut shown, x, plain, mut m.work)
+    }
     let text = str_from_utf8(shown) else "?"
     let where = place(m, line)
-    eprint("{m.name}: {where} warning: {name}: received negative argument {text}")
+    eprint("{m.name}: {where} warning: {before} {text}{after}")
 }
 
 fn argument_text(
@@ -1240,13 +1246,20 @@ fn number_function(
     }
     let x = number(program, mut m, mut s, child(program, at, 0))?
     if function == INT { return whole_part(x) }
-    if function == EXP { return num.exp(x) }
+    if function == EXP {
+        let y = num.exp(x)
+        // Too large for a double, though x was not.
+        if y - y != 0.0 && x - x == 0.0 {
+            doubt(mut m, "exp: argument", x, " is out of range", line)
+        }
+        return y
+    }
     if function == SQRT {
-        if x < 0.0 { negative(mut m, "sqrt", x, line) }
+        if x < 0.0 { doubt(mut m, "sqrt: received negative argument", x, "", line) }
         return num.root(x)
     }
     if function == LOG {
-        if x < 0.0 { negative(mut m, "log", x, line) }
+        if x < 0.0 { doubt(mut m, "log: received negative argument", x, "", line) }
         return num.ln(x)
     }
     if function == ATAN2 {

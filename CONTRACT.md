@@ -182,6 +182,10 @@ of the four prints at most fifteen digits, and `src/num_test.lu` holds rend's ow
 seventeen. A known gap: `sin` and `cos` of a number of 1e27 or more are refused with a
 message.
 
+A number too large for `exp` is warned of, as gawk warns when its C library says so.
+Linux's does and macOS's does not, so the cases `c-math-2`, `c-math-7` and
+`c-math-far-2` differ from a gawk built on macOS, and Linux decides.
+
 `rand()`: gawk's sequence cannot be derived from its documentation, so the
 sequence is a named difference. What is checked is what POSIX promises: a value
 in [0, 1), the same sequence for the same seed, and `srand`'s return values.
