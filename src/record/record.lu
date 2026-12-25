@@ -88,6 +88,9 @@ pub struct Record {
     /// The byte before the next record, or -1 at the start of the input, where
     /// alone a `^` in RS holds.
     previous: int,
+    /// Where `chunk` has its first NUL from the record on, or its length; -1 when
+    /// that is not known. Records only move forward, so it is found once.
+    nul: int,
     /// Whether the last record was a paragraph: the empty lines after it are its
     /// own, whatever RS has become.
     after_paragraph: bool,
@@ -124,6 +127,7 @@ pub fn new() -> Record {
         field_pattern: 0,
         record_pattern: 0,
         previous: -1,
+        nul: -1,
         after_paragraph: false,
     }
 }
@@ -234,13 +238,14 @@ fn find_matches(
     hi: int,
     p: pattern.Pattern,
     mut w: re.Workspace,
+    cross: bool,
     mut starts: List[int],
     mut ends: List[int],
 ) {
     var i = lo
-    var more = pattern.solid_begin(p, mut w, bytes, lo, hi)
+    var more = pattern.solid_begin(p, mut w, bytes, lo, hi, cross)
     while more {
-        let span = pattern.solid_next(p, mut w, bytes, lo, hi, i) else {
+        let span = pattern.solid_next(p, mut w, bytes, lo, hi, i, cross) else {
             more = false
             continue
         }
@@ -258,6 +263,12 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
     if r.field_mode == PATTERN {
         let k = r.field_pattern
         pattern.ready(mut s.separators, r.patterns, k)
+        let b = r.patterns[k].terminator
+        let cross = if r.apart {
+            pattern.holds_in(r.text, b, r.lo, r.hi)
+        } else {
+            chunk_holds(mut r, b, r.lo, r.lo, r.hi)
+        }
         if r.apart {
             find_matches(
                 r.text,
@@ -265,6 +276,7 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
                 r.hi,
                 r.patterns[k],
                 mut s.separators[k],
+                cross,
                 mut r.starts,
                 mut r.ends,
             )
@@ -275,6 +287,7 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
                 r.hi,
                 r.patterns[k],
                 mut s.separators[k],
+                cross,
                 mut r.starts,
                 mut r.ends,
             )
@@ -402,16 +415,25 @@ pub fn has(mut r: Record, i: int, mut s: pattern.Spaces) -> bool {
     i <= r.starts.len
 }
 
+// Whether byte `b` is among bytes lo..hi of `chunk`, in or after a record that
+// starts at `from`.
+fn chunk_holds(mut r: Record, b: byte, from: int, lo: int, hi: int) -> bool {
+    if b as int != 0 { return pattern.holds_in(r.chunk, b, lo, hi) }
+    if r.nul < from { r.nul = bytes_find(r.chunk, 0 as byte, from) else r.chunk.len }
+    r.nul < hi && (r.nul >= lo || pattern.holds_in(r.chunk, b, lo, hi))
+}
+
 /// Whether the pattern matches field `i`, which is no NUMBER, or the whole record
 /// for 0, where it lies; `has` or `whole` has made it ready.
-pub fn matched(r: Record, i: int, p: pattern.Pattern, mut w: re.Workspace) -> bool {
+pub fn matched(mut r: Record, i: int, p: pattern.Pattern, mut w: re.Workspace) -> bool {
     let start = if i == 0 then r.lo else r.starts[i - 1]
     let end = if i == 0 then r.hi else r.ends[i - 1]
     if start < 0 { return pattern.matches(p, mut w, r.pool, -start - 1, end) }
     if r.apart {
         pattern.matches(p, mut w, r.text, start, end)
     } else {
-        pattern.matches(p, mut w, r.chunk, start, end)
+        let cross = chunk_holds(mut r, p.terminator, r.lo, start, end)
+        pattern.matches_in(p, mut w, r.chunk, start, end, cross)
     }
 }
 
@@ -520,6 +542,7 @@ fn refill(mut r: Record) -> bool ! {io} {
         r.filled = got.len
     }
     r.at = 0
+    r.nul = -1
     true
 }
 
@@ -611,11 +634,12 @@ fn separated(
     first: bool,
     p: pattern.Pattern,
     mut w: re.Workspace,
+    cross: bool,
 ) -> re.Span ! {none} {
     // The byte before the record is in view, so that `^` does not hold.
     let lo = if first then from else from - 1
-    if !pattern.solid_begin(p, mut w, bytes, lo, hi) { return none }
-    pattern.solid_next(p, mut w, bytes, lo, hi, from)?
+    if !pattern.solid_begin(p, mut w, bytes, lo, hi, cross) { return none }
+    pattern.solid_next(p, mut w, bytes, lo, hi, from, cross)?
 }
 
 // Read a record that ends at a match of a pattern. A match that reaches the end
@@ -625,18 +649,20 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
     pattern.ready(mut s.separators, r.patterns, k)
     if r.at == r.filled && !refill(mut r)? { return false }
     let first = r.previous < 0
+    let b = r.patterns[k].terminator
     if r.at > 0 || first {
         let from = r.at
-        var span = re.Span { lo: -1, hi: -1 }
-        let found = separated(
+        let low = if first then from else from - 1
+        let cross = chunk_holds(mut r, b, low, low, r.filled)
+        let span = separated(
             r.chunk,
             from,
             r.filled,
             first,
             r.patterns[k],
             mut s.separators[k],
+            cross,
         ) else re.Span { lo: -1, hi: -1 }
-        span = found
         if span.lo >= 0 && span.hi < r.filled {
             r.at = span.hi
             r.previous = r.chunk[span.hi - 1] as int
@@ -662,6 +688,7 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
             if r.text.len < 2 * searched { continue }
         }
         searched = r.text.len
+        let cross = pattern.holds_in(r.text, b, 0, r.text.len)
         let found = separated(
             r.text,
             skip,
@@ -669,6 +696,7 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
             first,
             r.patterns[k],
             mut s.separators[k],
+            cross,
         ) else re.Span { lo: -1, hi: -1 }
         if found.lo >= 0 && (found.hi < r.text.len || ended) {
             // What follows it is still in the last chunk, or is kept.
@@ -701,6 +729,7 @@ fn give_back(mut r: Record, from: int) {
     for i in 0..n { r.chunk[i] = r.text[from + i] }
     r.at = 0
     r.filled = n
+    r.nul = -1
 }
 
 /// Read the next record; false at the end of the input, with the last record

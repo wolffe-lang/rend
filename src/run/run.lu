@@ -587,9 +587,9 @@ fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool 
         return matches(m, mut s, k, text)
     }
     if k >= 0 {
-        record.matched(m.record, i, m.patterns[k], mut s.constants[k])
+        record.matched(mut m.record, i, m.patterns[k], mut s.constants[k])
     } else {
-        record.matched(m.record, i, s.made[-1 - k], mut s.beside[-1 - k])
+        record.matched(mut m.record, i, s.made[-1 - k], mut s.beside[-1 - k])
     }
 }
 

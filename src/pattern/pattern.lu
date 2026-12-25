@@ -582,15 +582,35 @@ pub fn ready(mut list: List[re.Workspace], all: List[Pattern], k: int) {
     while list.len <= k { (mut list).push(re.workspace_new(all[list.len].regex)) }
 }
 
-fn crosses(p: Pattern, text: List[byte], lo: int, hi: int) -> bool {
-    let place = bytes_find(text, p.terminator, lo) else { return false }
-    place < hi
+/// Whether bytes lo..hi hold the byte the pattern's searches stop at. Looks no
+/// further than `hi`; `bytes_find` would go on to the end of the list.
+pub fn crosses(p: Pattern, text: List[byte], lo: int, hi: int) -> bool {
+    holds_in(text, p.terminator, lo, hi)
+}
+
+/// Whether byte `b` is among bytes lo..hi.
+pub fn holds_in(text: List[byte], b: byte, lo: int, hi: int) -> bool {
+    if hi == text.len {
+        let _place = bytes_find(text, b, lo) else { return false }
+        return true
+    }
+    for i in lo..hi {
+        if text[i] == b { return true }
+    }
+    false
 }
 
 /// Whether bytes lo..hi hold a match that is not empty, before `solid_next`
-/// finds them one after another.
-pub fn solid_begin(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
-    if crosses(p, text, lo, hi) { return true }
+/// finds them one after another. `cross` is what `crosses` says of the bytes.
+pub fn solid_begin(
+    p: Pattern,
+    mut w: re.Workspace,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    cross: bool,
+) -> bool {
+    if cross { return true }
     re.line_matches(p.regex, mut w, text, lo, hi)
 }
 
@@ -602,8 +622,9 @@ pub fn solid_next(
     lo: int,
     hi: int,
     from: int,
+    cross: bool,
 ) -> re.Span ! {none} {
-    if crosses(p, text, lo, hi) { return crossing(p, text, lo, hi, from)? }
+    if cross { return crossing(p, text, lo, hi, from)? }
     re.next_span(p.regex, mut w, text, lo, hi, from)?
 }
 
@@ -615,8 +636,9 @@ fn solid(
     hi: int,
     from: int,
 ) -> re.Span ! {none} {
-    if !solid_begin(p, mut w, text, lo, hi) { return none }
-    solid_next(p, mut w, text, lo, hi, from)?
+    let cross = crosses(p, text, lo, hi)
+    if !solid_begin(p, mut w, text, lo, hi, cross) { return none }
+    solid_next(p, mut w, text, lo, hi, from, cross)?
 }
 
 // The same when the text holds the byte the engine will not cross: with another
@@ -636,8 +658,20 @@ fn crossing(p: Pattern, text: List[byte], lo: int, hi: int, from: int) -> re.Spa
 
 /// Whether the pattern matches anywhere in bytes lo..hi.
 pub fn matches(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
+    matches_in(p, mut w, text, lo, hi, crosses(p, text, lo, hi))
+}
+
+/// The same, when `crosses` has been asked already.
+pub fn matches_in(
+    p: Pattern,
+    mut w: re.Workspace,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    cross: bool,
+) -> bool {
     if p.empties == ALWAYS { return true }
-    if crosses(p, text, lo, hi) {
+    if cross {
         let _span = crossing(p, text, lo, hi, lo) else {
             return first_empty(p, text, lo, hi, lo, hi) >= 0
         }
