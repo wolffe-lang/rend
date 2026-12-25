@@ -13,6 +13,7 @@
 use digits
 use form
 use lex
+use limit
 use num
 use parse
 use pattern
@@ -87,8 +88,11 @@ pub struct Machine {
     globals: int,
     frame: int,
     top: int,
-    /// What the calls that are running take of the stack.
+    /// What the calls that are running take of the stack, what they may, and whether
+    /// that is by the system's limit yet.
     stack: int,
+    room: int,
+    asked: bool,
     /// What the last function returned.
     returned: int,
     returned_number: f64,
@@ -551,6 +555,8 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         frame: 0,
         top: program.pools.names.len,
         stack: 0,
+        room: limit.UNASKED,
+        asked: false,
         returned: record.UNSET,
         returned_number: 0.0,
         returned_text: List[byte](),
@@ -946,11 +952,10 @@ fn new_slot(mut m: Machine, name: int) -> int {
     slot
 }
 
-// A call takes some of the one stack there is, 8 MiB, more the deeper in its function
-// it stands. These are what the release build was measured to take, with room to
-// spare: a run that would pass the end stops with a message, not a fault.
-const STACK: int = 7300000
-
+// A call takes some of the one stack there is, more the deeper in its function it
+// stands. These are what the release build was measured to take, with room to spare: a
+// run that would pass the end stops with a message, not a fault. A development build
+// takes several times as much and is not covered. This goes with M8b (CONTRACT.md).
 const CALL_TAKES: int = 700
 
 const LEVEL_TAKES: int = 250
@@ -973,6 +978,16 @@ fn call_depth(program: parse.Program, at: int) -> int {
     most
 }
 
+// Whether a call that takes so much still fits. The system's limit is asked for once,
+// by the first calls to go so deep that it matters.
+fn has_room(mut m: Machine, takes: int) -> bool {
+    if !m.asked {
+        m.asked = true
+        m.room = limit.for_calls(limit.of_stack())
+    }
+    m.stack + takes <= m.room
+}
+
 // Call a function of the program's; what it returns is left in the machine. A
 // scalar is given by its value, an array or a variable never used by its place.
 fn call(
@@ -985,7 +1000,7 @@ fn call(
     let base = m.top
     let item = give(program, mut m, mut output, mut s, at)?
     let takes = m.takes[program.nodes[at].value]
-    if m.stack + takes > STACK {
+    if m.stack + takes > m.room && !has_room(mut m, takes) {
         stop(mut m, "this build has no room for function calls this deep")?
     }
     let before = m.frame
