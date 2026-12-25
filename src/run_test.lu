@@ -1,0 +1,26 @@
+//! member: false
+
+use lex
+use parse
+use run
+
+fn same(a: List[byte], text: str) -> bool {
+    if a.len != text.len { return false }
+    var i = 0
+    for b in text.bytes() {
+        if a[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+// The run's bytes go to standard output, where the oracle rows compare them;
+// here, that a run succeeds and leaves nothing behind in the buffer.
+fn main() {
+    let program = parse.program(lex.tokens("BEGIN {{ print \"a\", \"b\"; print }}".bytes()))
+    var out = run.out_new()
+    run.begins(program, mut out) else |_| { assert(false, "the run writes") }
+    assert(same(out.buf, "a b\n\n"), "OFS between, ORS after, and an empty record")
+    run.flush(mut out) else |_| { assert(false, "the flush writes") }
+    assert(out.buf.len == 0)
+}

@@ -1,0 +1,62 @@
+//! Running a parsed program: its BEGIN actions. The program is only read; what
+//! changes is one Out, always passed as `mut`, so no state is copied to make a
+//! call. Output gathers in one buffer that is written when it fills, and a
+//! long string goes straight to the descriptor instead of through the buffer
+//! byte by byte.
+
+use parse
+
+/// Buffered standard output.
+pub struct Out {
+    buf: List[byte],
+}
+
+/// An output with nothing buffered.
+pub fn out_new() -> Out {
+    Out { buf: List[byte]() }
+}
+
+// The buffer is written once it holds this many bytes; a piece at least this
+// long bypasses it.
+const FULL: int = 65536
+
+/// Write what is buffered.
+pub fn flush(mut out: Out) -> () ! {io} {
+    if out.buf.len == 0 { return }
+    fs_write_chunk(1, out.buf) else |_| { return io }
+    (mut out.buf).reset()
+}
+
+fn put(mut out: Out, bytes: List[byte]) -> () ! {io} {
+    if bytes.len >= FULL {
+        flush(mut out)?
+        fs_write_chunk(1, bytes) else |_| { return io }
+        return
+    }
+    for b in bytes { (mut out.buf).push(b) }
+    if out.buf.len >= FULL { flush(mut out)? }
+}
+
+fn print_node(program: parse.Program, at: int, mut out: Out) -> () ! {io} {
+    let first = program.nodes[at].first
+    let count = program.nodes[at].count
+    for i in 0..count {
+        // OFS, then ORS, at their first values until they can be assigned.
+        if i > 0 { (mut out.buf).push(32 as byte) }
+        let value = program.nodes[program.children[first + i]].value
+        put(mut out, program.strings[value])?
+    }
+    // In BEGIN `$0` is empty, so a bare `print` writes only ORS.
+    (mut out.buf).push(10 as byte)
+}
+
+/// Run the BEGIN actions in program order; `io` when standard output fails.
+pub fn begins(program: parse.Program, mut out: Out) -> () ! {io} {
+    for at in program.begins {
+        let first = program.nodes[at].first
+        let count = program.nodes[at].count
+        for i in 0..count {
+            print_node(program, program.children[first + i], mut out)?
+        }
+    }
+}

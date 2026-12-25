@@ -4,6 +4,9 @@
 // Clean room: POSIX.1-2024 awk, gawk's manual, NEWS and --help, and black-box
 // runs of the pinned build. No implementation's source is read (docs/SOURCES.md).
 use cli
+use lex
+use parse
+use run
 
 fn main() -> int {
     let name = env_arg0()
@@ -26,6 +29,19 @@ fn main() -> int {
         eprint("{name}: {o.problem}")
         return 2
     }
-    eprint("{name}: this build runs no program yet")
-    2
+    let tokens = lex.tokens(o.program)
+    if tokens.refused_line > 0 {
+        let what = str_from_utf8(tokens.refused) else "a byte that is not text"
+        eprint("{name}: line {tokens.refused_line}: this build does not read `{what}' yet")
+        return 2
+    }
+    let program = parse.program(tokens)
+    if program.error_line > 0 {
+        eprint("{name}: line {program.error_line}: this build does not take this syntax yet")
+        return 2
+    }
+    var out = run.out_new()
+    run.begins(program, mut out) else |_| { return 2 }
+    run.flush(mut out) else |_| { return 2 }
+    0
 }
