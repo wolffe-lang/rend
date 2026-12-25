@@ -1113,6 +1113,9 @@ fn leave_answer(
 // There are steps left: only time to free what they made.
 const MORE: int = -1
 
+// The call these were run for is over.
+const OVER: int = -2
+
 // Run steps from where the machine is until the rule's are over, or until they have made
 // so much that its turn is: MORE, or what a statement leaves to do.
 fn follow(
@@ -1120,8 +1123,10 @@ fn follow(
     mut m: Machine,
     mut s: pattern.Spaces,
     mut out: List[byte],
+    floor: int,
 ) -> int ! {halt} {
     while s.bytes < TURN_BYTES {
+        if m.deep < floor { return OVER }
         let op = program.steps[m.at].op
         let a = program.steps[m.at].a
         let b = program.steps[m.at].b
@@ -1171,6 +1176,16 @@ fn follow(
         } else if op == steps.CALL {
             s.bytes += ROUND_BYTES
             begin(program, mut m, a, b, c)?
+            let mine = m.deep
+            var code = follow(program, mut m, mut s, mut out, mine)?
+            while code == MORE {
+                region turn {
+                    var inner = pattern.spaces()
+                    code = follow(program, mut m, mut inner, mut out, mine)?
+                    sound(mut m, inner.others.stuck)?
+                }
+            }
+            if code != OVER { return code }
         } else if op == steps.RETURN {
             leave_answer(program, mut m, mut out, mut s, a)?
             if !back(mut m) { return RETURN }
@@ -1256,11 +1271,11 @@ fn stepwise(
     m.frame = base
     hide(mut m, program.hidden[k])
     m.at = start
-    var code = follow(program, mut m, mut s, mut out)?
+    var code = follow(program, mut m, mut s, mut out, 0)?
     while code == MORE {
         region turn {
             var inner = pattern.spaces()
-            code = follow(program, mut m, mut inner, mut out)?
+            code = follow(program, mut m, mut inner, mut out, 0)?
             sound(mut m, inner.others.stuck)?
         }
     }
