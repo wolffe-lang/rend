@@ -1,0 +1,132 @@
+//! The parser: tokens to a program. The tree is flat: nodes in one list,
+//! naming each other and the string pool by index, with each node's children a
+//! range of one index list. Walking it hands integers about and never copies a
+//! node's contents, and a recursive walk needs no owned subtree. The whole
+//! grammar's nodes go in the same two lists (CONTRACT.md, M1).
+
+use lex
+
+/// A statement: print its children, joined by OFS and ended by ORS.
+pub const PRINT: int = 1
+
+/// An expression: the string constant `value`.
+pub const STRING: int = 2
+
+/// An action: its children are its statements.
+pub const ACTION: int = 3
+
+/// One node: `value` is its payload; its children are
+/// Program.children[first..first + count].
+pub struct Node {
+    kind: int,
+    value: int,
+    first: int,
+    count: int,
+    line: int,
+}
+
+/// A parsed program, which running never changes.
+pub struct Program {
+    nodes: List[Node],
+    children: List[int],
+    strings: List[List[byte]],
+    /// The actions of the BEGIN patterns, in program order.
+    begins: List[int],
+    /// The line of the first token no rule takes, or 0 for a whole program.
+    error_line: int,
+}
+
+struct Parser {
+    at: int,
+}
+
+fn kind(t: List[lex.Token], p: Parser) -> int {
+    t[p.at].kind
+}
+
+// Add a node whose children are `kids`; its index.
+fn add(mut out: Program, node_kind: int, value: int, line: int, kids: List[int]) -> int {
+    let first = out.children.len
+    for k in kids { (mut out.children).push(k) }
+    (mut out.nodes).push(Node {
+        kind: node_kind,
+        value: value,
+        first: first,
+        count: kids.len,
+        line: line,
+    })
+    out.nodes.len - 1
+}
+
+fn skip_newlines(t: List[lex.Token], mut p: Parser) {
+    while t[p.at].kind == lex.NEWLINE { p.at += 1 }
+}
+
+fn skip_ends(t: List[lex.Token], mut p: Parser) {
+    while t[p.at].kind == lex.NEWLINE || t[p.at].kind == lex.SEMICOLON { p.at += 1 }
+}
+
+fn expression(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
+    let token = t[p.at]
+    if token.kind != lex.STRING { return syntax }
+    p.at += 1
+    add(mut out, STRING, token.value, token.line, List[int]())
+}
+
+fn print_statement(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
+    let line = t[p.at].line
+    p.at += 1
+    var kids = List[int]()
+    if t[p.at].kind == lex.STRING {
+        (mut kids).push(expression(t, mut p, mut out)?)
+        while t[p.at].kind == lex.COMMA {
+            p.at += 1
+            skip_newlines(t, mut p)
+            (mut kids).push(expression(t, mut p, mut out)?)
+        }
+    }
+    add(mut out, PRINT, 0, line, kids)
+}
+
+// An action, its opening brace next.
+fn action(t: List[lex.Token], mut p: Parser, mut out: Program) -> int ! {syntax} {
+    let line = t[p.at].line
+    if t[p.at].kind != lex.OPEN { return syntax }
+    p.at += 1
+    var kids = List[int]()
+    skip_ends(t, mut p)
+    while t[p.at].kind != lex.CLOSE {
+        if t[p.at].kind != lex.PRINT { return syntax }
+        (mut kids).push(print_statement(t, mut p, mut out)?)
+        let next = t[p.at].kind
+        if next != lex.NEWLINE && next != lex.SEMICOLON && next != lex.CLOSE { return syntax }
+        skip_ends(t, mut p)
+    }
+    p.at += 1
+    add(mut out, ACTION, 0, line, kids)
+}
+
+fn items(t: List[lex.Token], mut p: Parser, mut out: Program) -> () ! {syntax} {
+    skip_ends(t, mut p)
+    while t[p.at].kind != lex.END_OF_TEXT {
+        if t[p.at].kind != lex.BEGIN { return syntax }
+        p.at += 1
+        let index = action(t, mut p, mut out)?
+        (mut out.begins).push(index)
+        skip_ends(t, mut p)
+    }
+}
+
+/// Parse a lexed program. `error_line` is 0 when every token was taken.
+pub fn program(tokens: lex.Tokens) -> Program {
+    var out = Program {
+        nodes: List[Node](),
+        children: List[int](),
+        strings: copy tokens.strings,
+        begins: List[int](),
+        error_line: 0,
+    }
+    var p = Parser { at: 0 }
+    items(tokens.items, mut p, mut out) else |_| { out.error_line = tokens.items[p.at].line }
+    out
+}

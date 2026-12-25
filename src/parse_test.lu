@@ -1,0 +1,44 @@
+//! member: false
+
+use lex
+use parse
+
+fn same(a: List[byte], text: str) -> bool {
+    if a.len != text.len { return false }
+    var i = 0
+    for b in text.bytes() {
+        if a[i] != b { return false }
+        i += 1
+    }
+    true
+}
+
+fn error_line(text: str) -> int {
+    let t = lex.tokens(text.bytes())
+    assert(t.refused_line == 0)
+    parse.program(t).error_line
+}
+
+fn main() {
+    let t = lex.tokens("BEGIN {{ print \"a\", \"b\"\nprint }} BEGIN {{ }}".bytes())
+    let p = parse.program(t)
+    assert(p.error_line == 0 && p.begins.len == 2)
+    let first = copy p.nodes[p.begins[0]]
+    assert(first.kind == parse.ACTION && first.count == 2)
+    let two = copy p.nodes[p.children[first.first]]
+    assert(two.kind == parse.PRINT && two.count == 2 && two.line == 1)
+    let b = copy p.nodes[p.children[two.first + 1]]
+    assert(b.kind == parse.STRING && same(p.strings[b.value], "b"))
+    let bare = copy p.nodes[p.children[first.first + 1]]
+    assert(bare.kind == parse.PRINT && bare.count == 0 && bare.line == 2)
+    assert(p.nodes[p.begins[1]].count == 0)
+    // An empty program is whole.
+    assert(error_line("") == 0 && error_line("\n# only\n") == 0)
+    // Each of these stops at the line of the token no rule takes.
+    assert(error_line("BEGIN") == 1)
+    assert(error_line("BEGIN\n{{ }}") == 1)
+    assert(error_line("BEGIN {{\nprint \"a\" \"b\" }}") == 2)
+    assert(error_line("BEGIN {{ print \"a\", }}") == 1)
+    assert(error_line("BEGIN {{ print \"a\"") == 1)
+    assert(error_line("print") == 1)
+}
