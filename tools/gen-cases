@@ -7,7 +7,8 @@ m2-generated.jsonl: 10 separators x 24 inputs x 10 edits, every program printing
 NF and three fields before and after its edit.
 m3-generated.jsonl: 28 values in every ordered pair, each through arithmetic, comparison and
 concatenation; then seeded expressions over the same kinds of value. Nothing in them loops,
-and an expression assigns only d and e, which it reads only after it is finished.
+and an expression assigns only d and e, which it reads only after it is finished. None gives a
+not-a-number: the sign gawk prints for one is the processor's.
 m3-digits.jsonl: 20,000 seeded numbers, 500 a case, printed through eight formats.
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
@@ -151,7 +152,7 @@ VALUES = [('zero', '0'), ('one', '1'), ('minus', '-1'), ('two', '2'), ('three', 
           ('f_ten', '$1'), ('f_padded', '$2'), ('f_word', '$3'), ('f_empty', '$4'), ('f_power', '$5'), ('f_hex', '$6'),
           ('f_minus_zero', '$7'), ('f_half', '$8'), ('unset', 'u')]
 FIELDS = '10: 9 :abc::1e2:0x1A:-0:.5\n'
-WAYS = [('sums', 'print x + y, x - y, x * y; print (y + 0 ? x / y : "none"), (y + 0 ? x % y : "none"), x ^ y'),
+WAYS = [('sums', 'print x + y, x - y, x * y; print (y + 0 ? x / y : "none"), (y + 0 ? x % y : "none"), (x + 0 < 0 ? x ^ 3 : x ^ y)'),
         ('order', 'print (x < y) (x <= y) (x == y) (x != y) (x > y) (x >= y), (x && y) (x || y) !x, (x ? "t" : "f")'),
         ('join', 'z = x y; print z, z + 0, (z == x), (z < y); print -x, +y, x y + 1')]
 EXPRESSIONS = 1000
@@ -180,7 +181,7 @@ def value(rng, budget):
     if kind == 11:
         return '(%s %s %s)' % (left, rng.of(['/', '%']), rng.of(['2', '4', '0.5', '3', '-7', '$1', '"5"', 'NF', 'b']))
     if kind == 12:
-        return '(%s ^ %s)' % (rng.of(SIMPLE), rng.of(['2', '3', '0', '-1', '0.5']))
+        return '(%s ^ %s)' % (rng.of(SIMPLE), rng.of(['2', '3', '0', '1', '0.5']))
     return '(%s %s %s)' % (rng.of(['d', 'e']), rng.of(['=', '+=', '-=', '*=']), left) + rng.of([' + ', ' ', ' * ']) + rng.of(['-', '+', '!', '']) + '(' + right + ')'
 
 
