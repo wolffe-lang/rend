@@ -60,7 +60,7 @@ fn show(
     put(mut out, "\n{head}{s.name}:{number}: ")
     // A tab stays one, so that the caret stands under its place.
     for i in lo..at { (mut out).push(if s.text[i] as int == 9 then 9 as byte else 32 as byte) }
-    put(mut out, "^ ")
+    put(mut out, " ^ ")
     for b in what { (mut out).push(b) }
     (mut out).push(10 as byte)
 }
