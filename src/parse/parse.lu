@@ -515,8 +515,10 @@ fn power_tail(mut p: Parser, text: List[byte], left: int) -> int ! {halt} {
     if !arithmetic(p, 94, 94, 94) { return left }
     let line = p.scan.token_line
     advance(mut p, text)?
-    let right = signed(mut p, text)?
-    add(mut p, BINARY, 94, line, [left, right])
+    let sign = p.scan.kind == lex.NOT || arithmetic(p, 43, 45, 45)
+    let right = if sign then signed(mut p, text)? else stepped(mut p, text)?
+    let whole = add(mut p, BINARY, 94, line, [left, right])
+    power_tail(mut p, text, whole)?
 }
 
 // `-`, `+` or `!` and its operand, or a power.
