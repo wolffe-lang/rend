@@ -18,6 +18,7 @@ use parse
 use pattern
 use re
 use record
+use short
 use steps
 use stream
 use table
@@ -430,6 +431,8 @@ const TOUPPER: int = 21
 
 const SPRINTF: int = 22
 
+const GENSUB: int = 23
+
 fn function_of(name: str) -> int {
     match name {
         "length" => LENGTH,
@@ -451,6 +454,7 @@ fn function_of(name: str) -> int {
         "close" => CLOSE,
         "fflush" => FFLUSH,
         "sprintf" => SPRINTF,
+        "gensub" => GENSUB,
         "substr" => SUBSTR,
         "tolower" => TOLOWER,
         "toupper" => TOUPPER,
@@ -1504,7 +1508,7 @@ fn append_bytes(mut out: List[byte], bytes: List[byte]) {
 }
 
 // Say what is wrong with a format: `how` is what form.put gave.
-fn short(mut m: Machine, text: List[byte], how: int) -> () ! {halt} {
+fn ran_short(mut m: Machine, text: List[byte], how: int) -> () ! {halt} {
     if how == form.POSITION { stop(mut m, "this build does not take `count$' in a format")? }
     let shown = str_from_utf8(text) else "?"
     var gap = List[byte]()
@@ -1527,7 +1531,7 @@ fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> 
         let how = form.number(mut m.writer, mut m.work, mut out, x, m.ofmt, m.convfmt)
         if how != form.DONE {
             let text = copy m.ofmt.text
-            short(mut m, text, how)?
+            ran_short(mut m, text, how)?
         }
         return
     }
@@ -1540,7 +1544,7 @@ fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> 
     let how = form.number(mut m.writer, mut m.work, mut out, x, m.convfmt, plain)
     if how != form.DONE {
         let text = copy m.convfmt.text
-        short(mut m, text, how)?
+        ran_short(mut m, text, how)?
     }
 }
 
@@ -1944,7 +1948,54 @@ fn match_function(
         m.kinds[m.rlength_at] = record.NUMBER
         m.numbers[m.rlength_at] = (span.hi - span.lo) as f64
     }
+    if program.nodes[at].count > 2 {
+        let line = program.nodes[at].line
+        let third = child(program, at, 2)
+        let t = filled(program, mut m, mut output, mut s, third, line, "match: third")?
+        table.clear(mut m.tables[t])
+        if span.lo >= 0 {
+            let spans = groups(m.patterns, mut s, k, text, span)
+            for g in 0..spans.len / 2 {
+                keep_group(mut m, t, text, g, spans[2 * g], spans[2 * g + 1])
+            }
+        }
+    }
     start
+}
+
+// What the whole of a match and each group in it matched, two places for each.
+fn groups(
+    patterns: List[pattern.Pattern],
+    mut s: pattern.Spaces,
+    k: int,
+    text: List[byte],
+    span: re.Span,
+) -> List[int] {
+    let i = if k >= 0 {
+        pattern.take_apart(mut s.apart, mut s.apart_of, patterns[k], k)
+    } else {
+        pattern.take_apart(mut s.apart, mut s.apart_of, s.made[-1 - k], k)
+    }
+    short.matched(s.apart[i], text, 0, text.len, span.lo, span.hi)
+}
+
+// Put a group of a match in an array: its text, where it starts and its length. One that
+// is not in the match is not there.
+fn keep_group(mut m: Machine, t: int, text: List[byte], g: int, lo: int, hi: int) {
+    if lo < 0 { return }
+    var key = List[byte]()
+    num.put_int(mut key, g)
+    let e = table.make(mut m.tables[t], key)
+    table.put(mut m.tables[t], e, record.INPUT, 0.0, lex.slice(text, lo, hi))
+    append_bytes(mut key, m.subsep)
+    let had = key.len
+    for b in "start".bytes() { (mut key).push(b) }
+    let start = table.make(mut m.tables[t], key)
+    table.put(mut m.tables[t], start, record.NUMBER, (lo + 1) as f64, List[byte]())
+    while key.len > had { let _gone = (mut key).pop() else 0 as byte }
+    for b in "length".bytes() { (mut key).push(b) }
+    let length = table.make(mut m.tables[t], key)
+    table.put(mut m.tables[t], length, record.NUMBER, (hi - lo) as f64, List[byte]())
 }
 
 // The seed before the first `srand`, as gawk 5.4.2 reports it.
@@ -2133,6 +2184,7 @@ fn text_function(
         let count = program.nodes[at].count
         return format_items(program, mut m, mut output, mut s, at, count, mut out)?
     }
+    if function == GENSUB { return general(program, mut m, mut output, mut s, at, mut out)? }
     let text = argument_text(program, mut m, mut output, mut s, at, 0)?
     s.bytes += text.len
     if function == SUBSTR {
@@ -2220,6 +2272,143 @@ fn replace(
     }
     for k in copied..hi { (mut out).push(text[k]) }
     count
+}
+
+// gensub(r, s, h) or gensub(r, s, h, t): the text with the matches `h` says replaced, all or
+// one of them, and nothing else changed.
+fn general(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let k = wanted(program, mut m, mut output, mut s, child(program, at, 0))?
+    let with = argument_text(program, mut m, mut output, mut s, at, 1)?
+    let how = value(program, mut m, mut output, mut s, child(program, at, 2))?
+    var text = List[byte]()
+    if program.nodes[at].count > 3 {
+        append(program, mut m, mut output, mut s, child(program, at, 3), mut text, false)?
+    } else {
+        append_field(mut m, mut s, 0, mut text, false)?
+    }
+    // Which match, or 0 for all.
+    var which: int = 0
+    let letter = how.kind != record.NUMBER && how.text.len > 0 && how.text[0] as int | 32 == 103
+    if !letter {
+        let x = number_of(how)
+        which = if x >= 1e15 then 1000000000000000 else if x >= 1.0 then x as int else 1
+        if x < 1.0 || x != x {
+            let shown = str_from_utf8(text_of(mut m, how)?) else "?"
+            let where = place(m, program.nodes[at].line)
+            eprint("{m.name}: {where}warning: gensub: third argument `{shown}' treated as 1")
+        }
+    }
+    let hi = text.len
+    let cross = if k >= 0 {
+        pattern.crosses(m.patterns[k], text, 0, hi)
+    } else {
+        pattern.crosses(s.made[-1 - k], text, 0, hi)
+    }
+    var count: int = 0
+    var copied = 0
+    var from = 0
+    var ended = -1
+    let who = if k >= 0 {
+        pattern.stand_in(mut s.others, m.patterns[k], text, 0, hi, cross)
+    } else {
+        pattern.stand_in(mut s.others, s.made[-1 - k], text, 0, hi, cross)
+    }
+    let any = if k >= 0 {
+        pattern.solid_begin(m.patterns[k], mut s.constants[k], mut s.others, who, text, 0, hi)
+    } else {
+        pattern.solid_begin(s.made[-1 - k], mut s.beside[-1 - k], mut s.others, who, text, 0, hi)
+    }
+    while from <= hi && (which == 0 || count < which) {
+        let span = next_match(m.patterns, mut s, k, who, any, text, from) else { break }
+        if span.lo == span.hi && span.lo == ended {
+            from = span.lo + 1
+            ended = -1
+            continue
+        }
+        count += 1
+        if which == 0 || count == which {
+            for i in copied..span.lo { (mut out).push(text[i]) }
+            let spans = groups(m.patterns, mut s, k, text, span)
+            append_groups(mut out, with, text, spans)
+            copied = span.hi
+        }
+        ended = span.hi
+        from = if span.lo == span.hi then span.hi + 1 else span.hi
+    }
+    for i in copied..hi { (mut out).push(text[i]) }
+    s.bytes += 2 * text.len + out.len
+}
+
+// The next match of pattern `k` from `from` on.
+fn next_match(
+    patterns: List[pattern.Pattern],
+    mut s: pattern.Spaces,
+    k: int,
+    who: int,
+    any: bool,
+    text: List[byte],
+    from: int,
+) -> re.Span ! {none} {
+    if k >= 0 {
+        return pattern.find_from(
+            patterns[k],
+            mut s.constants[k],
+            mut s.others,
+            who,
+            any,
+            text,
+            0,
+            text.len,
+            from,
+        )?
+    }
+    pattern.find_from(
+        s.made[-1 - k],
+        mut s.beside[-1 - k],
+        mut s.others,
+        who,
+        any,
+        text,
+        0,
+        text.len,
+        from,
+    )?
+}
+
+// Add what `gensub` puts for a match: `&` and `\0` are the match, `\1` to `\9` its groups,
+// and a backslash before anything else is dropped.
+fn append_groups(mut out: List[byte], with: List[byte], text: List[byte], spans: List[int]) {
+    var i = 0
+    while i < with.len {
+        let c = with[i] as int
+        i += 1
+        var g = -1
+        if c == 38 {
+            g = 0
+        } else if c == 92 && i < with.len {
+            let next = with[i] as int
+            i += 1
+            if next >= 48 && next <= 57 {
+                g = next - 48
+            } else {
+                (mut out).push(next as byte)
+                continue
+            }
+        } else {
+            (mut out).push(c as byte)
+            continue
+        }
+        if 2 * g + 1 < spans.len && spans[2 * g] >= 0 {
+            for k in spans[2 * g]..spans[2 * g + 1] { (mut out).push(text[k]) }
+        }
+    }
 }
 
 // sub and gsub. The pattern, the replacement and then the place are found, in that
@@ -2315,7 +2504,8 @@ fn split(
             }
         }
     }
-    let t = split_into(program, mut m, mut output, mut s, child(program, at, 1), line)?
+    let second = child(program, at, 1)
+    let t = filled(program, mut m, mut output, mut s, second, line, "split: second")?
     var starts = List[int]()
     var ends = List[int]()
     let hi = text.len
@@ -2366,14 +2556,16 @@ fn split(
     starts.len
 }
 
-// The table `split` fills. It has its own words for what is no array.
-fn split_into(
+// The table `split` or `match` fills. They have their own words for what is no array:
+// `which` says whose argument it is.
+fn filled(
     program: parse.Program,
     mut m: Machine,
     mut output: List[byte],
     mut s: pattern.Spaces,
     at: int,
     line: int,
+    which: str,
 ) -> int ! {halt} {
     let kind = program.nodes[at].kind
     if kind == parse.INDEX {
@@ -2382,7 +2574,7 @@ fn split_into(
     }
     let slot = slot_at(m.slots, m.frame, at)
     if kind != parse.NAME || !untouched(mut m, slot) && m.kinds[slot] != ARRAY {
-        fatal(mut m, line, "split: second argument is not an array")?
+        fatal(mut m, line, "{which} argument is not an array")?
     }
     array_of(program, mut m, slot, line)?
 }
@@ -2998,7 +3190,7 @@ fn format_items(
     let had = out.len
     let how = form.put(mut m.writer, mut m.work, mut out, text, values, m.convfmt)
     s.bytes += out.len - had
-    if how != form.DONE { short(mut m, text, how)? }
+    if how != form.DONE { ran_short(mut m, text, how)? }
 }
 
 // An unredirected line goes straight into the output's buffer when nothing in it can

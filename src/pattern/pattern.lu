@@ -29,6 +29,9 @@ pub struct Pattern {
     /// where they do and matches where they do; `ends` says where they end.
     shortest: bool,
     ends: short.Program,
+    /// Where in `spelled` each of those ends, and where each group of its own begins.
+    shorts: List[int],
+    opens: List[int],
 }
 
 /// What compiling had to say.
@@ -50,6 +53,9 @@ pub struct Spaces {
     made: List[Pattern],
     beside: List[re.Workspace],
     others: Others,
+    /// Patterns taken apart into their groups, and which they are.
+    apart: List[short.Groups],
+    apart_of: List[int],
     /// How many bytes of text the turn has made and dropped, or will drop.
     bytes: int,
 }
@@ -74,6 +80,8 @@ pub fn spaces() -> Spaces {
         made: List[Pattern](),
         beside: List[re.Workspace](),
         others: others(),
+        apart: List[short.Groups](),
+        apart_of: List[int](),
         bytes: 0,
     }
 }
@@ -166,6 +174,8 @@ struct Reader {
     asserts: bool,
     /// Where in `out` each shortest-match repeat ends.
     shorts: List[int],
+    /// Where in `out` each group the pattern itself has begins.
+    opens: List[int],
 }
 
 fn refuse(mut n: Notes, problem: str) -> () ! {invalid} {
@@ -497,6 +507,7 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
         let k = r.levels.len - 1
         if c == 40 {
             (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
+            (mut r.opens).push(r.out.len)
             (mut r.out).push(40 as byte)
             r.some = false
             // Where the group starts is found again at its end.
@@ -566,6 +577,7 @@ pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
         before_last: 0,
         asserts: false,
         shorts: List[int](),
+        opens: List[int](),
     }
     (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
     let empties = translate(text, mut r, mut n)?
@@ -581,6 +593,8 @@ pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
     Pattern {
         shortest: shortest,
         ends: ends,
+        shorts: r.shorts,
+        opens: r.opens,
         text: copy text,
         regex: regex,
         empties: empties,
@@ -799,4 +813,17 @@ pub fn find_from(
     if i >= 0 { return re.Span { lo: i, hi: i } }
     if span.lo > hi { return none }
     span
+}
+
+/// Make sure pattern `k`, which is `p`, is taken apart; where among those it is.
+pub fn take_apart(
+    mut apart: List[short.Groups],
+    mut apart_of: List[int],
+    p: Pattern,
+    k: int,
+) -> int {
+    for i in 0..apart_of.len { if apart_of[i] == k { return i } }
+    (mut apart).push(short.groups_of(p.spelled, p.shorts, p.opens))
+    (mut apart_of).push(k)
+    apart.len - 1
 }

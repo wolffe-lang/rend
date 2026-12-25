@@ -775,7 +775,8 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
 fn arity(name: str) -> (int, int) {
     match name {
         "atan2" | "index" => (202, 2),
-        "match" => (202, 3),
+        "match" => (203, 3),
+        "gensub" => (304, 4),
         "close" => (101, 2),
         "gsub" | "sub" | "substr" => (203, 3),
         "split" => (203, 4),

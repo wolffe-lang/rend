@@ -271,6 +271,7 @@ fn is_place(k: Maker, at: int, i: int) -> bool {
     if kind != parse.BUILTIN { return false }
     let name = lex.builtin(k.out.nodes[at].value)
     if name == "split" { return i == 1 }
+    if name == "match" { return i == 2 }
     let under = kind_of(k, child(k, at, i))
     (name == "sub" || name == "gsub") &&
         i == 2 &&
@@ -286,7 +287,7 @@ fn is_pattern(k: Maker, at: int, i: int) -> bool {
     let name = lex.builtin(k.out.nodes[at].value)
     name == "match" && i == 1 ||
         name == "split" && i == 2 ||
-        (name == "sub" || name == "gsub") && i == 0
+        (name == "sub" || name == "gsub" || name == "gensub") && i == 0
 }
 
 fn work(what: int, at: int, a: int, b: int) -> Work {
