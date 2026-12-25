@@ -718,9 +718,10 @@ pub fn matched(g: Groups, text: List[byte], lo: int, hi: int, from: int, to: int
 // The first alternative that fits, of those that cost least.
 fn either(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
     // They hang on each other from the left, the last at the top.
+    // Those without a group are one part.
     var all = List[int]()
     var at = p.node
-    while g.nodes[at].kind == EITHER {
+    while g.nodes[at].kind == EITHER && g.holds[at] {
         (mut all).push(g.nodes[at].b)
         at = g.nodes[at].a
     }
@@ -746,7 +747,7 @@ fn either(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
 fn row(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
     var all = List[int]()
     var at = p.node
-    while g.nodes[at].kind == THEN {
+    while g.nodes[at].kind == THEN && g.holds[at] {
         (mut all).push(g.nodes[at].b)
         at = g.nodes[at].a
     }
