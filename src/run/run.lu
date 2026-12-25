@@ -81,7 +81,8 @@ pub struct Machine {
     /// The patterns written in the program, and which of them each constant is.
     patterns: List[pattern.Pattern],
     pattern_of: List[int],
-    /// Whether each node is an assignment that adds to the end of its own variable.
+    /// Whether each node is an assignment that adds to the end of its own variable,
+    /// or of its own element.
     grows: List[bool],
     /// Whether each node is a chain of joins, or a list of subscripts, in which
     /// CONVFMT or SUBSEP is assigned.
@@ -354,14 +355,86 @@ fn function_of(name: str) -> int {
     }
 }
 
-// Whether a node is `v = v x`, with any number of things joined to the end of v.
+// Whether an expression only reads: it may make an element by naming it, and
+// changes nothing else.
+fn reads(program: parse.Program, at: int) -> bool {
+    let kind = program.nodes[at].kind
+    if kind == parse.ASSIGN ||
+        kind == parse.BEFORE ||
+        kind == parse.AFTER ||
+        kind == parse.CALL ||
+        kind == parse.GETLINE ||
+        kind == parse.PIPE_GETLINE {
+        return false
+    }
+    if kind == parse.BUILTIN {
+        let function = function_of(lex.builtin(program.nodes[at].value))
+        if function != LENGTH && function != INDEX && function != INT && function < SUBSTR {
+            return false
+        }
+    }
+    for i in 0..program.nodes[at].count {
+        if !reads(program, child(program, at, i)) { return false }
+    }
+    true
+}
+
+// Whether a subscript is sure to spell the same key again, even when an element has
+// been made since.
+fn steady(program: parse.Program, at: int) -> bool {
+    let kind = program.nodes[at].kind
+    let simple = kind == parse.NAME ||
+        kind == parse.NUMBER ||
+        kind == parse.STRING ||
+        kind == parse.FIELD ||
+        kind == parse.BINARY ||
+        kind == parse.CONCAT ||
+        kind == parse.PAREN ||
+        kind == parse.INDEX
+    if !simple { return false }
+    for i in 0..program.nodes[at].count {
+        if !steady(program, child(program, at, i)) { return false }
+    }
+    true
+}
+
+// Whether two expressions are written alike.
+fn alike(program: parse.Program, a: int, b: int) -> bool {
+    let kind = program.nodes[a].kind
+    if kind != program.nodes[b].kind || program.nodes[a].count != program.nodes[b].count {
+        return false
+    }
+    // Each constant has a place of its own among the constants.
+    let x = program.nodes[a].value
+    let y = program.nodes[b].value
+    if kind == parse.NUMBER {
+        if order(program.pools.raws[x], program.pools.raws[y]) != 0 { return false }
+    } else if kind == parse.STRING {
+        if order(program.pools.strings[x], program.pools.strings[y]) != 0 { return false }
+    } else if x != y {
+        return false
+    }
+    for i in 0..program.nodes[a].count {
+        if !alike(program, child(program, a, i), child(program, b, i)) { return false }
+    }
+    true
+}
+
+// Whether a node is `v = v x`, with any number of things joined to the end of v, a
+// variable or an element.
 fn adds_to_itself(program: parse.Program, at: int) -> bool {
     if program.nodes[at].kind != parse.ASSIGN || program.nodes[at].value != 0 { return false }
     let place = child(program, at, 0)
     var joined = child(program, at, 1)
-    if program.nodes[place].kind != parse.NAME || program.nodes[joined].kind != parse.CONCAT {
-        return false
+    if program.nodes[joined].kind != parse.CONCAT { return false }
+    if program.nodes[place].kind == parse.INDEX {
+        while program.nodes[joined].kind == parse.CONCAT {
+            if !reads(program, child(program, joined, 1)) { return false }
+            joined = child(program, joined, 0)
+        }
+        return steady(program, place) && alike(program, place, joined)
     }
+    if program.nodes[place].kind != parse.NAME { return false }
     if sets_format(program, joined) { return false }
     while program.nodes[joined].kind == parse.CONCAT {
         if !leaves(program, child(program, joined, 1), program.nodes[place].value) { return false }
@@ -1870,11 +1943,28 @@ fn print_statement(
     if out.len >= FULL { flush(mut m, mut out)? }
 }
 
-// Add what is joined to a variable's text to its end, where the text lies, so that
-// a string built a piece at a time costs its length and not its square. False when
-// the variable is not plain text: the ordinary way then does it.
+// Add what is joined to a variable's text, or an element's, to its end, where the
+// text lies, so that a string built a piece at a time costs its length and not its
+// square. False when it is not plain text: the ordinary way then does it.
 fn grow(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int) -> bool ! {halt} {
-    let slot = program.nodes[child(program, at, 0)].value
+    let first = child(program, at, 0)
+    if program.nodes[first].kind == parse.INDEX {
+        let place = element(program, mut m, mut s, first)?
+        let k = (place - ELEMENT) / PER_TABLE
+        var e = (place - ELEMENT) % PER_TABLE
+        if m.tables[k].kinds[e] != record.TEXT { return false }
+        let moves = m.tables[k].moves
+        var added = List[byte]()
+        join_added(program, mut m, mut s, child(program, at, 1), mut added)?
+        s.bytes += added.len
+        // Making another element may have moved this one.
+        if m.tables[k].moves != moves {
+            e = (element(program, mut m, mut s, first)? - ELEMENT) % PER_TABLE
+        }
+        append_bytes(mut m.tables[k].texts[m.tables[k].places[e]], added)
+        return true
+    }
+    let slot = program.nodes[first].value
     if m.roles[slot] != PLAIN || m.kinds[slot] != record.TEXT { return false }
     // The pieces first, all of them: one may read the variable.
     var added = List[byte]()

@@ -250,17 +250,12 @@ pub fn put(mut out: List[byte], x: f64, f: digits.Format, mut w: digits.Work) {
 /// Write an integer's decimal digits.
 pub fn put_int(mut out: List[byte], n: int) {
     if n < 0 { (mut out).push(45 as byte) }
-    if n > -10 && n < 10 {
-        (mut out).push((48 + (if n < 0 then -n else n)) as byte)
-        return
-    }
-    var scale: int = 1
-    let size = if n < 0 then -n else n
-    while size / scale >= 10 { scale = scale * 10 }
-    while scale > 0 {
-        (mut out).push((48 + size / scale % 10) as byte)
-        scale = scale / 10
-    }
+    put_digits(mut out, if n < 0 then -n else n)
+}
+
+fn put_digits(mut out: List[byte], n: int) {
+    if n >= 10 { put_digits(mut out, n / 10) }
+    (mut out).push((48 + n % 10) as byte)
 }
 
 // A number as the sum of two doubles, some 106 bits.

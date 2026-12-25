@@ -30,6 +30,8 @@ pub struct Table {
     live: int,
     /// The entry last found, or -1: a program often asks for one twice.
     last: int,
+    /// How often entries have moved.
+    moves: int,
 }
 
 /// An empty table.
@@ -46,6 +48,7 @@ pub fn new() -> Table {
         free: List[int](),
         live: 0,
         last: -1,
+        moves: 0,
     }
 }
 
@@ -142,6 +145,7 @@ fn enlarge(mut t: Table) {
 // Move every entry down over the deleted ones, in place.
 fn compact(mut t: Table) {
     t.last = -1
+    t.moves += 1
     let all = t.hashes.len
     var kept: int = 0
     var end: int = 0
