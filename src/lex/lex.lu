@@ -224,6 +224,18 @@ pub fn pools_new() -> Pools {
     }
 }
 
+/// A line is numbered from this times the place of its source among the program's, so a
+/// line's number alone says which source it is in.
+pub const SOURCE: int = 4294967296
+
+/// Whether gawk keeps a name for itself: a word of the language or a built-in function.
+pub fn reserved(name: List[byte]) -> bool {
+    place(words(), name, 0, name.len) >= 0 ||
+        place(builtins(), name, 0, name.len) >= 0 ||
+        place(later(), name, 0, name.len) >= 0 ||
+        spells(name, 0, name.len, "func")
+}
+
 /// The start of a text, before its first token.
 pub fn scan_new() -> Scan {
     Scan {
@@ -504,15 +516,22 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     halt
 }
 
-/// A text with its escapes read as in a string constant, for `-F`.
-pub fn unescape(text: List[byte]) -> List[byte] {
+/// A text from the command line with its escapes read as in a string constant; `odd` is
+/// given the letters of those that stand for nothing.
+pub fn unescape(text: List[byte], mut odd: List[byte]) -> List[byte] {
     var quoted = "\"".bytes()
     var i = 0
     while i < text.len {
         let c = text[i] as int
         // A quote is plain here, and a backslash at the end stands for itself.
         if c == 34 || c == 92 && i + 1 == text.len { (mut quoted).push(92 as byte) }
-        (mut quoted).push(text[i])
+        // So is a newline, which a string constant cannot hold.
+        if c == 10 {
+            (mut quoted).push(92 as byte)
+            (mut quoted).push(110 as byte)
+        } else {
+            (mut quoted).push(text[i])
+        }
         if c == 92 && i + 1 < text.len {
             i += 1
             (mut quoted).push(text[i])
@@ -523,6 +542,7 @@ pub fn unescape(text: List[byte]) -> List[byte] {
     var s = scan_new()
     var p = pools_new()
     next(mut s, quoted, mut p) else |_| { return copy text }
+    for letter in p.odd { (mut odd).push(letter) }
     copy p.strings[s.value]
 }
 

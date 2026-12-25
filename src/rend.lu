@@ -9,6 +9,24 @@ use parse
 use run
 use show
 use steps
+use stream
+
+// The text of a program's file, `-` for standard input.
+fn contents(path: List[byte]) -> List[byte] ! {failed} {
+    let fd = stream.open_named(path) else |_| { return failed }
+    var all = List[byte]()
+    var more = true
+    while more {
+        let got = fs_read_chunk(fd, 65536) else |e| match e {
+            eof => List[byte](),
+            io => return failed,
+        }
+        more = got.len > 0
+        for b in got { (mut all).push(b) }
+    }
+    if fd > 2 { fs_close(fd) else |_| {} }
+    all
+}
 
 fn main() -> int {
     let name = env_arg0()
@@ -24,6 +42,7 @@ fn main() -> int {
         return 0
     }
     if o.action == "usage" {
+        if o.problem.len > 0 { eprint("{name}: {o.problem}\n") }
         for line in cli.usage_lines(name) { eprint(line) }
         return 1
     }
@@ -31,14 +50,36 @@ fn main() -> int {
         eprint("{name}: {o.problem}")
         return 2
     }
-    let program = parse.program(o.program)
+    var texts = List[List[byte]]()
+    var sources = List[str]()
+    if o.files.len == 0 {
+        (mut texts).push(copy o.program)
+        (mut sources).push("cmd. line")
+    }
+    for file in o.files {
+        let path = str_from_utf8(file) else "?"
+        if fs_is_dir(path) {
+            eprint("{name}: {path}:1: error: cannot read source file `{path}': Is a directory")
+            return 1
+        }
+        (mut texts).push(
+            contents(file) else |_| {
+                let why = os_error_text(os_error())
+                eprint("{name}: fatal: cannot open source file `{path}' for reading: {why}")
+                return 2
+            },
+        )
+        (mut sources).push(path)
+    }
+    let program = parse.program_of(texts)
     if program.fault != lex.FINE {
         let what = str_from_utf8(program.fault_text) else "a byte that is not text"
+        let where = "{sources[program.fault_line / lex.SOURCE]}:{program.fault_line % lex.SOURCE}"
         if program.fault == lex.LATER {
-            eprint("{name}: line {program.fault_line}: this build does not take `{what}' yet")
+            eprint("{name}: {where}: this build does not take `{what}' yet")
             return 2
         }
-        eprint("{name}: line {program.fault_line}: syntax error at `{what}'")
+        eprint("{name}: {where}: syntax error at `{what}'")
         return 1
     }
     if o.action == "parse" {
@@ -48,17 +89,19 @@ fn main() -> int {
     let refused = run.unfinished(program)
     if refused > 0 {
         eprint(
-            "{name}: cmd. line:{refused}: fatal: hexadecimal floating point constants require an exponent",
+            "{name}: {sources[refused / lex.SOURCE]}:{refused % lex.SOURCE}: fatal: hexadecimal floating point constants require an exponent",
         )
         return 2
     }
     let line = run.beyond(program)
     if line > 0 {
-        eprint("{name}: line {line}: this build reads this and does not run it yet")
+        let where = "{sources[line / lex.SOURCE]}:{line % lex.SOURCE}"
+        eprint("{name}: {where}: this build reads this and does not run it yet")
         return 2
     }
     let program = steps.lower_program(take program)
     var machine = run.new(program, name)
+    machine.sources = copy sources
     let wrong = run.prepare(program, mut machine)
     if wrong > 0 {
         eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
@@ -66,9 +109,9 @@ fn main() -> int {
     }
     var out = List[byte]()
     var status = 0
-    if o.separated {
-        run.separate(program, mut machine, lex.unescape(o.separator)) else |_| { status = 2 }
-    }
+    var arguments = [name.bytes()]
+    for text in o.rest { (mut arguments).push(copy text) }
+    run.given(program, mut machine, sources, o.before, arguments) else |_| { status = 2 }
     if status == 0 { run.run(program, mut machine, mut out) else |_| { status = 2 } }
     // What was printed before a run stopped is still written, and before the
     // message, as gawk does.

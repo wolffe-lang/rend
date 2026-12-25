@@ -164,6 +164,19 @@ pub struct Machine {
     status: int,
     /// Why the run stopped, or nothing.
     problem: List[byte],
+    /// What the program's sources are called in messages.
+    sources: List[str],
+    /// Which of ARGV is looked at next, and whether any was a file.
+    argument: int,
+    opened: bool,
+    /// Where the command line's variables are; and the names ENVIRON had when the commands
+    /// were last told, if the program names it.
+    argc_at: int,
+    argv_at: int,
+    environ_at: int,
+    file_at: int,
+    told: List[str],
+    tells: bool,
 }
 
 fn child(program: parse.Program, at: int, i: int) -> int {
@@ -183,14 +196,10 @@ fn role_of(name: List[byte]) -> int {
 // keep: reading it would give a wrong answer.
 fn unkept(name: List[byte]) -> bool {
     for word in [
-        "ARGC",
         "ARGIND",
-        "ARGV",
         "BINMODE",
-        "ENVIRON",
         "ERRNO",
         "FIELDWIDTHS",
-        "FILENAME",
         "FPAT",
         "FUNCTAB",
         "IGNORECASE",
@@ -605,6 +614,15 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         seed: FIRST_SEED,
         status: 0,
         problem: List[byte](),
+        sources: ["cmd. line"],
+        argument: 1,
+        opened: false,
+        argc_at: -1,
+        argv_at: -1,
+        environ_at: -1,
+        file_at: -1,
+        told: List[str](),
+        tells: false,
     }
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw)) }
     for _ in program.items { (mut m.open).push(false) }
@@ -659,6 +677,14 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         let role = role_of(program.pools.names[i])
         if role == NR { m.nr_at = i }
         if role == FNR { m.fnr_at = i }
+        let own = copy program.pools.names[i]
+        if lex.spells(own, 0, own.len, "ARGC") { m.argc_at = i }
+        if lex.spells(own, 0, own.len, "ARGV") { m.argv_at = i }
+        if lex.spells(own, 0, own.len, "FILENAME") { m.file_at = i }
+        if lex.spells(own, 0, own.len, "ENVIRON") {
+            m.environ_at = i
+            m.tells = i < program.known
+        }
         let name = copy program.pools.names[i]
         let measured = if lex.spells(name, 0, name.len, "RSTART") {
             m.rstart_at = i
@@ -710,11 +736,20 @@ fn stop(mut m: Machine, problem: str) -> () ! {halt} {
 // record has been read.
 fn place(m: Machine, line: int) -> str {
     let n = m.fnr as int
-    if n > 0 then "cmd. line:{line}: (FILENAME=- FNR={n})" else "cmd. line:{line}:"
+    if n <= 0 || line == 0 { return source(m, line) }
+    let name = str_from_utf8(m.texts[m.file_at]) else "?"
+    "{source(m, line)}(FILENAME={name} FNR={n}) "
+}
+
+// A line of the program and the source it is in; nothing for 0, which is the command
+// line's own.
+fn source(m: Machine, line: int) -> str {
+    if line == 0 { return "" }
+    "{m.sources[line / lex.SOURCE]}:{line % lex.SOURCE}: "
 }
 
 fn fatal(mut m: Machine, line: int, what: str) -> () ! {halt} {
-    let whole = "{place(m, line)} fatal: {what}"
+    let whole = "{place(m, line)}fatal: {what}"
     stop(mut m, whole)?
 }
 
@@ -727,14 +762,14 @@ fn escapes(mut m: Machine, n: pattern.Notes, line: int) {
         let where = place(m, line)
         let c = letter as int
         if c == 120 || c == 117 {
-            eprint("{m.name}: {where} warning: no hex digits in `\\{shown}' escape sequence")
+            eprint("{m.name}: {where}warning: no hex digits in `\\{shown}' escape sequence")
         } else if c == 56 || c == 57 {
             eprint(
-                "{m.name}: {where} warning: regexp escape sequence `\\{shown}' treated as plain `{shown}'",
+                "{m.name}: {where}warning: regexp escape sequence `\\{shown}' treated as plain `{shown}'",
             )
         } else {
             eprint(
-                "{m.name}: {where} warning: regexp escape sequence `\\{shown}' is not a known regexp operator",
+                "{m.name}: {where}warning: regexp escape sequence `\\{shown}' is not a known regexp operator",
             )
         }
     }
@@ -752,7 +787,7 @@ fn holds(list: List[byte], b: byte) -> bool {
 fn odd_escapes(
     program: parse.Program,
     mut said: List[byte],
-    name: str,
+    m: Machine,
     raw: int,
     from: int,
 ) -> int {
@@ -764,14 +799,14 @@ fn odd_escapes(
         let shown = str_from_utf8([letter]) else "?"
         if letter as int == 120 || letter as int == 117 {
             eprint(
-                "{name}: cmd. line:{line}: warning: no hex digits in `\\{shown}' escape sequence",
+                "{m.name}: {source(m, line)}warning: no hex digits in `\\{shown}' escape sequence",
             )
             continue
         }
         if holds(said, letter) { continue }
         (mut said).push(letter)
         eprint(
-            "{name}: cmd. line:{line}: warning: escape sequence `\\{shown}' treated as plain `{shown}'",
+            "{m.name}: {source(m, line)}warning: escape sequence `\\{shown}' treated as plain `{shown}'",
         )
     }
     k
@@ -792,7 +827,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     var said = List[byte]()
     var odd = 0
     for raw in 0..used.len {
-        odd = odd_escapes(program, mut said, m.name, raw, odd)
+        odd = odd_escapes(program, mut said, m, raw, odd)
         if used[raw] < 0 { continue }
         let node = copy program.nodes[used[raw]]
         let text = copy program.pools.raws[raw]
@@ -802,12 +837,12 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
             if n.later {
                 stop(
                     mut m,
-                    "line {node.line}: this build does not take {n.problem} yet",
+                    "{source(m, node.line)}this build does not take {n.problem} yet",
                 ) else |_| {}
                 return 2
             }
             let shown = str_from_utf8(text) else "?"
-            stop(mut m, "cmd. line:{node.line}: error: {n.problem}: /{shown}/") else |_| {}
+            stop(mut m, "{source(m, node.line)}error: {n.problem}: /{shown}/") else |_| {}
             return 1
         }
         escapes(mut m, n, node.line)
@@ -1039,7 +1074,7 @@ fn begin(program: parse.Program, mut m: Machine, at: int, item: int, answer: int
         let name = str_from_utf8(program.pools.names[program.nodes[at].value]) else "?"
         let where = place(m, line)
         eprint(
-            "{m.name}: {where} warning: function `{name}' called with more arguments than declared",
+            "{m.name}: {where}warning: function `{name}' called with more arguments than declared",
         )
     }
     let base = m.top - (if given < most then given else most)
@@ -1862,7 +1897,7 @@ fn doubt(mut m: Machine, before: str, x: f64, after: str, line: int) {
     }
     let text = str_from_utf8(shown) else "?"
     let where = place(m, line)
-    eprint("{m.name}: {where} warning: {before} {text}{after}")
+    eprint("{m.name}: {where}warning: {before} {text}{after}")
 }
 
 fn argument_text(
@@ -2702,7 +2737,7 @@ fn warn(mut m: Machine, which: str, text: List[byte], line: int) {
     }
     (mut m.warned).push(copy text)
     let shown = str_from_utf8(text) else "?"
-    eprint("{m.name}: {place(m, line)} warning: bad `{which}' specification `{shown}'")
+    eprint("{m.name}: {place(m, line)}warning: bad `{which}' specification `{shown}'")
 }
 
 fn set_format(mut m: Machine, role: int, text: List[byte], line: int) {
@@ -2915,6 +2950,7 @@ fn output_place(
     let command = way == lex.PIPE
     let k = stream.find_out(m.streams.outs, name, command)
     if k >= 0 { return k }
+    if command { tell(mut m) }
     if name.len == 0 {
         let sign = if command then "|" else if way == lex.APPEND then ">>" else ">"
         fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
@@ -2961,13 +2997,11 @@ fn line_read(
     }
     var got = List[byte]()
     if !named {
-        let more = if kept {
-            record.next_beside(mut m.record, mut s, mut got) else |_| { return -1.0 }
-        } else {
-            record.next(mut m.record, mut s) else |_| { return -1.0 }
+        let more = read_main(program, mut m, mut s, kept, mut got) else |e| match e {
+            io => return -1.0,
+            halt => return halt,
         }
         if !more { return 0.0 }
-        count_record(mut m)
     } else {
         var k = stream.find_in(m.streams.ins, name, command)
         if k < 0 {
@@ -2975,6 +3009,7 @@ fn line_read(
                 let sign = if command then "|" else "<"
                 fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
             }
+            if command { tell(mut m) }
             k = stream.open_in(mut m.streams, name, command) else |_| { return -1.0 }
         }
         let more = stream.next(
@@ -3013,6 +3048,7 @@ fn stream_function(
     let given = program.nodes[at].count > 0
     if given { append(program, mut m, mut output, mut s, child(program, at, 0), mut name, false)? }
     if function == SYSTEM {
+        tell(mut m)
         let status = stream.system(mut m.streams, mut output, name) else |_| {
             stop(mut m, "this build cannot run that command")?
             return halt
@@ -3033,12 +3069,12 @@ fn stream_function(
     let where = place(m, line)
     if k == -stream.NOWHERE {
         eprint(
-            "{m.name}: {where} warning: fflush: `{shown}' is not an open file, pipe or co-process",
+            "{m.name}: {where}warning: fflush: `{shown}' is not an open file, pipe or co-process",
         )
     } else {
         let what = if m.streams.ins[-1 - k].command then "pipe" else "file"
         eprint(
-            "{m.name}: {where} warning: fflush: cannot flush: {what} `{shown}' opened for reading, not writing",
+            "{m.name}: {where}warning: fflush: cannot flush: {what} `{shown}' opened for reading, not writing",
         )
     }
     -1.0
@@ -3439,19 +3475,23 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
     while more {
         region turn {
             var s = pattern.spaces()
+            var none = List[byte]()
             var left = TURN
             while more && left > 0 && s.bytes < TURN_BYTES {
                 left -= 1
-                more = record.next(mut m.record, mut s) else |_| {
-                    stop(mut m, "standard input cannot be read")?
-                    return halt
+                more = read_main(program, mut m, mut s, false, mut none) else |e| match e {
+                    io => {
+                        let name = str_from_utf8(m.texts[m.file_at]) else "?"
+                        stop(mut m, "{name} cannot be read")?
+                        return halt
+                    },
+                    halt => return halt,
                 }
                 if more {
-                    count_record(mut m)
                     code = items(program, mut m, mut s, parse.RULE, mut out)?
-                    // Standard input is the only file there is.
+                    // What is left of this file is not read.
                     if code == NEXTFILE { record.finish(mut m.record) }
-                    if code == EXIT || code == NEXTFILE { more = false }
+                    if code == EXIT { more = false }
                 }
                 sound(mut m, s.others.stuck)?
             }
@@ -3480,14 +3520,217 @@ pub fn close(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     flush(mut m, mut out)?
 }
 
-/// Set FS from the command line's `-F`.
-pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () ! {halt} {
-    var s = pattern.spaces()
-    let v = form.Value { kind: record.TEXT, number: 0.0, text: text }
-    for slot in 0..m.roles.len {
-        if m.roles[slot] == FS { return assign(program, mut m, mut s, -1 - slot, v, 0)? }
+// A variable's number as the command line's reader takes it: that of text which is no
+// number is 0.
+fn plain_number(m: Machine, slot: int) -> f64 {
+    let kind = m.kinds[slot]
+    if kind == record.NUMBER { return m.numbers[slot] }
+    if kind != record.INPUT { return 0.0 }
+    num.parse(m.texts[slot], 0, m.texts[slot].len)
+}
+
+/// Give the machine what the command line holds: the sources' names, the environment and
+/// ARGV. `before` are the assignments of `-v` and `-F`, which come between the two.
+pub fn given(
+    program: parse.Program,
+    mut m: Machine,
+    sources: List[str],
+    before: List[List[byte]],
+    arguments: List[List[byte]],
+) -> () ! {halt} {
+    m.sources = copy sources
+    // Nothing is read yet: the first file is looked for when a record is wanted.
+    record.finish(mut m.record)
+    let environ = array_of(program, mut m, m.environ_at, 0)?
+    for pair in env_vars() {
+        let bytes = pair.bytes()
+        var at = 0
+        while at < bytes.len && bytes[at] as int != 61 { at += 1 }
+        let key = lex.slice(bytes, 0, at)
+        let text = lex.slice(bytes, at + 1, bytes.len)
+        let e = table.make(mut m.tables[environ], key)
+        table.put(mut m.tables[environ], e, record.INPUT, 0.0, text)
+        if m.tells { (mut m.told).push(str_from_utf8(key) else "") }
     }
-    assign_special(mut m, mut s, FS, v, 0)?
+    var s = pattern.spaces()
+    for text in before { set_from(program, mut m, mut s, text)? }
+    if m.kinds[m.argv_at] != ARRAY {
+        m.kinds[m.argv_at] = record.UNSET
+        m.read[m.argv_at] = false
+    }
+    let argv = array_of(program, mut m, m.argv_at, 0)?
+    for i in 0..arguments.len {
+        var key = List[byte]()
+        num.put_int(mut key, i)
+        let e = table.make(mut m.tables[argv], key)
+        table.put(mut m.tables[argv], e, record.INPUT, 0.0, arguments[i])
+    }
+    m.kinds[m.argc_at] = record.NUMBER
+    m.numbers[m.argc_at] = arguments.len as f64
+}
+
+// Let the commands that are started see ENVIRON as it is now.
+fn tell(mut m: Machine) {
+    if !m.tells { return }
+    let k = m.table_of[m.environ_at]
+    for name in m.told {
+        if table.find(mut m.tables[k], name.bytes()) < 0 { env_unset(name) else |_| {} }
+    }
+    (mut m.told).reset()
+    var keys = List[byte]()
+    var ends = List[int]()
+    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    for i in 0..ends.len {
+        let key = lex.slice(keys, if i == 0 then 0 else ends[i - 1], ends[i])
+        let name = str_from_utf8(key) else { continue }
+        let e = table.find(mut m.tables[k], key)
+        var text = List[byte]()
+        let where = ELEMENT + k * PER_TABLE + e
+        append_element(mut m, where, mut text, false) else |_| {}
+        let value = str_from_utf8(text) else { continue }
+        env_set(name, value) else |_| {}
+        (mut m.told).push(copy name)
+    }
+}
+
+// Where the `=` of `name=value` is, or -1 when a text is not one.
+fn assigns(text: List[byte]) -> int {
+    if text.len == 0 || !lex.is_letter(text[0]) { return -1 }
+    var i = 1
+    while i < text.len {
+        let c = text[i] as int
+        if c == 61 { return i }
+        if !lex.is_letter(text[i]) && !(c >= 48 && c <= 57) { return -1 }
+        i += 1
+    }
+    -1
+}
+
+// Do what `name=value` says, from an option or from among the files.
+fn set_from(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    text: List[byte],
+) -> () ! {halt} {
+    let at = assigns(text)
+    if at < 0 {
+        var end = 0
+        while end < text.len && text[end] as int != 61 { end += 1 }
+        let shown = str_from_utf8(lex.slice(text, 0, end)) else "?"
+        fatal(mut m, 0, "`{shown}' is not a legal variable name")?
+    }
+    let name = lex.slice(text, 0, at)
+    let shown = str_from_utf8(name) else "?"
+    if lex.reserved(name) {
+        fatal(mut m, 0, "cannot use gawk builtin `{shown}' as variable name")?
+    }
+    for item in program.items {
+        if program.nodes[item].kind == parse.FUNCTION &&
+            order(program.pools.names[program.nodes[item].value], name) == 0 {
+            fatal(mut m, 0, "cannot use function `{shown}' as variable name")?
+        }
+    }
+    var odd = List[byte]()
+    let worth = lex.unescape(lex.slice(text, at + 1, text.len), mut odd)
+    for letter in odd {
+        let c = str_from_utf8([letter]) else "?"
+        eprint("{m.name}: warning: escape sequence `\\{c}' treated as plain `{c}'")
+    }
+    let v = form.Value { kind: record.INPUT, number: 0.0, text: worth }
+    for slot in 0..program.pools.names.len {
+        if order(program.pools.names[slot], name) == 0 {
+            return assign(program, mut m, mut s, -1 - slot, v, 0)?
+        }
+    }
+    // A variable the program does not name matters only when it is a special one.
+    let role = role_of(name)
+    if role != PLAIN { assign_special(mut m, mut s, role, v, 0)? }
+}
+
+// Go on to the next file the command line names, doing the assignments on the way; false
+// when there is none left. Without any, standard input is the one.
+fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> bool ! {halt} {
+    record.set_aside(mut m.record)
+    if m.record.fd > 2 { fs_close(m.record.fd) else |_| {} }
+    m.record.fd = 0
+    while true {
+        if m.argument as f64 >= plain_number(m, m.argc_at) {
+            if m.opened { return false }
+            begin_file(mut m, "-".bytes(), 0)
+            return true
+        }
+        var key = List[byte]()
+        num.put_int(mut key, m.argument)
+        m.argument += 1
+        let k = m.table_of[m.argv_at]
+        let e = table.find(mut m.tables[k], key)
+        if e < 0 { continue }
+        var name = List[byte]()
+        append_element(mut m, ELEMENT + k * PER_TABLE + e, mut name, false)?
+        if name.len == 0 { continue }
+        if assigns(name) >= 0 {
+            set_from(program, mut m, mut s, name)?
+            continue
+        }
+        m.opened = true
+        m.fnr = 0.0
+        let shown = str_from_utf8(name) else {
+            stop(mut m, "this build does not open a file whose name is not UTF-8")?
+            return halt
+        }
+        if fs_is_dir(shown) {
+            let where = place(m, m.line)
+            eprint(
+                "{m.name}: {where}warning: command line argument `{shown}' is a directory: skipped",
+            )
+            continue
+        }
+        let fd = stream.open_named(name) else |_| {
+            let why = os_error_text(os_error())
+            fatal(mut m, m.line, "cannot open file `{shown}' for reading: {why}")?
+            return halt
+        }
+        begin_file(mut m, name, fd)
+        return true
+    }
+    false
+}
+
+fn begin_file(mut m: Machine, name: List[byte], fd: int) {
+    m.opened = true
+    m.fnr = 0.0
+    if m.fnr_at >= 0 {
+        m.kinds[m.fnr_at] = record.NUMBER
+        m.numbers[m.fnr_at] = 0.0
+    }
+    m.kinds[m.file_at] = record.TEXT
+    table.keep(mut m.texts[m.file_at], name)
+    record.read_from(mut m.record, fd)
+}
+
+// Read the main input's next record, of this file or of one after it: the current record,
+// or `got` when that is to stay as it is.
+fn read_main(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    beside: bool,
+    mut got: List[byte],
+) -> bool ! {halt, io} {
+    while true {
+        let more = if beside {
+            record.next_beside(mut m.record, mut s, mut got)?
+        } else {
+            record.next(mut m.record, mut s)?
+        }
+        if more {
+            count_record(mut m)
+            return true
+        }
+        if !open_next(program, mut m, mut s)? { return false }
+    }
+    false
 }
 
 /// Run the program: BEGIN, the records when a rule or END wants them, END. When

@@ -280,6 +280,15 @@ pub fn flush(mut t: Streams, mut output: List[byte], k: int) -> bool {
     true
 }
 
+/// Open a file that the command line names: its handle, 0 for `-`.
+pub fn open_named(name: List[byte]) -> int ! {failed} {
+    let known = descriptor(name, 0)
+    if known == 0 { return 0 }
+    if known > 0 { return fs_adopt(known) else |_| { return failed } }
+    let path = str_from_utf8(name) else { return failed }
+    fs_open(path) else |_| { return failed }
+}
+
 /// Open a file or start a command to read; its place, or `failed`.
 pub fn open_in(mut t: Streams, name: List[byte], command: bool) -> int ! {failed} {
     var fd = -1

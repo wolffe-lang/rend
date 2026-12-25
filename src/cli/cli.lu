@@ -1,21 +1,23 @@
-//! The command line: `-F` with a separator, the program text as the first
-//! operand, `--version` and `--help`. The other options of awk (`-v`, `-f`) and every operand after
-//! the program is refused by name until its milestone (CONTRACT.md, M9).
-//! `--rend-parse` is rend's own: it prints the program back as it was read. The
-//! version and help texts are rend's own.
+//! The command line: awk's options, the program, and what is left for the program to
+//! read. gawk's own options are refused by name (CONTRACT.md, M9). `--rend-parse` is
+//! rend's own: it prints the program back as it was read. The version, help and usage
+//! texts are rend's own.
 
 /// What the command line asks for.
 pub struct Options {
-    /// "run", "parse" (print the program back), "version", "help", "usage" (no
-    /// program) or "refused".
+    /// "run", "parse" (print the program back), "version", "help", "usage" (it cannot be
+    /// read) or "refused".
     action: str,
-    /// The program text, for "run" and "parse".
+    /// The program text, when it is no file's.
     program: List[byte],
-    /// What is refused, for "refused".
+    /// The files the program is in, for `-f`.
+    files: List[List[byte]],
+    /// Why, for "refused" and "usage", or nothing.
     problem: str,
-    /// The last `-F`'s text as given, when there was one.
-    separated: bool,
-    separator: List[byte],
+    /// What `-v` and `-F` set, in order, each as `name=value`.
+    before: List[List[byte]],
+    /// What is left for ARGV, from 1 on.
+    rest: List[List[byte]],
 }
 
 /// The version text: rend's own, not gawk's.
@@ -26,23 +28,30 @@ pub fn version_lines() -> List[str] {
 /// The usage text for an invocation named `name`.
 pub fn usage_lines(name: str) -> List[str] {
     [
-        "Usage: {name} [-F separator] 'program'",
+        "Usage: {name} [option...] 'program' [file | name=value]...",
+        "       {name} [option...] -f progfile [file | name=value]...",
         "",
-        "  -F separator   set FS, to one character for now",
-        "      --help     display this help and exit",
+        "  -F separator, --field-separator=separator",
+        "                 set FS",
+        "  -f progfile, --file=progfile",
+        "                 read the program from a file; again for one that is in several",
+        "  -v name=value, --assign=name=value",
+        "                 set a variable before BEGIN runs",
+        "  -h, --help     display this help and exit",
         "      --rend-parse 'program'",
         "                 print the program as rend reads it, every operator in",
         "                 parentheses, and do not run it",
-        "      --version  output version information and exit",
+        "  -V, --version  output version information and exit",
         "",
-        "This build of rend reads the whole language and runs all of it but some of",
-        "awk's variables. What is still to come is listed in CONTRACT.md.",
+        "Without a file, or for the file `-', standard input is read.",
+        "This build of rend runs all of awk but some of gawk's own variables and",
+        "functions. What is still to come is listed in CONTRACT.md.",
         "rend home page: <https://github.com/wolffe-lang/rend>.",
     ]
 }
 
-fn is(arg: List[byte], text: str) -> bool {
-    if arg.len != text.len { return false }
+fn starts(arg: List[byte], text: str) -> bool {
+    if arg.len < text.len { return false }
     var i = 0
     for b in text.bytes() {
         if arg[i] != b { return false }
@@ -51,48 +60,158 @@ fn is(arg: List[byte], text: str) -> bool {
     true
 }
 
+fn is(arg: List[byte], text: str) -> bool {
+    arg.len == text.len && starts(arg, text)
+}
+
 fn plain(action: str) -> Options {
     Options {
         action: action,
         program: List[byte](),
+        files: List[List[byte]](),
         problem: "",
-        separated: false,
-        separator: List[byte](),
+        before: List[List[byte]](),
+        rest: List[List[byte]](),
     }
 }
 
-fn refused(problem: str) -> Options {
-    var o = plain("refused")
+fn because(action: str, problem: str) -> Options {
+    var o = plain(action)
     o.problem = problem
     o
 }
 
+fn from(arg: List[byte], at: int) -> List[byte] {
+    var out = List[byte]()
+    for i in at..arg.len { (mut out).push(arg[i]) }
+    out
+}
+
+// The letter of the option with a value that a long one stands for, or 0; its value when
+// it is in the same argument begins after the name and a `=`.
+fn long_letter(arg: List[byte]) -> (int, int) {
+    if starts(arg, "--field-separator") { return (70, 17) }
+    if starts(arg, "--assign") { return (118, 8) }
+    if starts(arg, "--file") { return (102, 6) }
+    (0, 0)
+}
+
+// Whether a letter is an option of gawk's that this does not have.
+fn gawks(letter: int) -> bool {
+    for b in "bcCdDeEgiIklLMnNoOpPrsStW".bytes() {
+        if b as int == letter { return true }
+    }
+    false
+}
+
+fn gawks_long(arg: List[byte]) -> bool {
+    for name in [
+        "bignum",
+        "characters-as-bytes",
+        "copyright",
+        "csv",
+        "debug",
+        "dump-variables",
+        "exec",
+        "gen-pot",
+        "include",
+        "lint",
+        "lint-old",
+        "load",
+        "no-optimize",
+        "non-decimal-data",
+        "optimize",
+        "persist",
+        "posix",
+        "pretty-print",
+        "profile",
+        "re-interval",
+        "sandbox",
+        "source",
+        "trace",
+        "traditional",
+        "use-lc-numeric",
+    ] {
+        let whole = "--{name}"
+        if is(arg, whole) || starts(arg, "{whole}=") { return true }
+    }
+    false
+}
+
 /// Read the arguments after argv[0].
 pub fn parse(args: List[List[byte]]) -> Options {
-    if args.len == 0 { return plain("usage") }
-    if is(args[0], "--version") { return plain("version") }
-    if is(args[0], "--help") { return plain("help") }
-    let parsing = is(args[0], "--rend-parse")
-    var o = plain(if parsing then "parse" else "run")
-    var at = if parsing then 1 else 0
-    while !parsing && at < args.len && args[at].len > 1 && args[at][0] as int == 45 {
+    if args.len > 0 && is(args[0], "--rend-parse") {
+        if args.len != 2 { return plain("usage") }
+        var o = plain("parse")
+        o.program = copy args[1]
+        return o
+    }
+    var o = plain("run")
+    var at = 0
+    while at < args.len && args[at].len > 1 && args[at][0] as int == 45 {
         if is(args[at], "--") {
             at += 1
             break
         }
-        if args[at][1] as int != 70 { return refused("this build takes no option but -F yet") }
-        if args[at].len > 2 {
-            o.separator = args[at][2..args[at].len]
-        } else {
-            at += 1
-            if at == args.len { return plain("usage") }
-            o.separator = copy args[at]
+        if is(args[at], "--version") || is(args[at], "-V") { return plain("version") }
+        if is(args[at], "--help") || is(args[at], "-h") { return plain("help") }
+        let shown = str_from_utf8(args[at]) else "?"
+        var letter = args[at][1] as int
+        var joined = args[at].len > 2
+        var begins = 2
+        if letter == 45 {
+            let (known, end) = long_letter(args[at])
+            letter = if args[at].len == end || args[at].len > end && args[at][end] as int == 61 {
+                known
+            } else {
+                0
+            }
+            if letter == 0 {
+                if gawks_long(args[at]) {
+                    return because("refused", "this build does not take the option {shown}")
+                }
+                return plain("usage")
+            }
+            joined = args[at].len > end
+            begins = end + 1
         }
-        o.separated = true
+        if letter != 70 && letter != 102 && letter != 118 {
+            if gawks(letter) {
+                return because("refused", "this build does not take the option {shown}")
+            }
+            return plain("usage")
+        }
+        var worth = from(args[at], if joined then begins else args[at].len)
+        if !joined {
+            at += 1
+            if at == args.len {
+                let which = str_from_utf8([letter as byte]) else "?"
+                return because("usage", "option requires an argument -- {which}")
+            }
+            worth = copy args[at]
+        }
+        at += 1
+        if letter == 102 {
+            (mut o.files).push(worth)
+        } else if letter == 70 {
+            var whole = "FS=".bytes()
+            for b in worth { (mut whole).push(b) }
+            (mut o.before).push(whole)
+        } else {
+            var some = false
+            for b in worth { if b as int == 61 { some = true } }
+            if !some {
+                let given = str_from_utf8(worth) else "?"
+                return because("usage", "`{given}' argument to `-v' not in `var=value' form")
+            }
+            (mut o.before).push(worth)
+        }
+    }
+    if o.files.len == 0 {
+        if at == args.len { return plain("usage") }
+        o.program = copy args[at]
         at += 1
     }
-    if at == args.len { return plain("usage") }
-    if args.len > at + 1 { return refused("this build takes no operand after the program yet") }
-    o.program = copy args[at]
+    for i in at..args.len { (mut o.rest).push(copy args[i]) }
     o
 }

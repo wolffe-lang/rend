@@ -8,26 +8,38 @@ fn args(xs: List[str]) -> List[List[byte]] {
     out
 }
 
+fn action(xs: List[str]) -> str {
+    cli.parse(args(xs)).action
+}
+
+fn shown(list: List[List[byte]]) -> str {
+    var all = ""
+    for text in list { all = "{all}[{str_from_utf8(text) else "?"}]" }
+    all
+}
+
 fn main() {
-    assert(cli.parse(args([])).action == "usage")
-    assert(cli.parse(args(["--version"])).action == "version")
-    assert(cli.parse(args(["--help", "x"])).action == "help")
-    let run = cli.parse(args(["BEGIN"]))
-    assert(run.action == "run" && run.program.len == 5)
+    assert(action([]) == "usage" && action(["--"]) == "usage")
+    assert(action(["--version"]) == "version" && action(["-F:", "-V", "x"]) == "version")
+    assert(action(["--help", "x"]) == "help" && action(["x", "--help"]) == "run")
+    let run = cli.parse(args(["BEGIN", "a", "x=1", "-F:"]))
+    assert(run.action == "run" && run.program.len == 5 && shown(run.rest) == "[a][x=1][-F:]")
     // `--` ends the options, so a program may start with a minus sign.
     let ended = cli.parse(args(["--", "-x"]))
     assert(ended.action == "run" && ended.program.len == 2)
-    assert(cli.parse(args(["--"])).action == "usage")
     // rend's own option takes the program whole, whatever it starts with.
-    let shown = cli.parse(args(["--rend-parse", "-x"]))
-    assert(shown.action == "parse" && shown.program.len == 2)
-    assert(cli.parse(args(["--rend-parse"])).action == "usage")
-    let joined = cli.parse(args(["-F:", "x"]))
-    assert(joined.action == "run" && joined.separated && joined.separator.len == 1)
-    let apart = cli.parse(args(["-F,", "-F", "t", "--", "-x"]))
-    assert(apart.program.len == 2 && apart.separator.len == 1)
-    assert(cli.parse(args(["-F"])).action == "usage" && cli.parse(args(["-F:"])).action == "usage")
-    // What this build cannot do yet is refused, never ignored.
-    assert(cli.parse(args(["-v", "a=1", "x"])).action == "refused")
-    assert(cli.parse(args(["x", "file"])).action == "refused")
+    let own = cli.parse(args(["--rend-parse", "-x"]))
+    assert(own.action == "parse" && own.program.len == 2 && action(["--rend-parse"]) == "usage")
+    // What is set stays in order, `-F` among the rest.
+    let set = cli.parse(args(["-F:", "-v", "a=1", "--assign=b=2", "-F", "t", "p"]))
+    assert(shown(set.before) == "[FS=:][a=1][b=2][FS=t]" && set.program.len == 1)
+    // With `-f` there is no program among the arguments.
+    let filed = cli.parse(args(["-f", "p", "-fq", "--file", "r", "a"]))
+    assert(shown(filed.files) == "[p][q][r]" && shown(filed.rest) == "[a]")
+    // An option without its value, and one there is not.
+    assert(cli.parse(args(["-F"])).problem == "option requires an argument -- F")
+    assert(cli.parse(args(["-v", "x", "p"])).action == "usage")
+    assert(action(["-z", "p"]) == "usage" && action(["--files", "p"]) == "usage")
+    // What gawk has and this does not is refused, never ignored.
+    assert(action(["-M", "p"]) == "refused" && action(["--lint=fatal", "p"]) == "refused")
 }

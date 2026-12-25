@@ -44,11 +44,11 @@ fn main() {
             0,
     )
     assert(
-        beyond("BEGIN {{ }}\nBEGIN {{ x = y in ENVIRON }}") == 2 &&
-            beyond("{{ x = ARGV[1] }}") == 1 &&
+        beyond("BEGIN {{ }}\nBEGIN {{ x = y in SYMTAB }}") == 2 &&
+            beyond("{{ x = SYMTAB[1] }}") == 1 &&
             beyond("{{ delete PROCINFO }}") == 1 &&
             beyond("{{ (1, 2) in SYMTAB }}") == 1 &&
-            beyond("{{ for (k in ENVIRON) x }}") == 1,
+            beyond("{{ for (k in SYMTAB) x }}") == 1,
     )
     assert(beyond("{{ gsub(/a/, \"b\", $2); print substr($0, 2), length, rand() }}") == 0)
     assert(
@@ -61,7 +61,7 @@ fn main() {
             beyond("{{ x = sprintf(\"a\") system(\"b\") close(\"c\"); fflush() }}") == 0 &&
             beyond("function f(a) {{ return a[1] }}\n{{ x = f(y) }}") == 0,
     )
-    assert(beyond("{{ print \"\\u00e9\" }}") == 1 && beyond("{{ print FILENAME }}") == 1)
+    assert(beyond("{{ print \"\\u00e9\" }}") == 1 && beyond("{{ print ERRNO }}") == 1)
     assert(beyond("{{ print 0x10 % 010 ^ 2 / 3, !a && b || c ? d : e < f }}") == 0)
     assert(run.unfinished(parse.program("BEGIN {{ x\ny = 0x1.8 }}".bytes())) == 2)
     assert(run.unfinished(parse.program("BEGIN {{ y = 0x1.8p1 1.8 }}".bytes())) == 0)

@@ -802,6 +802,24 @@ fn give_back(mut r: Record, from: int) {
     r.nul = -1
 }
 
+/// Keep the current record in a buffer of its own: another input is about to be read into
+/// the one it may lie in.
+pub fn set_aside(mut r: Record) {
+    if r.apart { return }
+    (mut r.text).reset()
+    copy_range(mut r.text, r.chunk, r.lo, r.hi)
+    for i in 0..r.starts.len {
+        if r.starts[i] >= 0 {
+            r.starts[i] -= r.lo
+            r.ends[i] -= r.lo
+        }
+    }
+    if r.next >= 0 { r.next -= r.lo }
+    r.apart = true
+    r.hi -= r.lo
+    r.lo = 0
+}
+
 /// Start reading another input, from the handle's own place.
 pub fn read_from(mut r: Record, fd: int) {
     r.fd = fd

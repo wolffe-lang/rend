@@ -187,6 +187,8 @@ pub struct Program {
     nodes: List[Node],
     children: List[int],
     pools: lex.Pools,
+    /// How many of the names stand in the program itself.
+    known: int,
     /// The rules and functions, in program order.
     items: List[int],
     /// What steps.lu adds: the steps; where each item's begin, three places an item; how
@@ -1191,20 +1193,36 @@ fn items(mut p: Parser, text: List[byte]) -> () ! {halt} {
         if p.scan.kind == lex.SEMICOLON { advance(mut p, text)? }
         newlines(mut p, text)?
     }
+}
+
+// Read each source by itself: a rule or a function is whole in one of them.
+fn sources(mut p: Parser, texts: List[List[byte]]) -> () ! {halt} {
+    for i in 0..texts.len {
+        p.scan = lex.scan_new()
+        p.scan.line = i * lex.SOURCE + 1
+        p.scan.token_line = p.scan.line
+        items(mut p, texts[i])?
+    }
     // A function's name is nothing but a function's name.
     for i in 0..p.used.len {
-        if holds(p.defined, p.used[i]) { wrong(mut p, text)? }
+        if holds(p.defined, p.used[i]) { wrong(mut p, texts[texts.len - 1])? }
     }
 }
 
 /// Parse a program's text. `fault` is lex.FINE when it is one.
 pub fn program(text: List[byte]) -> Program {
+    program_of([text])
+}
+
+/// Parse a program that is in several sources.
+pub fn program_of(texts: List[List[byte]]) -> Program {
     var p = Parser {
         scan: lex.scan_new(),
         out: Program {
             nodes: List[Node](),
             children: List[int](),
             pools: lex.pools_new(),
+            known: -1,
             items: List[int](),
             steps: List[Step](),
             starts: List[int](),
@@ -1224,10 +1242,16 @@ pub fn program(text: List[byte]) -> Program {
         used: List[int](),
         parameters: List[int](),
     }
-    items(mut p, text) else |_| {}
+    sources(mut p, texts) else |_| {}
     p.out.fault = p.scan.fault
     p.out.fault_line = p.scan.fault_line
     p.out.fault_text = copy p.scan.fault_text
+    // What the command line gives is kept whether or not the program names it.
+    for word in ["ARGC", "ARGV", "ENVIRON", "FILENAME"] {
+        let name = word.bytes()
+        if p.out.known < 0 { p.out.known = p.out.pools.names.len }
+        let _index = lex.name_index(mut p.out.pools, name, 0, name.len)
+    }
     let Parser { out, .. } = p
     out
 }
