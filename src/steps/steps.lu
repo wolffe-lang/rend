@@ -9,6 +9,10 @@
 //! too. So the evaluator runs each piece as it runs any other, and what an operator does
 //! is written once.
 //!
+//! An expression that nests deeper than TALLEST is cut the same way, for the evaluator
+//! calls itself for what is under a node. And nothing here calls itself: what is left to
+//! do is a list, and each piece of it puts what comes after it there.
+//!
 //! A hidden variable is a NAME whose `value` is below 0: -1 for the first place of the
 //! running function's, where its parameters are, and so on down.
 
@@ -56,10 +60,95 @@ pub const FORGET: int = 11
 /// The end of a rule's action.
 pub const END: int = 12
 
+// How far an expression may nest before it is cut.
+const TALLEST: int = 100
+
+// What there is to do. The nodes that come of it go on `got`.
+struct Work {
+    what: int,
+    at: int,
+    a: int,
+    b: int,
+}
+
+// Lower `at`.
+const LOWER: int = 0
+
+// The same, whether or not it is to be cut.
+const PIECE: int = 1
+
+// Lower `at` and work it out before what comes next. A constant can wait.
+const STORED: int = 2
+
+// Keep the last node that came in hidden variable `a`; for KEPT, a constant too, and no
+// node comes of it.
+const STORE: int = 3
+
+const KEPT: int = 4
+
+// `at` itself.
+const AS_IS: int = 5
+
+// Make `at` again over children that hold no call, each worked out in its turn; the
+// first `a` in that order came.
+const OVER: int = 6
+
+const MADE: int = 7
+
+// Make `at` again over the two that came: `a` is 1 when the first of them came last.
+const PAIR: int = 8
+
+// Go on to link `at` of a chain, with what is left of it as hidden variable `a`.
+const LINK: int = 9
+
+// Join the first `a` parts, which came, and the rest.
+const JOIN: int = 10
+
+// Bind what came to the parameter `at`, and have `a` hidden variables in use again.
+const BIND: int = 11
+
+// The arguments of the call `at` are bound; its answer goes to `a`.
+const CALLED: int = 12
+
+// Go to `b` when `at` is as `a` is, 1 for true.
+const TEST: int = 13
+
+// Go to `b` when what came is so; `at` hidden variables are in use again.
+const GO: int = 14
+
+// `return` with the expression `at`; then with what came.
+const ANSWER: int = 15
+
+const BACK: int = 16
+
+// Lower statement `at`; then run what came.
+const STATEMENT: int = 17
+
+const RUN: int = 18
+
+// A step: `at` is its op.
+const STEP: int = 19
+
+// Label `at` is here.
+const HERE: int = 20
+
+// `at` hidden variables are in use.
+const HEIGHT: int = 21
+
+// Hidden variable `a` is what comes, at line `b`.
+const HIDDEN: int = 22
+
+// `break` goes to `a` and `continue` to `b`.
+const LOOP: int = 23
+
 struct Maker {
     out: parse.Program,
-    /// For each node as it was read, whether a call is it or under it.
+    /// For each node as it was read, whether a call, or a place to cut, is it or under it.
     holds: List[bool],
+    /// And how far each nests, down to where it is cut.
+    tall: List[int],
+    todo: List[Work],
+    got: List[int],
     /// For each name, which item is the function of that name, or -1.
     defined: List[int],
     /// How many parameters the function has, how many hidden variables are in use, and
@@ -150,17 +239,6 @@ fn is_constant(k: Maker, at: int) -> bool {
     kind_of(k, at) == parse.NUMBER || kind_of(k, at) == parse.STRING
 }
 
-// Work an expression out before what comes next. A constant can wait.
-fn stored(mut k: Maker, at: int) -> int {
-    let i = k.height
-    let n = lower(mut k, at)
-    if is_constant(k, n) {
-        k.height = i
-        return n
-    }
-    keep(mut k, n, i)
-}
-
 // The children of a node in the order they are worked out, which is the one they are
 // written in but for two: the file of `getline x < file` comes before the variable, and
 // where `print` goes before what it prints.
@@ -201,28 +279,100 @@ fn is_pattern(k: Maker, at: int, i: int) -> bool {
         (name == "sub" || name == "gsub") && i == 0
 }
 
-// A node made again over children that hold no call, each worked out in its turn.
-fn over(mut k: Maker, at: int) -> int {
-    let count = k.out.nodes[at].count
-    var kids = List[int]()
-    var last = -1
-    for i in 0..count {
-        (mut kids).push(child(k, at, i))
-        if holds(k, child(k, at, turn(k, at, i))) { last = i }
+fn work(what: int, at: int, a: int, b: int) -> Work {
+    Work { what: what, at: at, a: a, b: b }
+}
+
+// Do these next, in this order.
+fn plan(mut k: Maker, all: List[Work]) {
+    var i = all.len
+    while i > 0 {
+        i -= 1
+        (mut k.todo).push(copy all[i])
     }
+}
+
+fn give(mut k: Maker, node: int) {
+    (mut k.got).push(node)
+}
+
+fn taken(mut k: Maker) -> int {
+    (mut k.got).pop() else 0
+}
+
+// Whether an expression is worked out by itself because of how far it nests. What a call
+// and these others are worth is in a hidden variable as it is.
+fn is_cut(k: Maker, at: int) -> bool {
+    at < k.tall.len && k.tall[at] > TALLEST && kind_of(k, at) != parse.GROUP && !is_told(k, at)
+}
+
+fn is_told(k: Maker, at: int) -> bool {
+    let kind = kind_of(k, at)
+    holds(k, at) &&
+        (kind == parse.CALL || kind == parse.CONDITION || kind == parse.AND || kind == parse.OR)
+}
+
+// How far a node nests, and what is under it is measured already.
+fn height(k: Maker, at: int) -> int {
+    let kind = kind_of(k, at)
+    let chain = kind == parse.BINARY ||
+        kind == parse.CONCAT ||
+        kind == parse.AND ||
+        kind == parse.OR
+    var tall: int = 0
+    for i in 0..k.out.nodes[at].count {
+        let kid = child(k, at, i)
+        let place = kind == parse.ASSIGN && i == 0 || is_place(k, at, i)
+        let own = if chain && i == 0 && kind_of(k, kid) == kind {
+            // The evaluator goes along a chain by a loop.
+            k.tall[kid]
+        } else if is_told(k, kid) || !place && is_cut(k, kid) {
+            1
+        } else {
+            k.tall[kid] + 1
+        }
+        if own > tall { tall = own }
+    }
+    tall
+}
+
+// Make a node again.
+fn over(mut k: Maker, at: int) {
+    let count = k.out.nodes[at].count
+    var last = -1
+    for i in 0..count { if holds(k, child(k, at, turn(k, at, i))) { last = i } }
+    var all = List[Work]()
     for i in 0..last + 1 {
         let which = turn(k, at, i)
-        let kid = kids[which]
-        if is_place(k, at, which) {
+        let kid = child(k, at, which)
+        let what = if is_place(k, at, which) {
             // A place is its array or its field, and what says which one.
-            if holds(k, kid) { kids[which] = over(mut k, kid) }
+            if holds(k, kid) {
+                OVER
+            } else {
+                AS_IS
+            }
         } else if i < last {
-            if !is_pattern(k, at, which) { kids[which] = stored(mut k, kid) }
+            if is_pattern(k, at, which) then AS_IS else STORED
         } else {
-            kids[which] = lower(mut k, kid)
+            LOWER
         }
+        (mut all).push(work(what, kid, 0, 0))
     }
-    made(mut k, at, kids)
+    (mut all).push(work(MADE, at, last + 1, 0))
+    plan(mut k, all)
+}
+
+fn made_over(mut k: Maker, at: int, came: int) {
+    var kids = List[int]()
+    for i in 0..k.out.nodes[at].count { (mut kids).push(child(k, at, i)) }
+    var i = came
+    while i > 0 {
+        i -= 1
+        kids[turn(k, at, i)] = taken(mut k)
+    }
+    let node = made(mut k, at, kids)
+    give(mut k, node)
 }
 
 // A chain of one kind of operator from its end at `at` down to its first link.
@@ -239,103 +389,141 @@ fn links(k: Maker, at: int) -> List[int] {
     all
 }
 
-fn sum(mut k: Maker, at: int) -> int {
+fn sum(mut k: Maker, at: int) {
     let i = k.height
     let all = links(k, at)
     var j = all.len
-    var n = child(k, all[j - 1], 0)
-    if holds(k, n) { n = lower(mut k, n) }
+    var next = [work(LOWER, child(k, all[j - 1], 0), 0, 0)]
     while j > 0 {
         j -= 1
-        let link = all[j]
-        if !holds(k, link) {
-            n = link
-            continue
-        }
-        let right = child(k, link, 1)
-        if holds(k, right) {
-            // The left is worked out whole before the call: it may divide by zero.
-            if !is_constant(k, n) { n = keep(mut k, n, i) }
-            let r = lower(mut k, right)
-            n = made(mut k, link, [n, r])
-        } else {
-            n = made(mut k, link, [n, right])
-        }
+        (mut next).push(work(LINK, all[j], i, 0))
     }
-    n
+    plan(mut k, next)
 }
 
-fn join(mut k: Maker, at: int) -> int {
-    let all = links(k, at)
+fn link_on(mut k: Maker, link: int, i: int) {
+    var n = taken(mut k)
+    if !holds(k, link) { return give(mut k, link) }
+    let right = child(k, link, 1)
+    if holds(k, right) {
+        // The left is worked out whole before the call: it may divide by zero.
+        if !is_constant(k, n) { n = keep(mut k, n, i) }
+        give(mut k, n)
+        return plan(mut k, [work(LOWER, right, 0, 0), work(PAIR, link, 0, 0)])
+    }
+    let node = made(mut k, link, [n, right])
+    give(mut k, node)
+}
+
+fn parts_of(k: Maker, all: List[int]) -> List[int] {
     var parts = List[int]()
-    (mut parts).push(child(k, all[all.len - 1], 0))
     var j = all.len
+    (mut parts).push(child(k, all[j - 1], 0))
     while j > 0 {
         j -= 1
         (mut parts).push(child(k, all[j], 1))
     }
+    parts
+}
+
+fn join(mut k: Maker, at: int) {
+    let all = links(k, at)
+    let parts = parts_of(k, all)
     var last = 0
     for i in 0..parts.len { if holds(k, parts[i]) { last = i } }
     // Each part is kept as it is, and becomes text when they are all there.
-    for i in 0..last { parts[i] = stored(mut k, parts[i]) }
-    parts[last] = lower(mut k, parts[last])
-    var n = parts[0]
-    for i in 1..parts.len { n = made(mut k, all[all.len - i], [n, parts[i]]) }
-    n
+    var next = List[Work]()
+    for i in 0..last { (mut next).push(work(STORED, parts[i], 0, 0)) }
+    (mut next).push(work(LOWER, parts[last], 0, 0))
+    (mut next).push(work(JOIN, at, last + 1, 0))
+    plan(mut k, next)
 }
 
+fn joined(mut k: Maker, at: int, came: int) {
+    let all = links(k, at)
+    var parts = parts_of(k, all)
+    var i = came
+    while i > 0 {
+        i -= 1
+        parts[i] = taken(mut k)
+    }
+    var n = parts[0]
+    for i in 1..parts.len { n = made(mut k, all[all.len - i], [n, parts[i]]) }
+    give(mut k, n)
+}
+
+// The call `at`, whose answer goes to `answer`, or nowhere for -1.
 fn call(mut k: Maker, at: int, answer: int) {
     let item = k.defined[k.out.nodes[at].value]
     let takes = if item < 0 then 0 else k.out.nodes[k.out.items[item]].count - 1
-    for i in 0..k.out.nodes[at].count {
-        let height = k.height
-        let n = lower(mut k, child(k, at, i))
-        let parameter = if i < takes then child(k, k.out.items[item], i) else -1
-        emit(mut k, ARGUMENT, n, parameter, 0)
-        k.height = height
+    let i = k.height
+    var next = List[Work]()
+    for j in 0..k.out.nodes[at].count {
+        let parameter = if j < takes then child(k, k.out.items[item], j) else -1
+        (mut next).push(work(LOWER, child(k, at, j), 0, 0))
+        (mut next).push(work(BIND, parameter, i, 0))
     }
-    emit(mut k, CALL, at, item, answer)
+    (mut next).push(work(CALLED, at, answer, 0))
+    plan(mut k, next)
 }
 
-// Leave what an expression is worth in hidden variable `i`.
-fn into(mut k: Maker, at: int, i: int) {
-    let n = lower(mut k, at)
-    let _kept = keep(mut k, n, i)
+fn called(mut k: Maker, at: int, answer: int) {
+    emit(mut k, CALL, at, k.defined[k.out.nodes[at].value], answer)
+    if answer < 0 { return }
+    let i = answer - k.takes
+    uses(mut k, i)
+    let node = hidden(mut k, i, k.out.nodes[at].line)
+    give(mut k, node)
 }
 
-/// The node to run in an expression's place, once the steps this adds have run.
-fn lower(mut k: Maker, at: int) -> int {
-    if !holds(k, at) { return at }
+// What comes is the node to run in an expression's place, once the steps this adds have
+// run.
+fn lower(mut k: Maker, at: int) {
+    if !holds(k, at) { return give(mut k, at) }
+    if !is_cut(k, at) { return piece(mut k, at) }
+    let i = k.height
+    plan(mut k, [work(PIECE, at, 0, 0), work(STORE, 0, i, 0)])
+}
+
+fn piece(mut k: Maker, at: int) {
     let kind = kind_of(k, at)
     let i = k.height
-    if kind == parse.CALL {
-        call(mut k, at, k.takes + i)
-        uses(mut k, i)
-        return hidden(mut k, i, k.out.nodes[at].line)
-    }
+    let line = k.out.nodes[at].line
+    if kind == parse.CALL { return call(mut k, at, k.takes + i) }
     if kind == parse.CONDITION {
         let other = label(mut k)
         let end = label(mut k)
-        test(mut k, child(k, at, 0), false, other)
-        into(mut k, child(k, at, 1), i)
-        emit(mut k, JUMP, -1, end, 0)
-        here(mut k, other)
-        k.height = i
-        into(mut k, child(k, at, 2), i)
-        here(mut k, end)
-        return hidden(mut k, i, k.out.nodes[at].line)
+        return plan(
+            mut k,
+            [
+                work(TEST, child(k, at, 0), 0, other),
+                work(LOWER, child(k, at, 1), 0, 0),
+                work(KEPT, 0, i, 0),
+                work(STEP, JUMP, -1, end),
+                work(HERE, other, 0, 0),
+                work(HEIGHT, i, 0, 0),
+                work(LOWER, child(k, at, 2), 0, 0),
+                work(KEPT, 0, i, 0),
+                work(HERE, end, 0, 0),
+                work(HIDDEN, 0, i, line),
+            ],
+        )
     }
     if kind == parse.AND || kind == parse.OR {
         let no = label(mut k)
         let end = label(mut k)
-        test(mut k, at, false, no)
-        emit(mut k, FLAG, 1, k.takes + i, 0)
-        emit(mut k, JUMP, -1, end, 0)
-        here(mut k, no)
-        emit(mut k, FLAG, 0, k.takes + i, 0)
-        here(mut k, end)
-        uses(mut k, i)
-        return hidden(mut k, i, k.out.nodes[at].line)
+        return plan(
+            mut k,
+            [
+                work(TEST, at, 0, no),
+                work(STEP, FLAG, 1, k.takes + i),
+                work(STEP, JUMP, -1, end),
+                work(HERE, no, 0, 0),
+                work(STEP, FLAG, 0, k.takes + i),
+                work(HERE, end, 0, 0),
+                work(HIDDEN, 0, i, line),
+            ],
+        )
     }
     if kind == parse.BINARY { return sum(mut k, at) }
     if kind == parse.CONCAT { return join(mut k, at) }
@@ -343,60 +531,72 @@ fn lower(mut k: Maker, at: int) -> int {
         // The value first, then the place.
         let place = child(k, at, 0)
         let given = child(k, at, 1)
-        if !holds(k, place) {
-            let n = lower(mut k, given)
-            return made(mut k, at, [place, n])
-        }
-        let n = stored(mut k, given)
-        let p = over(mut k, place)
-        return made(mut k, at, [p, n])
+        let apart = holds(k, place)
+        return plan(
+            mut k,
+            [
+                work(if apart then STORED else LOWER, given, 0, 0),
+                work(if apart then OVER else AS_IS, place, 0, 0),
+                work(PAIR, at, 1, 0),
+            ],
+        )
     }
     over(mut k, at)
 }
 
 // Go to `to` when an expression is as `wanted`, true or false.
-fn test(mut k: Maker, at: int, wanted: bool, to: int) {
-    let kind = kind_of(k, at)
-    let height = k.height
-    if holds(k, at) && kind == parse.PAREN { return test(mut k, child(k, at, 0), wanted, to) }
-    if holds(k, at) && kind == parse.UNARY && k.out.nodes[at].value == 33 {
-        return test(mut k, child(k, at, 0), !wanted, to)
+fn test(mut k: Maker, given: int, otherwise: bool, to: int) {
+    var at = given
+    var wanted = otherwise
+    while holds(k, at) {
+        if kind_of(k, at) == parse.PAREN {
+            at = child(k, at, 0)
+        } else if kind_of(k, at) == parse.UNARY && k.out.nodes[at].value == 33 {
+            at = child(k, at, 0)
+            wanted = !wanted
+        } else {
+            break
+        }
     }
+    let kind = kind_of(k, at)
     if holds(k, at) && (kind == parse.AND || kind == parse.OR) {
         // The first false ends a chain of `&&`, and the first true one of `||`.
         let ends = kind == parse.OR
         let all = links(k, at)
         let past = if wanted == ends then to else label(mut k)
-        test(mut k, child(k, all[all.len - 1], 0), ends, past)
+        let end = if ends then 1 else 0
+        var next = [work(TEST, child(k, all[all.len - 1], 0), end, past)]
         var j = all.len
         while j > 1 {
             j -= 1
-            test(mut k, child(k, all[j], 1), ends, past)
+            (mut next).push(work(TEST, child(k, all[j], 1), end, past))
         }
-        test(mut k, child(k, at, 1), wanted, to)
-        if past != to { here(mut k, past) }
-        return
+        (mut next).push(work(TEST, child(k, at, 1), if wanted then 1 else 0, to))
+        if past != to { (mut next).push(work(HERE, past, 0, 0)) }
+        return plan(mut k, next)
     }
-    let n = lower(mut k, at)
-    emit(mut k, if wanted then WHEN else UNLESS, n, to, 0)
-    k.height = height
+    let i = k.height
+    plan(mut k, [work(LOWER, at, 0, 0), work(GO, i, if wanted then 1 else 0, to)])
 }
 
 // `return` with an expression.
-fn answer(mut k: Maker, at: int) {
-    let kind = kind_of(k, at)
-    if kind == parse.PAREN { return answer(mut k, child(k, at, 0)) }
-    if kind == parse.CONDITION {
+fn answer(mut k: Maker, given: int) {
+    var at = given
+    while kind_of(k, at) == parse.PAREN { at = child(k, at, 0) }
+    if kind_of(k, at) == parse.CONDITION {
         let other = label(mut k)
-        test(mut k, child(k, at, 0), false, other)
-        answer(mut k, child(k, at, 1))
-        here(mut k, other)
-        return answer(mut k, child(k, at, 2))
+        return plan(
+            mut k,
+            [
+                work(TEST, child(k, at, 0), 0, other),
+                work(ANSWER, child(k, at, 1), 0, 0),
+                work(HERE, other, 0, 0),
+                work(ANSWER, child(k, at, 2), 0, 0),
+            ],
+        )
     }
-    let height = k.height
-    let n = lower(mut k, at)
-    emit(mut k, RETURN, n, 0, 0)
-    k.height = height
+    let i = k.height
+    plan(mut k, [work(LOWER, at, 0, 0), work(BACK, i, 0, 0)])
 }
 
 fn repeat(mut k: Maker, at: int) {
@@ -407,42 +607,63 @@ fn repeat(mut k: Maker, at: int) {
     let end = label(mut k)
     k.leave = end
     k.again = next
+    let restored = work(LOOP, 0, leave, again)
     if kind == parse.WHILE {
         k.again = top
-        here(mut k, top)
-        test(mut k, child(k, at, 0), false, end)
-        statement(mut k, child(k, at, 1))
-        emit(mut k, JUMP, -1, top, 0)
-    } else if kind == parse.DO {
-        here(mut k, top)
-        statement(mut k, child(k, at, 0))
-        here(mut k, next)
-        test(mut k, child(k, at, 1), true, top)
-    } else if kind == parse.FOR {
-        statement(mut k, child(k, at, 0))
-        here(mut k, top)
-        if kind_of(k, child(k, at, 1)) != parse.EMPTY {
-            test(mut k, child(k, at, 1), false, end)
-        }
-        statement(mut k, child(k, at, 3))
-        here(mut k, next)
-        statement(mut k, child(k, at, 2))
-        emit(mut k, JUMP, -1, top, 0)
-    } else {
-        let done = label(mut k)
-        k.again = top
-        emit(mut k, KEYS, at, 0, 0)
-        here(mut k, top)
-        emit(mut k, KEY, at, done, 0)
-        statement(mut k, child(k, at, 2))
-        emit(mut k, JUMP, -1, top, 0)
-        here(mut k, end)
-        emit(mut k, FORGET, -1, 0, 0)
-        here(mut k, done)
+        return plan(
+            mut k,
+            [
+                work(HERE, top, 0, 0),
+                work(TEST, child(k, at, 0), 0, end),
+                work(STATEMENT, child(k, at, 1), 0, 0),
+                work(STEP, JUMP, -1, top),
+                work(HERE, end, 0, 0),
+                restored,
+            ],
+        )
     }
-    if kind != parse.FOR_IN { here(mut k, end) }
-    k.leave = leave
-    k.again = again
+    if kind == parse.DO {
+        return plan(
+            mut k,
+            [
+                work(HERE, top, 0, 0),
+                work(STATEMENT, child(k, at, 0), 0, 0),
+                work(HERE, next, 0, 0),
+                work(TEST, child(k, at, 1), 1, top),
+                work(HERE, end, 0, 0),
+                restored,
+            ],
+        )
+    }
+    if kind == parse.FOR {
+        var all = [work(STATEMENT, child(k, at, 0), 0, 0), work(HERE, top, 0, 0)]
+        if kind_of(k, child(k, at, 1)) != parse.EMPTY {
+            (mut all).push(work(TEST, child(k, at, 1), 0, end))
+        }
+        (mut all).push(work(STATEMENT, child(k, at, 3), 0, 0))
+        (mut all).push(work(HERE, next, 0, 0))
+        (mut all).push(work(STATEMENT, child(k, at, 2), 0, 0))
+        (mut all).push(work(STEP, JUMP, -1, top))
+        (mut all).push(work(HERE, end, 0, 0))
+        (mut all).push(restored)
+        return plan(mut k, all)
+    }
+    let done = label(mut k)
+    k.again = top
+    emit(mut k, KEYS, at, 0, 0)
+    here(mut k, top)
+    emit(mut k, KEY, at, done, 0)
+    plan(
+        mut k,
+        [
+            work(STATEMENT, child(k, at, 2), 0, 0),
+            work(STEP, JUMP, -1, top),
+            work(HERE, end, 0, 0),
+            work(STEP, FORGET, -1, 0),
+            work(HERE, done, 0, 0),
+            restored,
+        ],
+    )
 }
 
 fn statement(mut k: Maker, at: int) {
@@ -458,19 +679,25 @@ fn statement(mut k: Maker, at: int) {
     }
     if !holds(k, at) { return emit(mut k, DO, at, k.leave, k.again) }
     if kind == parse.BLOCK {
-        for i in 0..k.out.nodes[at].count { statement(mut k, child(k, at, i)) }
-        return
+        var all = List[Work]()
+        for i in 0..k.out.nodes[at].count {
+            (mut all).push(work(STATEMENT, child(k, at, i), 0, 0))
+        }
+        return plan(mut k, all)
     }
     if kind == parse.IF {
         let other = label(mut k)
-        test(mut k, child(k, at, 0), false, other)
-        statement(mut k, child(k, at, 1))
-        if k.out.nodes[at].count < 3 { return here(mut k, other) }
-        let end = label(mut k)
-        emit(mut k, JUMP, -1, end, 0)
-        here(mut k, other)
-        statement(mut k, child(k, at, 2))
-        return here(mut k, end)
+        var all = [work(TEST, child(k, at, 0), 0, other), work(STATEMENT, child(k, at, 1), 0, 0)]
+        if k.out.nodes[at].count > 2 {
+            let end = label(mut k)
+            (mut all).push(work(STEP, JUMP, -1, end))
+            (mut all).push(work(HERE, other, 0, 0))
+            (mut all).push(work(STATEMENT, child(k, at, 2), 0, 0))
+            (mut all).push(work(HERE, end, 0, 0))
+        } else {
+            (mut all).push(work(HERE, other, 0, 0))
+        }
+        return plan(mut k, all)
     }
     if kind == parse.WHILE || kind == parse.DO || kind == parse.FOR || kind == parse.FOR_IN {
         return repeat(mut k, at)
@@ -479,9 +706,91 @@ fn statement(mut k: Maker, at: int) {
     if kind == parse.EXPRESSION && kind_of(k, child(k, at, 0)) == parse.CALL {
         return call(mut k, child(k, at, 0), -1)
     }
-    let n = over(mut k, at)
-    emit(mut k, DO, n, -1, -1)
-    k.height = 0
+    plan(mut k, [work(OVER, at, 0, 0), work(RUN, 0, 0, 0)])
+}
+
+// Do all there is to do.
+fn finish(mut k: Maker) {
+    while k.todo.len > 0 {
+        let w = (mut k.todo).pop() else work(HEIGHT, 0, 0, 0)
+        let what = w.what
+        let at = w.at
+        let a = w.a
+        let b = w.b
+        if what == LOWER {
+            lower(mut k, at)
+        } else if what == PIECE {
+            piece(mut k, at)
+        } else if what == STORED {
+            let i = k.height
+            plan(mut k, [work(LOWER, at, 0, 0), work(STORE, 0, i, 0)])
+        } else if what == STORE {
+            let n = taken(mut k)
+            if is_constant(k, n) {
+                k.height = a
+                give(mut k, n)
+            } else {
+                let kept = keep(mut k, n, a)
+                give(mut k, kept)
+            }
+        } else if what == KEPT {
+            let n = taken(mut k)
+            let _kept = keep(mut k, n, a)
+        } else if what == AS_IS {
+            give(mut k, at)
+        } else if what == OVER {
+            over(mut k, at)
+        } else if what == MADE {
+            made_over(mut k, at, a)
+        } else if what == PAIR {
+            let second = taken(mut k)
+            let first = taken(mut k)
+            let kids = if a == 1 then [second, first] else [first, second]
+            let node = made(mut k, at, kids)
+            give(mut k, node)
+        } else if what == LINK {
+            link_on(mut k, at, a)
+        } else if what == JOIN {
+            joined(mut k, at, a)
+        } else if what == BIND {
+            let n = taken(mut k)
+            emit(mut k, ARGUMENT, n, at, 0)
+            k.height = a
+        } else if what == CALLED {
+            called(mut k, at, a)
+        } else if what == TEST {
+            test(mut k, at, a == 1, b)
+        } else if what == GO {
+            let n = taken(mut k)
+            emit(mut k, if a == 1 then WHEN else UNLESS, n, b, 0)
+            k.height = at
+        } else if what == ANSWER {
+            answer(mut k, at)
+        } else if what == BACK {
+            let n = taken(mut k)
+            emit(mut k, RETURN, n, 0, 0)
+            k.height = at
+        } else if what == STATEMENT {
+            statement(mut k, at)
+        } else if what == RUN {
+            let n = taken(mut k)
+            emit(mut k, DO, n, -1, -1)
+            k.height = 0
+        } else if what == STEP {
+            emit(mut k, at, a, b, 0)
+        } else if what == HERE {
+            here(mut k, at)
+        } else if what == HEIGHT {
+            k.height = at
+        } else if what == HIDDEN {
+            uses(mut k, a)
+            let node = hidden(mut k, a, b)
+            give(mut k, node)
+        } else {
+            k.leave = a
+            k.again = b
+        }
+    }
 }
 
 /// The same program with its steps. For item `i` they begin at `starts[3 * i]` for its
@@ -491,6 +800,9 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
     var k = Maker {
         out: program,
         holds: List[bool](),
+        tall: List[int](),
+        todo: List[Work](),
+        got: List[int](),
         defined: List[int](),
         takes: 0,
         height: 0,
@@ -504,6 +816,9 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         var some = k.out.nodes[at].kind == parse.CALL
         for i in 0..k.out.nodes[at].count { if k.holds[child(k, at, i)] { some = true } }
         (mut k.holds).push(some)
+        let tall = height(k, at)
+        (mut k.tall).push(tall)
+        if tall > TALLEST { k.holds[at] = true }
         (mut k.out.origins).push(at)
     }
     for _ in k.out.pools.names { (mut k.defined).push(-1) }
@@ -522,6 +837,7 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
         if function || holds(k, body) {
             (mut k.out.starts).push(k.out.steps.len)
             statement(mut k, body)
+            finish(mut k)
             if function { emit(mut k, RETURN, -1, 0, 0) } else { emit(mut k, END, -1, 0, 0) }
         } else {
             (mut k.out.starts).push(-1)
@@ -531,6 +847,7 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
                 (mut k.out.starts).push(k.out.steps.len)
                 k.height = 0
                 answer(mut k, child(k, item, j))
+                finish(mut k)
             } else {
                 (mut k.out.starts).push(-1)
             }
