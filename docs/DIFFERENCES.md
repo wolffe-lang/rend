@@ -87,6 +87,18 @@ since the reference itself is not steady there; the cases print fifteen.
 
 `--help`, `--version` and the usage lines are rend's own words.
 
+## `call-depth`
+
+This one is temporary. In gawk the depth of recursion is bounded by memory. In rend each
+call of a function still takes some of the system's stack, whose size `ulimit -s` shows.
+With the usual 8 MiB a release build goes some thousands of calls deep; then it writes
+what the program has printed and stops with a message and a failing status. A larger
+`ulimit -s` lets it go deeper. A development build goes less deep and may fail without
+the message.
+
+The milestone after functions, M8b in `CONTRACT.md`, keeps calls in memory of rend's own
+instead, and this entry goes with it.
+
 ## `lazy-repeat`
 
 A `?` after a repeat, as in `a*?`, `a+?`, `a??` or `a{2,}?`, asks for the shortest
