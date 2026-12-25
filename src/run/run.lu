@@ -83,7 +83,7 @@ pub struct Machine {
     /// parameter of the function it is in, and so on down.
     slots: List[int],
     /// For the left operand of a node of its own kind, that node: the next one up a chain
-    /// such as `a + b + c`. Else -1.
+    /// such as `a + b + c`; and for an assignment that is another's value. Else -1.
     above: List[int],
     /// How many variables are the program's own; where the running function's are, and
     /// where the next one's go.
@@ -631,6 +631,10 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         if chains(kind) {
             let left = child(program, at, 0)
             if program.nodes[left].kind == kind { m.above[left] = at }
+        }
+        if kind == parse.ASSIGN {
+            let right = child(program, at, 1)
+            if program.nodes[right].kind == kind { m.above[right] = at }
         }
     }
     for at in 0..program.nodes.len {
@@ -2528,12 +2532,29 @@ fn assigned(
 ) -> form.Value ! {halt} {
     let op = program.nodes[at].value
     let place = child(program, at, 0)
-    if op == 0 {
+    if op == 0 || program.nodes[child(program, at, 1)].kind == parse.ASSIGN {
+        // In `a = b = c` the last is first, and what it is worth goes on to the next.
+        var link = at
+        while program.nodes[child(program, link, 1)].kind == parse.ASSIGN {
+            link = child(program, link, 1)
+        }
         // The value first: `$(i++) = i` is settled by gawk's order.
-        let v = value(program, mut m, mut output, mut s, child(program, at, 1))?
-        let i = target(program, mut m, mut output, mut s, place)?
-        assign(program, mut m, mut s, i, v, program.nodes[at].line)?
-        return v
+        var v = value(program, mut m, mut output, mut s, child(program, link, 1))?
+        while true {
+            let how = program.nodes[link].value
+            let line = program.nodes[link].line
+            let i = target(program, mut m, mut output, mut s, child(program, link, 0))?
+            if how == 0 {
+                assign(program, mut m, mut s, i, v, line)?
+            } else {
+                let a = place_number(program, mut m, mut s, i, line)?
+                let x = calculate(mut m, how, a, number_of(v), line, true)?
+                assign_number(program, mut m, mut s, i, x, line)?
+                v = form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
+            }
+            if link == at { return v }
+            link = m.above[link]
+        }
     }
     let b = number(program, mut m, mut output, mut s, child(program, at, 1))?
     let i = target(program, mut m, mut output, mut s, place)?
