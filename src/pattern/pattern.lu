@@ -746,5 +746,10 @@ pub fn find(
     let i = first_empty(p, text, lo, hi, lo, span.lo - 1)
     if i >= 0 { return re.Span { lo: i, hi: i } }
     if span.lo > hi { return none }
+    for end in span.lo + 1..span.hi {
+        if !solid_begin(p, mut w, mut o, who, text, lo, end) { continue }
+        let less = solid_next(p, mut w, mut o, who, text, lo, end, lo) else { continue }
+        if less.lo == span.lo { return less }
+    }
     span
 }
