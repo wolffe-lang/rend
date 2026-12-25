@@ -174,8 +174,7 @@ fn ended(child: int) -> int {
 
 /// Run a command to its end, everything written first; what `system` gives.
 pub fn system(mut t: Streams, mut output: List[byte], text: List[byte]) -> int ! {failed} {
-    let _good = flush_all(mut t, mut output)
-    if text.len == 0 { return 0 }
+    if text.len == 0 { return if flush_all(mut t, mut output) then 0 else 0 }
     let child = start(text, 0, OUTPUT)?
     ended(child)
 }
