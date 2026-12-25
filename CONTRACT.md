@@ -350,7 +350,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,727 table cases and 30,051 generated ones.
+In all, M0 to M9 hold 4,447 table cases and 30,211 generated ones.
 
 ## The regular expression engine
 
