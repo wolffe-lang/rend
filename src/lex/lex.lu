@@ -384,7 +384,6 @@ fn byte_at(text: List[byte], i: int) -> int {
 fn escape(c: int) -> int {
     match c {
         34 => 34,
-        47 => 47,
         92 => 92,
         97 => 7,
         98 => 8,
