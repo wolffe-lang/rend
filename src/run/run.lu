@@ -2714,6 +2714,18 @@ fn assigned(
     return form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
 }
 
+// How long a text is before it is worth moving as a block.
+const LONG: int = 256
+
+// Two texts as one. The second is copied whole and moved up to make room.
+fn put_before(front: List[byte], text: List[byte]) -> List[byte] {
+    var whole = copy text
+    for b in front { (mut whole).push(b) }
+    (mut whole).copy_within(0..text.len, front.len)
+    for i in 0..front.len { whole[i] = front[i] }
+    whole
+}
+
 // The text of a string, of things joined or of a function that gives text.
 fn joined(
     program: parse.Program,
@@ -2733,6 +2745,23 @@ fn joined(
                 join_added(program, mut m, mut output, mut s, at, mut text)?
                 s.bytes += text.len
                 return form.Value { kind: record.TEXT, number: 0.0, text: text }
+            }
+        }
+        let last = child(program, at, 1)
+        if program.nodes[last].kind == parse.NAME {
+            let slot = slot_at(m.slots, m.frame, last)
+            if m.roles[slot] == PLAIN && m.kinds[slot] == record.TEXT && m.texts[slot].len >= LONG {
+                // What comes before a long text, and then that as a block.
+                var front = List[byte]()
+                append(program, mut m, mut output, mut s, child(program, at, 0), mut front, false)?
+                if m.kinds[slot] == record.TEXT && front.len < m.texts[slot].len {
+                    let text = put_before(front, m.texts[slot])
+                    s.bytes += 2 * text.len
+                    return form.Value { kind: record.TEXT, number: 0.0, text: text }
+                }
+                append(program, mut m, mut output, mut s, last, mut front, false)?
+                s.bytes += front.len
+                return form.Value { kind: record.TEXT, number: 0.0, text: front }
             }
         }
     }
