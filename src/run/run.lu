@@ -948,11 +948,67 @@ fn call(
     mut s: pattern.Spaces,
     at: int,
 ) -> () ! {halt} {
-    let line = program.nodes[at].line
-    let count = program.nodes[at].count
-    let item = m.defined[program.nodes[at].value]
-    let most = if item < 0 then 0 else program.nodes[item].count - 1
     let base = m.top
+    let item = give(program, mut m, mut output, mut s, at)?
+    if m.depth >= DEEPEST { stop(mut m, "this build does not call functions this deep")? }
+    let before = m.frame
+    m.frame = base
+    m.depth += 1
+    m.returned = record.UNSET
+    s.bytes += ROUND_BYTES
+    let inside = child(program, item, program.nodes[item].count - 1)
+    let code = if s.bytes < TURN_BYTES {
+        statement(program, mut m, mut s, inside, mut output)?
+    } else {
+        apart(program, mut m, mut output, inside)?
+    }
+    m.depth -= 1
+    m.frame = before
+    unwind(mut m, base)
+    if code != RETURN { without_value(mut m, code)? }
+}
+
+// Run a function's body in a turn of its own. Calls outside any loop hold what they
+// make until they are over, so after so many each has its own, whose calls share it in
+// the same way.
+fn apart(program: parse.Program, mut m: Machine, mut output: List[byte], inside: int) -> int ! {
+    halt,
+} {
+    var code = GO
+    region turn {
+        var inner = pattern.spaces()
+        code = statement(program, mut m, mut inner, inside, mut output)?
+        sound(mut m, inner.others.stuck)?
+    }
+    code
+}
+
+// A function's body ended without `return`: at its end, or because something is on its
+// way out through the expression, which has no other way to say so.
+fn without_value(mut m: Machine, code: int) -> () ! {halt} {
+    m.returned = record.UNSET
+    if code == GO { return }
+    if (code == NEXT || code == NEXTFILE) && m.section != parse.RULE {
+        let word = if code == NEXT then "next" else "nextfile"
+        let rule = if m.section == parse.BEGIN then "BEGIN" else "END"
+        fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
+    }
+    m.leaving = code
+    halt
+}
+
+// Make a call's parameters, in the places after those in use; the function's node.
+fn give(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
+    let line = program.nodes[at].line
+    let item = m.defined[program.nodes[at].value]
+    let count = program.nodes[at].count
+    let most = if item < 0 then 0 else program.nodes[item].count - 1
     for i in 0..count {
         let given = child(program, at, i)
         if i < most && program.nodes[given].kind == parse.NAME {
@@ -988,41 +1044,7 @@ fn call(
     for i in count..most {
         let _slot = new_slot(mut m, program.nodes[child(program, item, i)].value)
     }
-    if m.depth >= DEEPEST { stop(mut m, "this build does not call functions this deep")? }
-    let before = m.frame
-    m.frame = base
-    m.depth += 1
-    m.returned = record.UNSET
-    let inside = child(program, item, most)
-    s.bytes += ROUND_BYTES
-    var code = GO
-    if s.bytes < TURN_BYTES {
-        code = statement(program, mut m, mut s, inside, mut output)?
-    } else {
-        // Calls outside any loop hold what they make until they are over, so after
-        // so many each has a turn of its own, whose calls share it in the same way.
-        region turn {
-            var inner = pattern.spaces()
-            code = statement(program, mut m, mut inner, inside, mut output)?
-            sound(mut m, inner.others.stuck)?
-        }
-    }
-    m.depth -= 1
-    m.frame = before
-    unwind(mut m, base)
-    if code == GO { m.returned = record.UNSET }
-    if code == NEXT || code == NEXTFILE {
-        if m.section != parse.RULE {
-            let word = if code == NEXT then "next" else "nextfile"
-            let rule = if m.section == parse.BEGIN then "BEGIN" else "END"
-            fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
-        }
-    }
-    if code != GO && code != RETURN {
-        // On its way out through an expression, which has no other way to say so.
-        m.leaving = code
-        return halt
-    }
+    item
 }
 
 // What was on its way out when an expression stopped, now that nothing of the
@@ -2146,8 +2168,9 @@ fn number(
     mut m: Machine,
     mut output: List[byte],
     mut s: pattern.Spaces,
-    at: int,
+    whole: int,
 ) -> f64 ! {halt} {
+    let at = settled(program, mut m, mut output, mut s, whole)?
     let kind = program.nodes[at].kind
     let op = program.nodes[at].value
     if kind == parse.NUMBER { return m.constants[op] }
@@ -2194,31 +2217,58 @@ fn number(
         kind == parse.UNARY && op == 33 {
         return if truth(program, mut m, mut output, mut s, at)? then 1.0 else 0.0
     }
-    if kind == parse.CONDITION {
+    if kind == parse.UNARY {
+        let a = number(program, mut m, mut output, mut s, child(program, at, 0))?
+        return if op == 45 then -a else a
+    }
+    if kind == parse.BEFORE || kind == parse.AFTER {
+        return stepped(program, mut m, mut output, mut s, at)?
+    }
+    let v = value(program, mut m, mut output, mut s, at)?
+    number_of(v)
+}
+
+// `++x`, `x++` and the like: what they are worth.
+fn stepped(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> f64 ! {halt} {
+    let kind = program.nodes[at].kind
+    let op = program.nodes[at].value
+    let place = child(program, at, 0)
+    let i = target(program, mut m, mut output, mut s, place)?
+    let old = place_number(program, mut m, mut s, i, program.nodes[at].line)?
+    let new = if op == 43 then old + 1.0 else old - 1.0
+    assign_number(program, mut m, mut s, i, new, program.nodes[at].line)?
+    return if kind == parse.BEFORE then new else old
+}
+
+// The node an expression comes down to: what is in its parentheses, and of `?:` the one
+// that is chosen.
+fn settled(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    whole: int,
+) -> int ! {halt} {
+    var at = whole
+    while program.nodes[at].kind == parse.PAREN || program.nodes[at].kind == parse.CONDITION {
+        if program.nodes[at].kind == parse.PAREN {
+            at = child(program, at, 0)
+            continue
+        }
         let chosen = if truth(program, mut m, mut output, mut s, child(program, at, 0))? {
             1
         } else {
             2
         }
-        return number(program, mut m, mut output, mut s, child(program, at, chosen))?
+        at = child(program, at, chosen)
     }
-    if kind == parse.UNARY {
-        let a = number(program, mut m, mut output, mut s, child(program, at, 0))?
-        return if op == 45 then -a else a
-    }
-    if kind == parse.PAREN {
-        return number(program, mut m, mut output, mut s, child(program, at, 0))?
-    }
-    if kind == parse.BEFORE || kind == parse.AFTER {
-        let place = child(program, at, 0)
-        let i = target(program, mut m, mut output, mut s, place)?
-        let old = place_number(program, mut m, mut s, i, program.nodes[at].line)?
-        let new = if op == 43 then old + 1.0 else old - 1.0
-        assign_number(program, mut m, mut s, i, new, program.nodes[at].line)?
-        return if kind == parse.BEFORE then new else old
-    }
-    let v = value(program, mut m, mut output, mut s, at)?
-    number_of(v)
+    at
 }
 
 // The place an assignment changes: a field's number, -1 - a variable's, or an
@@ -2245,8 +2295,9 @@ fn value(
     mut m: Machine,
     mut output: List[byte],
     mut s: pattern.Spaces,
-    at: int,
+    whole: int,
 ) -> form.Value ! {halt} {
+    let at = settled(program, mut m, mut output, mut s, whole)?
     let kind = program.nodes[at].kind
     let op = if kind == parse.NAME then slot_at(m.slots, m.frame, at) else program.nodes[at].value
     if kind == parse.NAME && (m.roles[op] != NF || nf_kept(mut m, mut s)) {
@@ -2275,37 +2326,54 @@ fn value(
         let place = element(program, mut m, mut output, mut s, at)?
         return element_value(m.tables, place)
     }
-    if kind == parse.PAREN {
-        return value(program, mut m, mut output, mut s, child(program, at, 0))?
-    }
-    if kind == parse.ASSIGN {
-        let place = child(program, at, 0)
-        if op == 0 {
-            // The value first: `$(i++) = i` is settled by gawk's order.
-            let v = value(program, mut m, mut output, mut s, child(program, at, 1))?
-            let i = target(program, mut m, mut output, mut s, place)?
-            assign(program, mut m, mut s, i, v, program.nodes[at].line)?
-            return v
-        }
-        let b = number(program, mut m, mut output, mut s, child(program, at, 1))?
-        let i = target(program, mut m, mut output, mut s, place)?
-        let a = place_number(program, mut m, mut s, i, program.nodes[at].line)?
-        let x = calculate(mut m, op, a, b, program.nodes[at].line, true)?
-        assign_number(program, mut m, mut s, i, x, program.nodes[at].line)?
-        return form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
-    }
-    if kind == parse.CONDITION {
-        let chosen = if truth(program, mut m, mut output, mut s, child(program, at, 0))? {
-            1
-        } else {
-            2
-        }
-        return value(program, mut m, mut output, mut s, child(program, at, chosen))?
-    }
+    if kind == parse.ASSIGN { return assigned(program, mut m, mut output, mut s, at)? }
     if kind == parse.FIELD {
         let i = field_number(program, mut m, mut output, mut s, at)?
         return field_value(mut m, mut s, i)?
     }
+    if kind == parse.STRING ||
+        kind == parse.CONCAT ||
+        kind == parse.BUILTIN && m.functions[op] >= SUBSTR {
+        return joined(program, mut m, mut output, mut s, at)?
+    }
+    let x = number(program, mut m, mut output, mut s, at)?
+    form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
+}
+
+// An assignment, and the value it has.
+fn assigned(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> form.Value ! {halt} {
+    let op = program.nodes[at].value
+    let place = child(program, at, 0)
+    if op == 0 {
+        // The value first: `$(i++) = i` is settled by gawk's order.
+        let v = value(program, mut m, mut output, mut s, child(program, at, 1))?
+        let i = target(program, mut m, mut output, mut s, place)?
+        assign(program, mut m, mut s, i, v, program.nodes[at].line)?
+        return v
+    }
+    let b = number(program, mut m, mut output, mut s, child(program, at, 1))?
+    let i = target(program, mut m, mut output, mut s, place)?
+    let a = place_number(program, mut m, mut s, i, program.nodes[at].line)?
+    let x = calculate(mut m, op, a, b, program.nodes[at].line, true)?
+    assign_number(program, mut m, mut s, i, x, program.nodes[at].line)?
+    return form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
+}
+
+// The text of a string, of things joined or of a function that gives text.
+fn joined(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> form.Value ! {halt} {
+    let kind = program.nodes[at].kind
     if kind == parse.CONCAT && !m.late[at] {
         let first = leftmost(program, at)
         if program.nodes[first].kind == parse.NAME {
@@ -2319,16 +2387,10 @@ fn value(
             }
         }
     }
-    if kind == parse.STRING ||
-        kind == parse.CONCAT ||
-        kind == parse.BUILTIN && m.functions[op] >= SUBSTR {
-        var text = List[byte]()
-        append(program, mut m, mut output, mut s, at, mut text, false)?
-        s.bytes += text.len
-        return form.Value { kind: record.TEXT, number: 0.0, text: text }
-    }
-    let x = number(program, mut m, mut output, mut s, at)?
-    form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
+    var text = List[byte]()
+    append(program, mut m, mut output, mut s, at, mut text, false)?
+    s.bytes += text.len
+    return form.Value { kind: record.TEXT, number: 0.0, text: text }
 }
 
 // A field's value. One that is not there is empty text, not an unset variable.
@@ -2826,9 +2888,23 @@ fn statement(
     program: parse.Program,
     mut m: Machine,
     mut s: pattern.Spaces,
-    at: int,
+    whole: int,
     mut out: List[byte],
 ) -> int ! {halt} {
+    var at = whole
+    // The one that is chosen, and a block's only one, are run in its place.
+    while program.nodes[at].kind == parse.IF ||
+        program.nodes[at].kind == parse.BLOCK && program.nodes[at].count == 1 {
+        if program.nodes[at].kind == parse.BLOCK {
+            at = child(program, at, 0)
+        } else if truth(program, mut m, mut out, mut s, child(program, at, 0))? {
+            at = child(program, at, 1)
+        } else if program.nodes[at].count < 3 {
+            return GO
+        } else {
+            at = child(program, at, 2)
+        }
+    }
     let kind = program.nodes[at].kind
     m.line = program.nodes[at].line
     if kind == parse.EXPRESSION {
@@ -2848,13 +2924,6 @@ fn statement(
         }
         return GO
     }
-    if kind == parse.IF {
-        if truth(program, mut m, mut out, mut s, child(program, at, 0))? {
-            return statement(program, mut m, mut s, child(program, at, 1), mut out)?
-        }
-        if program.nodes[at].count < 3 { return GO }
-        return statement(program, mut m, mut s, child(program, at, 2), mut out)?
-    }
     if kind == parse.WHILE || kind == parse.DO || kind == parse.FOR {
         return repeat(program, mut m, mut s, at, mut out)?
     }
@@ -2863,18 +2932,7 @@ fn statement(
         delete_statement(program, mut m, mut out, mut s, at)?
         return GO
     }
-    if kind == parse.RETURN {
-        m.returned = record.UNSET
-        if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
-            let v = value(program, mut m, mut out, mut s, child(program, at, 0))?
-            m.returned = v.kind
-            m.returned_number = v.number
-            if v.kind == record.TEXT || v.kind == record.INPUT {
-                table.keep(mut m.returned_text, v.text)
-            }
-        }
-        return RETURN
-    }
+    if kind == parse.RETURN { return give_back(program, mut m, mut out, mut s, at)? }
     if kind == parse.BREAK { return BREAK }
     if kind == parse.CONTINUE { return CONTINUE }
     if kind == parse.NEXT { return NEXT }
@@ -2886,6 +2944,26 @@ fn statement(
         return EXIT
     }
     GO
+}
+
+// `return`: its value is left in the machine.
+fn give_back(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+) -> int ! {halt} {
+    m.returned = record.UNSET
+    if program.nodes[at].count > 0 && program.nodes[child(program, at, 0)].kind != parse.EMPTY {
+        let v = value(program, mut m, mut output, mut s, child(program, at, 0))?
+        m.returned = v.kind
+        m.returned_number = v.number
+        if v.kind == record.TEXT || v.kind == record.INPUT {
+            table.keep(mut m.returned_text, v.text)
+        }
+    }
+    return RETURN
 }
 
 // The low eight bits of a number as C's int holds it.
