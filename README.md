@@ -5,11 +5,12 @@ for byte with gawk 5.4.2.
 
 ## Status
 
-**Not an awk yet.** rend reads the whole language and runs a small part of it:
+**Not an awk yet.** rend reads the whole language and runs much of it:
 `BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
-expressions, with `~` and `!~`; the functions on texts and numbers; `print`; records and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`, `NF`, `NR` and
-`FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`, `||` and `?:`,
-with numbers written by `OFMT` and `CONVFMT`.
+expressions, with `~` and `!~`; the functions on texts and numbers; `print`; records
+and fields, read, changed and put together again, with `FS`, `RS`, `OFS`, `ORS`,
+`NF`, `NR` and `FNR`; variables, concatenation, arithmetic, comparison, `!`, `&&`,
+`||` and `?:`, with numbers written by `OFMT` and `CONVFMT`.
 
 ```sh
 rend -F: '{ n += $3 > 99; s += $3 } END { print n, s / NR }' < /etc/passwd

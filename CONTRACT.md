@@ -178,8 +178,9 @@ Cases: 141 tables, 4,285 generated (`substr` over 9 x 9 x 5 arguments, 405;
 control-flow programs).
 Controls: a `gsub` that also takes the empty match right after a match; a
 `substr` that rounds instead of truncating, as gawk 5.4.2 does; an `exit` in
-`BEGIN` that skips `END`; and a loop whose memory is not freed as it goes, which
-the workloads have to refuse.
+`BEGIN` that skips `END`; and a loop that frees its memory sixteen times less
+often, which the workloads have to refuse. (With none freed at all, `integer-loop`
+would need some 12 GB.)
 
 ### M6, arrays
 
@@ -353,5 +354,5 @@ anything, since no record ends there:
   keeps, so a call inside a loop needs no region of its own.
 - The test is a workload that only loops in `BEGIN`: `integer-loop`, and
   `string-build` for text. Its peak has to stay within the bound in
-  `tests/workloads.json`, and a control that takes the loop's turns away has to
-  break it.
+  `tests/workloads.json`, and a control that makes a loop's turns sixteen times
+  longer has to break it.
