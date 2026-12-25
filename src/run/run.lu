@@ -3641,6 +3641,9 @@ pub fn given(
     }
     var s = pattern.spaces()
     for text in before { set_from(program, mut m, mut s, text)? }
+    for i in 1..arguments.len {
+        if assigns(arguments[i]) >= 0 { set_from(program, mut m, mut s, arguments[i])? }
+    }
     if m.kinds[m.argv_at] != ARRAY {
         m.kinds[m.argv_at] = record.UNSET
         m.read[m.argv_at] = false
@@ -3737,7 +3740,7 @@ fn set_from(
 
 // Go on to the next file the command line names, doing the assignments on the way; false
 // when there is none left. Without any, standard input is the one.
-fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> bool ! {halt} {
+fn open_next(program: parse.Program, mut m: Machine) -> bool ! {halt} {
     record.set_aside(mut m.record)
     if m.record.fd > 2 { fs_close(m.record.fd) else |_| {} }
     m.record.fd = 0
@@ -3756,10 +3759,7 @@ fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> b
         var name = List[byte]()
         append_element(mut m, ELEMENT + k * PER_TABLE + e, mut name, false)?
         if name.len == 0 { continue }
-        if assigns(name) >= 0 {
-            set_from(program, mut m, mut s, name)?
-            continue
-        }
+        if assigns(name) >= 0 { continue }
         m.opened = true
         m.fnr = 0.0
         let shown = str_from_utf8(name) else {
@@ -3815,7 +3815,7 @@ fn read_main(
             count_record(mut m)
             return true
         }
-        if !open_next(program, mut m, mut s)? { return false }
+        if !open_next(program, mut m)? { return false }
     }
     false
 }
