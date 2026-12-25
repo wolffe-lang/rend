@@ -527,7 +527,7 @@ fn signed(mut p: Parser, text: List[byte]) -> int ! {halt} {
         let value = if kind == lex.NOT then 33 else p.scan.value
         p.listing = false
         advance(mut p, text)?
-        let operand = signed(mut p, text)?
+        let operand = if value == 33 then joined(mut p, text, 5)? else signed(mut p, text)?
         return add(mut p, UNARY, value, line, [operand])
     }
     let left = stepped(mut p, text)?
