@@ -84,8 +84,8 @@ class Verdicts(unittest.TestCase):
 class Rows(unittest.TestCase):
     def test_the_tables_hold_their_floor_and_no_verdict(self):
         rows = tool.load()
-        by_hand = [r for r in rows if r['name'][:2] in ('t-', 'g-')]
-        self.assertGreaterEqual(len(by_hand), 1353)
+        by_hand = [r for r in rows if r['name'][:2] in ('t-', 'd-', 'g-')]
+        self.assertGreaterEqual(len(by_hand), 1468)
         self.assertLessEqual({k for r in rows for k in r}, {'name', 'program', 'run', 'later', 'differs'})
 
 

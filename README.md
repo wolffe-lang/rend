@@ -38,7 +38,7 @@ is stored. A difference is either fixed or published by name in
 differences already decided for later are in
 [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
 
-`tools/parse-oracle.py` asks the same gawk about the 5,356 programs in
+`tools/parse-oracle.py` asks the same gawk about the 5,422 programs in
 `tests/parse/`: whether it takes each one, and whether a program and rend's fully
 parenthesised copy of it do the same thing.
 

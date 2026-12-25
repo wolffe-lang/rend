@@ -7,4 +7,4 @@
   carried with its identity check, and CI.
 - The first row: `BEGIN` actions that print string constants.
 - The whole language is read, and `--rend-parse` prints a program back with every
-  operator in parentheses. 5,356 programs are compared with gawk's own reading.
+  operator in parentheses. 5,422 programs are compared with gawk's own reading.

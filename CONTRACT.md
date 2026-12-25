@@ -106,7 +106,7 @@ for what is refused come in M9.
   grouping; the unparenthesised `>` in `print`; concatenation against unary
   minus.
 
-Cases: 1,402 tables (818 programs through the grammar form by form, 584 that run
+Cases: 1,468 tables (844 programs through the grammar form by form, 624 that run
 a doubtful grouping under values that tell the readings apart), 3,954 generated
 (every sequence of 1 to 3 of 14 tokens as a `print` list, 2,954; 1,000 seeded
 expressions).
@@ -219,7 +219,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,272 table cases and 30,211 generated ones.
+In all, M1 to M9 hold 3,338 table cases and 30,211 generated ones.
 
 ## The regular expression engine
 

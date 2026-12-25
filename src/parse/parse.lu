@@ -294,28 +294,27 @@ fn variable(mut p: Parser, text: List[byte]) -> int ! {halt} {
     add(mut p, INDEX, name, line, kids)
 }
 
-// What `$` applies to: a step or a sign and then a field's operand, or one
-// operand. `$x++` steps the field, and `$x^2` squares it.
+// `$` and its operand, with the step after it when there is one: `$` takes that
+// step for itself, so `$$1++` is `$($1++)` and what steps is $1. A sign brings all
+// that it covers: `$-x^2` is `$(-(x^2))`, where `$x^2` squares the field.
 fn field(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let line = p.scan.token_line
     advance(mut p, text)?
-    let operand = field_operand(mut p, text)?
-    add(mut p, FIELD, 0, line, [operand])
-}
-
-fn field_operand(mut p: Parser, text: List[byte]) -> int ! {halt} {
-    let line = p.scan.token_line
     let kind = p.scan.kind
-    let value = p.scan.value
     if kind == lex.GETLINE { wrong(mut p, text)? }
-    let sign = kind == lex.NOT || kind == lex.ARITHMETIC && (value == 43 || value == 45)
-    if sign {
-        advance(mut p, text)?
-        let operand = field_operand(mut p, text)?
-        return add(mut p, UNARY, if kind == lex.NOT then 33 else value, line, [operand])
+    let operand = if kind == lex.NOT || arithmetic(p, 43, 45, 45) {
+        signed(mut p, text)?
+    } else if kind == lex.STEP {
+        step_before(mut p, text)?
+    } else {
+        primary(mut p, text)?
     }
-    if kind == lex.STEP { return step_before(mut p, text)? }
-    primary(mut p, text)?
+    let node = add(mut p, FIELD, 0, line, [operand])
+    if p.scan.kind != lex.STEP { return node }
+    let step_line = p.scan.token_line
+    let value = p.scan.value
+    advance(mut p, text)?
+    add(mut p, AFTER, value, step_line, [node])
 }
 
 // A place that may be assigned to: a variable, an element or a field.
@@ -330,13 +329,17 @@ fn step_before(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let value = p.scan.value
     advance(mut p, text)?
     let operand = place(mut p, text)?
+    // `++$1++`: the field is stepped already, and what is left is no place.
+    if !is_place(p, operand) { wrong(mut p, text)? }
     add(mut p, BEFORE, value, line, [operand])
 }
 
 // The variable a getline reads into, when one follows.
 fn getline_place(mut p: Parser, text: List[byte], mut kids: List[int]) -> bool ! {halt} {
     if p.scan.kind != lex.NAME && p.scan.kind != lex.DOLLAR { return false }
-    (mut kids).push(place(mut p, text)?)
+    let node = place(mut p, text)?
+    if !is_place(p, node) { wrong(mut p, text)? }
+    (mut kids).push(node)
     true
 }
 
@@ -490,16 +493,16 @@ fn primary(mut p: Parser, text: List[byte]) -> int ! {halt} {
 // An operand and a step on either side of it.
 fn stepped(mut p: Parser, text: List[byte]) -> int ! {halt} {
     if p.scan.kind == lex.STEP { return step_before(mut p, text)? }
+    let dollar = p.scan.kind == lex.DOLLAR
     let node = primary(mut p, text)?
-    if p.scan.kind == lex.STEP && is_place(p, node) {
-        let line = p.scan.token_line
-        let value = p.scan.value
-        advance(mut p, text)?
-        // gawk joins `x++ ++y` and refuses `$1++ ++y`.
-        if p.scan.kind == lex.STEP && kind_of(p, node) == FIELD { wrong(mut p, text)? }
-        return add(mut p, AFTER, value, line, [node])
-    }
-    node
+    if p.scan.kind != lex.STEP { return node }
+    // `$1++ ++y` steps the field twice, which is no place the second time.
+    if dollar { wrong(mut p, text)? }
+    if !is_place(p, node) { return node }
+    let line = p.scan.token_line
+    let value = p.scan.value
+    advance(mut p, text)?
+    add(mut p, AFTER, value, line, [node])
 }
 
 fn arithmetic(p: Parser, a: int, b: int, c: int) -> bool {

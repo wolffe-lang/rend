@@ -35,6 +35,11 @@ fn main() {
     assert(reads("BEGIN {{ a in m == b }}", "BEGIN {{ ((a in m) == b); }}\n"))
     assert(reads("BEGIN {{ a = b = c ? d : e }}", "BEGIN {{ (a = (b = (c ? d : e))); }}\n"))
     assert(reads("BEGIN {{ $x++ ^ 2 }}", "BEGIN {{ (($x++) ^ 2); }}\n"))
+    // `$` takes the step after it, and a sign under it takes all it covers.
+    assert(reads("{{ $$x++ y }}", "{{ ($($x++) y); }}\n"))
+    assert(reads("{{ $$x++ ++y }}", "{{ (($($x++)++) y); }}\n"))
+    assert(reads("{{ $-x ^ 2 }}", "{{ $(-(x ^ 2)); }}\n"))
+    assert(reads("{{ ($1++) ++y }}", "{{ (($1++) (++y)); }}\n"))
     assert(reads("BEGIN {{ x ~ (/r/) }}", "BEGIN {{ (x ~ (/r/)); }}\n"))
     // What `getline` takes, and what is left outside it.
     assert(
@@ -73,6 +78,7 @@ fn main() {
         "{{ (a, b) }}",
         "{{ x + y = 1 }}",
         "{{ $1++ ++y }}",
+        "{{ ++$1 ++y }}",
         "{{ (x) = 1 }}",
         "{{ print a, }}",
         "{{ if (x) {{ y }}; else z }}",
