@@ -157,11 +157,16 @@ fn stored(mut k: Maker, at: int) -> int {
     keep(mut k, n, i)
 }
 
-// The children of a node in the order they are worked out: only `getline < file` has
-// another than they are written in.
+// The children of a node in the order they are worked out, which is the one they are
+// written in but for two: the file of `getline x < file` comes before the variable, and
+// where `print` goes before what it prints.
 fn turn(k: Maker, at: int, i: int) -> int {
-    let count = k.out.nodes[at].count
-    if kind_of(k, at) == parse.GETLINE then count - 1 - i else i
+    let kind = kind_of(k, at)
+    let last = k.out.nodes[at].count - 1
+    if kind == parse.GETLINE { return last - i }
+    let aimed = (kind == parse.PRINT || kind == parse.PRINTF) && k.out.nodes[at].value != 0
+    if !aimed { return i }
+    if i == 0 then last else i - 1
 }
 
 // Whether child `i` of a node is not a value there but a place to change, whose

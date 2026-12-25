@@ -2824,6 +2824,11 @@ fn print_statement(
         if out.len >= FULL || m.live { flush(mut m, mut out)? }
         return
     }
+    // Where it goes is worked out before what is printed, as gawk does it.
+    var name = List[byte]()
+    if way != 0 {
+        append(program, mut m, mut out, mut s, child(program, at, count - 1), mut name, false)?
+    }
     var line = List[byte]()
     print_items(
         program,
@@ -2840,8 +2845,6 @@ fn print_statement(
         if out.len >= FULL || m.live { flush(mut m, mut out)? }
         return
     }
-    var name = List[byte]()
-    append(program, mut m, mut out, mut s, child(program, at, count - 1), mut name, false)?
     let where = program.nodes[at].line
     let k = output_place(mut m, mut out, name, way, where)?
     stream.write(mut m.streams, mut out, k, line) else |_| {
