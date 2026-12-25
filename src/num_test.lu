@@ -107,5 +107,27 @@ fn main() {
     }
     assert(num.root(16.0) == 4.0 && num.root(1e-320) > 0.0 && num.ln(1.0) == 0.0)
     assert(num.sine(0.0) == 0.0 && num.cosine(0.0) == 1.0 && num.exp(0.0) == 1.0)
+    // strtonum's bases, and what ends a number.
+    for pair in [
+        ("0x1F", 31.0),
+        ("011", 9.0),
+        ("08", 8.0),
+        ("011e1", 110.0),
+        ("011abc", 9.0),
+        ("0xg", 0.0),
+        ("0x10p-1x", 8.0),
+        ("-011", -11.0),
+        (" 011", 11.0),
+    ] {
+        let (text, want) = pair
+        assert((num.any_base(text.bytes()) else -1.0) == want, text)
+    }
+    assert((num.any_base("0x1.8".bytes()) else -1.0) == -1.0)
+    // Of 64 bits a double keeps 53, from the lowest that is set.
+    assert(num.from_word(num.flipped(num.word(0.0))) == 9007199254740991.0)
+    assert(num.from_word(num.flipped(num.word(1.0))) == 18014398509481982.0)
+    assert(num.from_word(num.shifted(num.word(1.0), 63, true)) == 9223372036854775808.0)
+    assert(num.from_word(num.shifted(num.word(9223372036854775808.0), 40, false)) == 8388608.0)
+    assert(num.from_word(num.word(1e30)) == 9007199254740991.0 && num.word(0.9).low == 0)
     print("num: ok")
 }

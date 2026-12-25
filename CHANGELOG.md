@@ -31,3 +31,5 @@
 - Repeats that match as little as they can, `a*?`, `a+?`, `a??` and `a{2,}?`.
 - Putting something before a long text, `t = "x" t`, moves the text as one block.
 - `gensub`, and `match` with an array: what each group of a match matched.
+- `asort` and `asorti`, loops in the order `PROCINFO["sorted_in"]` names, `and`, `or`, `xor`,
+  `compl`, `lshift`, `rshift` and `strtonum`.

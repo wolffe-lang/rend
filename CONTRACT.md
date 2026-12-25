@@ -382,6 +382,25 @@ then from its start to its end. `gensub` with a number counts an empty match rig
 another, which `g` passes over.
 Cases: 50 by hand, 1,500 generated from a seed.
 
+Then sorting, the bit functions and `strtonum`.
+
+- `asort`, `asorti`, and loops by `PROCINFO["sorted_in"]`, by any of gawk's ten names or by
+  a function of the program's. Each name that goes down is the exact reverse of the one that
+  goes up. What is the same goes by the next thing: a number by its text, a text by its key.
+  gawk leaves two equal numbers under `@val_type_asc` to the C library's `qsort`, so no case
+  asks that.
+- A comparison is a call that a sort begins and that comes back to it. It is run by steps as
+  any other, so it may go as deep, call others and sort arrays itself. It may not `exit`,
+  as in gawk.
+- Of `PROCINFO` only `sorted_in` is kept. A program that names another entry, or loops over
+  it, is refused.
+- `and`, `or`, `xor`, `compl`, `lshift` and `rshift` work on 64 bits. A double has room for 53
+  of them, and gawk keeps those from the lowest that is set, not the highest:
+  `or(2 ^ 60, 1)` is 1.
+- `strtonum` reads `011` as octal in a text, and as 11 in input that looks like a number.
+
+Cases: 151 by hand, written before the code.
+
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.

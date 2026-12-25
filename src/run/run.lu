@@ -2863,7 +2863,7 @@ fn bits(
         let x = number(program, mut m, mut output, mut s, child(program, at, i))?
         if function <= XOR && x < 0.0 {
             var shown = List[byte]()
-            append_number(mut m, mut shown, x, true)?
+            digits.put(mut m.work, mut shown, digits.format("%g".bytes()), x)
             let text = str_from_utf8(shown) else "?"
             fatal(mut m, line, "{name}: argument {i + 1} negative value {text} is not allowed")?
         }

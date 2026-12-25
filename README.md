@@ -20,7 +20,8 @@ rend -F: '{ n[$7]++ } END { for (shell in n) print n[shell], shell }' < /etc/pas
 
 The options are POSIX's: `-F`, `-v` and `-f`, more than once each. Operands are files, or
 `name=value` to set a variable when its turn comes. A repeat with `?` after it, `a*?` and the like, matches as little as it can. Of
-gawk's own functions there are `gensub`, and `match` with an array for the groups.
+gawk's own functions there are `gensub`, `match` with an array for the groups, `asort` and
+`asorti`, `strtonum`, and those on bits; and `PROCINFO["sorted_in"]` orders loops.
 
 It takes and refuses the same programs as gawk on every case it is checked
 against, and shows how it reads one, every operator in parentheses:
