@@ -1,0 +1,71 @@
+# rend
+
+`awk` in [wolf](https://github.com/wolffe-lang/wolf-lang), to be compared byte
+for byte with gawk 5.4.2.
+
+## Status
+
+**Not an awk yet.** This is the scaffold. rend runs one kind of program: `BEGIN`
+actions that `print` string constants, such as
+
+```sh
+rend 'BEGIN { print "hello" }'
+```
+
+It reads no input, has no fields, variables, patterns, functions or options, and
+refuses a program that uses them, naming the text it stopped at. Its messages
+are not gawk's yet. [CONTRACT.md](CONTRACT.md) lists what comes, in order, with
+what will prove each part.
+
+## How it is checked
+
+The oracle is gawk 5.4.2 in its default mode, built from GNU's release tarball by
+`configure` and `make` only, in a pinned Ubuntu 24.04 image whose packages come
+from one dated snapshot (`ci/oracle.Containerfile`). The tarball is accepted on
+its sha256, and on its signature at the signer's fingerprint
+(`rend-oracle.toml`). `tools/oracle` runs every case in `tests/cases/` through
+both programs, as `awk`, with `LC_ALL=C`, and compares standard output, standard
+error, the exit status and, where a case asks, the files left behind. No answer
+is stored. A difference is either fixed or published by name in
+`tests/divergences.json` with its exact bytes; there is none so far.
+
+Sixteen workloads are frozen in `tests/workloads.json`, with bounds on memory
+beside gawk's. One of them can run today.
+
+## Clean room
+
+rend is written from POSIX.1-2024's `awk`, gawk's manual, `NEWS` and `--help`,
+and black-box runs of the pinned build. No awk implementation's source is read.
+[docs/SOURCES.md](docs/SOURCES.md) is the record.
+
+The regular expression engine in `src/re/` is
+[scent](https://github.com/wolffe-lang/scent)'s, this organisation's own `grep`,
+carried byte for byte and checked by `tools/check-vendor`. No command uses it
+yet.
+
+## Build and test
+
+```sh
+tools/fetch-toolchain                 # the pinned wolf and lupin, by digest
+tools/build --all                     # target/native/rend, target/release/rend
+tools/check-test                      # unit tests: checked, native and lupin
+tools/in-container tools/gate         # everything, against the pinned gawk
+```
+
+The gate needs podman or docker (`REND_ENGINE=docker`) on Linux x86-64. On any
+machine with a gawk, `tools/oracle --field` compares against that one and gates
+nothing.
+
+The pin is wolf **0.2.48**, lupin **0.1.64** and the wolf-std that wolf bundles
+(`wolf-toolchain.toml`).
+
+| Platform | What is checked |
+| --- | --- |
+| Linux x86-64 | everything |
+| macOS arm64 | both builds and the unit tests |
+| PAX | the static Linux build, replayed with no network and no locale data |
+
+## Licence
+
+GPL-3.0-or-later, with the wolf Training Data Permission
+(`LICENSE-TRAINING-DATA`).
