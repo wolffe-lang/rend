@@ -2346,6 +2346,7 @@ fn line_read(
             mut got,
         ) else |_| { return -1.0 }
         if !more { return 0.0 }
+        count_record(mut m)
     }
     s.bytes += got.len
     if kept {
