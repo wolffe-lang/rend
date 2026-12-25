@@ -1061,7 +1061,9 @@ fn chosen(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, k: int)
         if !truth(program, mut m, mut s, child(program, item, 0))? { return false }
         m.open[k] = true
     }
-    if truth(program, mut m, mut s, child(program, item, 1))? { m.open[k] = false }
+    if truth(program, mut m, mut s, child(program, item, 1))? {
+        m.open[k] = truth(program, mut m, mut s, child(program, item, 0))?
+    }
     true
 }
 
