@@ -1010,7 +1010,7 @@ fn cut_at(x: f64) -> int {
     if x != x { return -1 }
     if x > 1e15 { return 1000000000000000 }
     if x < -1e15 { return -1000000000000000 }
-    x as int
+    (x + (if x < 0.0 then -0.5 else 0.5)) as int
 }
 
 // Add the text a function gives to `out`.
