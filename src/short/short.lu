@@ -772,7 +772,7 @@ fn row(g: Groups, text: List[byte], r: Room, p: Part, mut todo: List[Part]) {
             if had < 0 { continue }
             let cost = had + starts.costs[j]
             if left >= 0 && cost != left { continue }
-            if least < 0 || cost < least {
+            if least < 0 || cost <= least {
                 least = cost
                 start = starts.at[j]
             }
