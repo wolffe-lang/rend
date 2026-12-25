@@ -44,6 +44,19 @@ pub struct Spaces {
     /// Patterns made from strings while running, and theirs.
     made: List[Pattern],
     beside: List[re.Workspace],
+    others: Others,
+}
+
+/// Stand-ins for patterns whose searches would stop at a byte the text holds: the
+/// same pattern, stopping at another. Kept, since a text with one such byte is
+/// seldom alone.
+pub struct Others {
+    spelled: List[List[byte]],
+    stops: List[byte],
+    regexes: List[re.Regex],
+    spaces: List[re.Workspace],
+    /// Whether a text held every byte there is, so that none was left to stop at.
+    stuck: bool,
 }
 
 /// New buffers, made as they are needed.
@@ -53,6 +66,18 @@ pub fn spaces() -> Spaces {
         separators: List[re.Workspace](),
         made: List[Pattern](),
         beside: List[re.Workspace](),
+        others: others(),
+    }
+}
+
+/// No stand-ins yet.
+pub fn others() -> Others {
+    Others {
+        spelled: List[List[byte]](),
+        stops: List[byte](),
+        regexes: List[re.Regex](),
+        spaces: List[re.Workspace](),
+        stuck: false,
     }
 }
 
@@ -590,9 +615,11 @@ pub fn crosses(p: Pattern, text: List[byte], lo: int, hi: int) -> bool {
 
 /// Whether byte `b` is among bytes lo..hi.
 pub fn holds_in(text: List[byte], b: byte, lo: int, hi: int) -> bool {
-    if hi == text.len {
-        let _place = bytes_find(text, b, lo) else { return false }
-        return true
+    // Over a long stretch the search built into the language is worth what it may
+    // read past the end.
+    if hi == text.len || hi - lo > 4096 {
+        let place = bytes_find(text, b, lo) else { return false }
+        return place < hi
     }
     for i in lo..hi {
         if text[i] == b { return true }
@@ -600,17 +627,61 @@ pub fn holds_in(text: List[byte], b: byte, lo: int, hi: int) -> bool {
     false
 }
 
+/// No stand-in is wanted.
+pub const ITSELF: int = -1
+
+// No stand-in can be had.
+const NONE: int = -2
+
+/// Which stand-in searches bytes lo..hi for `p`, when `cross` says that they hold
+/// the byte its own searches stop at.
+pub fn stand_in(mut o: Others, p: Pattern, text: List[byte], lo: int, hi: int, cross: bool) -> int {
+    if !cross { return ITSELF }
+    for i in 0..o.stops.len {
+        if equal(o.spelled[i], p.spelled) && !holds_in(text, o.stops[i], lo, hi) { return i }
+    }
+    var seen = List[bool]()
+    for _ in 0..256 { (mut seen).push(false) }
+    for i in lo..hi { seen[text[i] as int] = true }
+    for b in p.spelled { seen[b as int] = true }
+    var stop = 0
+    while stop < 256 && seen[stop] { stop += 1 }
+    if stop == 256 {
+        o.stuck = true
+        return NONE
+    }
+    let regex = build(p.spelled, stop as byte) else {
+        o.stuck = true
+        return NONE
+    }
+    (mut o.spaces).push(re.workspace_new(regex))
+    (mut o.regexes).push(regex)
+    (mut o.spelled).push(copy p.spelled)
+    (mut o.stops).push(stop as byte)
+    o.stops.len - 1
+}
+
+fn equal(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len {
+        if a[i] != b[i] { return false }
+    }
+    true
+}
+
 /// Whether bytes lo..hi hold a match that is not empty, before `solid_next`
-/// finds them one after another. `cross` is what `crosses` says of the bytes.
+/// finds them one after another. `who` is what `stand_in` gave for the bytes.
 pub fn solid_begin(
     p: Pattern,
     mut w: re.Workspace,
+    mut o: Others,
+    who: int,
     text: List[byte],
     lo: int,
     hi: int,
-    cross: bool,
 ) -> bool {
-    if cross { return true }
+    if who == NONE { return false }
+    if who >= 0 { return re.line_matches(o.regexes[who], mut o.spaces[who], text, lo, hi) }
     re.line_matches(p.regex, mut w, text, lo, hi)
 }
 
@@ -618,83 +689,55 @@ pub fn solid_begin(
 pub fn solid_next(
     p: Pattern,
     mut w: re.Workspace,
+    mut o: Others,
+    who: int,
     text: List[byte],
     lo: int,
     hi: int,
     from: int,
-    cross: bool,
 ) -> re.Span ! {none} {
-    if cross { return crossing(p, text, lo, hi, from)? }
+    if who >= 0 {
+        return re.next_span(o.regexes[who], mut o.spaces[who], text, lo, hi, from)?
+    }
     re.next_span(p.regex, mut w, text, lo, hi, from)?
 }
 
-fn solid(
+/// Whether the pattern matches anywhere in bytes lo..hi. `cross` is what `crosses`
+/// says of them.
+pub fn matches(
     p: Pattern,
     mut w: re.Workspace,
-    text: List[byte],
-    lo: int,
-    hi: int,
-    from: int,
-) -> re.Span ! {none} {
-    let cross = crosses(p, text, lo, hi)
-    if !solid_begin(p, mut w, text, lo, hi, cross) { return none }
-    solid_next(p, mut w, text, lo, hi, from, cross)?
-}
-
-// The same when the text holds the byte the engine will not cross: with another
-// byte, which neither the pattern nor the text holds.
-fn crossing(p: Pattern, text: List[byte], lo: int, hi: int, from: int) -> re.Span ! {none} {
-    var seen = List[bool]()
-    for _ in 0..256 { (mut seen).push(false) }
-    for i in lo..hi { seen[text[i] as int] = true }
-    for b in p.spelled { seen[b as int] = true }
-    var other = 0
-    while other < 255 && seen[other] { other += 1 }
-    let regex = build(p.spelled, other as byte) else { return none }
-    var w = re.workspace_new(regex)
-    if !re.line_matches(regex, mut w, text, lo, hi) { return none }
-    re.next_span(regex, mut w, text, lo, hi, from)?
-}
-
-/// Whether the pattern matches anywhere in bytes lo..hi.
-pub fn matches(p: Pattern, mut w: re.Workspace, text: List[byte], lo: int, hi: int) -> bool {
-    matches_in(p, mut w, text, lo, hi, crosses(p, text, lo, hi))
-}
-
-/// The same, when `crosses` has been asked already.
-pub fn matches_in(
-    p: Pattern,
-    mut w: re.Workspace,
+    mut o: Others,
     text: List[byte],
     lo: int,
     hi: int,
     cross: bool,
 ) -> bool {
     if p.empties == ALWAYS { return true }
-    if cross {
-        let _span = crossing(p, text, lo, hi, lo) else {
-            return first_empty(p, text, lo, hi, lo, hi) >= 0
-        }
-        return true
-    }
-    if re.line_matches(p.regex, mut w, text, lo, hi) { return true }
+    let who = stand_in(mut o, p, text, lo, hi, cross)
+    if solid_begin(p, mut w, mut o, who, text, lo, hi) { return true }
     first_empty(p, text, lo, hi, lo, hi) >= 0
 }
 
-/// The leftmost, longest match in bytes lo..hi, empty or not, from `from` on.
+/// The leftmost, longest match in bytes lo..hi, empty or not.
 pub fn find(
     p: Pattern,
     mut w: re.Workspace,
+    mut o: Others,
     text: List[byte],
     lo: int,
     hi: int,
-    from: int,
 ) -> re.Span ! {none} {
-    let span = solid(p, mut w, text, lo, hi, from) else {
-        let i = first_empty(p, text, lo, hi, from, hi)
-        if i < 0 { return none }
-        return re.Span { lo: i, hi: i }
+    let who = stand_in(mut o, p, text, lo, hi, crosses(p, text, lo, hi))
+    var span = re.Span { lo: hi + 1, hi: hi + 1 }
+    if solid_begin(p, mut w, mut o, who, text, lo, hi) {
+        span = solid_next(p, mut w, mut o, who, text, lo, hi, lo) else re.Span {
+            lo: hi + 1,
+            hi: hi + 1,
+        }
     }
-    let i = first_empty(p, text, lo, hi, from, span.lo - 1)
-    if i >= 0 then re.Span { lo: i, hi: i } else span
+    let i = first_empty(p, text, lo, hi, lo, span.lo - 1)
+    if i >= 0 { return re.Span { lo: i, hi: i } }
+    if span.lo > hi { return none }
+    span
 }

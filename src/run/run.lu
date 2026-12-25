@@ -564,9 +564,19 @@ fn wanted(program: parse.Program, mut m: Machine, mut s: pattern.Spaces, at: int
 
 fn matches(m: Machine, mut s: pattern.Spaces, k: int, text: List[byte]) -> bool {
     if k >= 0 {
-        pattern.matches(m.patterns[k], mut s.constants[k], text, 0, text.len)
+        let cross = pattern.crosses(m.patterns[k], text, 0, text.len)
+        pattern.matches(m.patterns[k], mut s.constants[k], mut s.others, text, 0, text.len, cross)
     } else {
-        pattern.matches(s.made[-1 - k], mut s.beside[-1 - k], text, 0, text.len)
+        let cross = pattern.crosses(s.made[-1 - k], text, 0, text.len)
+        pattern.matches(
+            s.made[-1 - k],
+            mut s.beside[-1 - k],
+            mut s.others,
+            text,
+            0,
+            text.len,
+            cross,
+        )
     }
 }
 
@@ -587,9 +597,9 @@ fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool 
         return matches(m, mut s, k, text)
     }
     if k >= 0 {
-        record.matched(mut m.record, i, m.patterns[k], mut s.constants[k])
+        record.matched(mut m.record, i, m.patterns[k], mut s.constants[k], mut s.others)
     } else {
-        record.matched(mut m.record, i, s.made[-1 - k], mut s.beside[-1 - k])
+        record.matched(mut m.record, i, s.made[-1 - k], mut s.beside[-1 - k], mut s.others)
     }
 }
 
@@ -622,9 +632,16 @@ fn match_function(program: parse.Program, mut m: Machine, mut s: pattern.Spaces,
     let k = wanted(program, mut m, mut s, child(program, at, 1))?
     let none = re.Span { lo: -1, hi: -2 }
     let span = if k >= 0 {
-        pattern.find(m.patterns[k], mut s.constants[k], text, 0, text.len, 0) else none
+        pattern.find(m.patterns[k], mut s.constants[k], mut s.others, text, 0, text.len) else none
     } else {
-        pattern.find(s.made[-1 - k], mut s.beside[-1 - k], text, 0, text.len, 0) else none
+        pattern.find(
+            s.made[-1 - k],
+            mut s.beside[-1 - k],
+            mut s.others,
+            text,
+            0,
+            text.len,
+        ) else none
     }
     let start = (span.lo + 1) as f64
     if m.rstart_at >= 0 {
@@ -1065,6 +1082,14 @@ fn items(
     }
 }
 
+// A search that could not be made has answered no, and what followed from it may be
+// wrong: the run stops there, with a message and a failing status.
+fn sound(mut m: Machine, s: pattern.Spaces) -> () ! {halt} {
+    if s.others.stuck {
+        stop(mut m, "this build cannot search a text that holds every byte there is")?
+    }
+}
+
 fn has_item(program: parse.Program, kind: int) -> bool {
     for item in program.items {
         if program.nodes[item].kind == kind { return true }
@@ -1094,6 +1119,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
                     count_record(mut m)
                     items(program, mut m, mut s, parse.RULE, mut out)?
                 }
+                sound(mut m, s)?
             }
         }
     }
@@ -1127,7 +1153,9 @@ pub fn separate(program: parse.Program, mut m: Machine, text: List[byte]) -> () 
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
     items(program, mut m, mut s, parse.BEGIN, mut out)?
+    sound(mut m, s)?
     if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
     records(program, mut m, mut out)?
     items(program, mut m, mut s, parse.END, mut out)?
+    sound(mut m, s)?
 }

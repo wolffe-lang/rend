@@ -8,12 +8,35 @@ fn found(text: str, in_: str) -> int {
     var n = pattern.notes()
     let p = pattern.compile(text.bytes(), mut n) else |_| { return -2 }
     var w = re.workspace_new(p.regex)
+    var o = pattern.others()
     let bytes = in_.bytes()
-    let span = pattern.find(p, mut w, bytes, 0, bytes.len, 0) else {
-        assert(!pattern.matches(p, mut w, bytes, 0, bytes.len), text)
+    let span = pattern.find(p, mut w, mut o, bytes, 0, bytes.len) else {
+        assert(
+            !pattern.matches(
+                p,
+                mut w,
+                mut o,
+                bytes,
+                0,
+                bytes.len,
+                pattern.crosses(p, bytes, 0, bytes.len),
+            ),
+            text,
+        )
         return -1
     }
-    assert(pattern.matches(p, mut w, bytes, 0, bytes.len), text)
+    assert(
+        pattern.matches(
+            p,
+            mut w,
+            mut o,
+            bytes,
+            0,
+            bytes.len,
+            pattern.crosses(p, bytes, 0, bytes.len),
+        ),
+        text,
+    )
     span.lo * 100 + span.hi
 }
 
@@ -85,5 +108,21 @@ fn main() {
         problem("a\\") == "invalid trailing backslash" &&
             problem("a+?") == "a shortest-match operator",
     )
+    // A text with every byte leaves none for the engine to stop at, and says so.
+    var all = List[byte]()
+    for b in 0..256 { (mut all).push(b as byte) }
+    var n = pattern.notes()
+    let p = pattern.compile("a+".bytes(), mut n) else |_| { return }
+    var w = re.workspace_new(p.regex)
+    var o = pattern.others()
+    let _none = pattern.find(p, mut w, mut o, all, 0, 256) else re.Span { lo: 0, hi: 0 }
+    assert(o.stuck)
+    // One stand-in serves every text it can.
+    o = pattern.others()
+    for _ in 0..3 {
+        let span = pattern.find(p, mut w, mut o, all, 0, 200) else re.Span { lo: 0, hi: 0 }
+        assert(span.lo == 97 && span.hi == 98)
+    }
+    assert(!o.stuck && o.stops.len == 1)
     print("pattern: ok")
 }
