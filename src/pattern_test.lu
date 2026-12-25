@@ -106,10 +106,7 @@ fn main() {
     assert(problem("[b-a]") == "invalid range endpoint" && problem("[a-c-e]") == problem("[b-a]"))
     assert(problem("[[:foo:]]") == "invalid character class name")
     assert(problem("[[.ab.]]") == "invalid collating element")
-    assert(
-        problem("a\\") == "invalid trailing backslash" &&
-            problem("a+?") == "a shortest-match operator",
-    )
+    assert(problem("a\\") == "invalid trailing backslash" && problem("a+?") == "none")
     // A repeat goes as far as the Linux C library lets gawk's go.
     assert(problem("a{{256}}") == "none" && problem("a{{0,300}}") == "none")
     assert(

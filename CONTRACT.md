@@ -68,7 +68,7 @@ refused by name, never ignored.
   `/dev/stdout`, `/dev/stderr` and `systime()`, `strftime()`, `mktime()`. gawk's
   manual lists each as shared with at least one of the other two common awks.
 - **After M9, as M10**, the shortest-match operators of POSIX.1-2024 (`a*?` and the
-  like), refused with a message until then; and gawk's own: `gensub()`, `match()`
+  like); and gawk's own: `gensub()`, `match()`
   with an array, `asort()`, `asorti()`, `PROCINFO["sorted_in"]`, `IGNORECASE`,
   `RT`, `BEGINFILE`, `ENDFILE`, `switch`, the bit functions, `strtonum()`, and
   `--posix` as an option. Its operators `\y \B \< \> \w \W \s \S` came with M4,
@@ -154,9 +154,7 @@ through `match()` on six strings, 8,220 without the 200 that ask for a shortest
 match; 700 seeded range and pattern programs).
 gawk 5.4.2 also takes the shortest-match operators of the 2024 standard, `a*?` and
 the like. How they combine with the longest match round them is not to be learnt
-from its manual, and black-box runs give answers no simple rule explains
-(`(a+?|b)*` takes one `a` of `aaa`). It is decided that they stay refused with a
-message until M10, as the named difference `lazy-repeat`.
+from its manual; they come with M10, where the rule is.
 A repeat may ask for up to 32,767, `a{32767}`. gawk takes that limit from the C
 library: the reference is built on Linux, where the library's own is 32,767, and a gawk
 built on macOS stops at 255. So `p-wrong-12` and `p-repeat-1` go one way on Linux and
