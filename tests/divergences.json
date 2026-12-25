@@ -47,6 +47,38 @@
   ],
   "rule": "lost-field"
  },
+ "v-infinite-1": {
+  "case_sha256": "c805a3141f12e4cf05601f1f5a080e625c65d92117d51b4c106122c7495d4845",
+  "gnu": [
+   "30203120310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "31203020310a",
+   "",
+   0,
+   null
+  ],
+  "rule": "infinite-text"
+ },
+ "v-infinite-2": {
+  "case_sha256": "aeaeeae62a232235fbcf2fdf384001fc938fbcca978591beb64b814518dac179",
+  "gnu": [
+   "31203120310a",
+   "",
+   0,
+   null
+  ],
+  "rend": [
+   "30203120310a",
+   "",
+   0,
+   null
+  ],
+  "rule": "infinite-text"
+ },
  "v-text-10": {
   "case_sha256": "1d7a606168854591b3540ca57dd2530f8aa33b74061105403618a732a43842b5",
   "gnu": [

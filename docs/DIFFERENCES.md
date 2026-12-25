@@ -4,7 +4,7 @@ rend is held to gawk 5.4.2 in its default mode, byte for byte. This page names
 every difference that is meant. Any other difference is a bug.
 
 Most were decided before the code they concern was written, and only `lost-field`,
-`nan-sign` and `own-text` can be seen yet. When a difference becomes real, its
+`nan-sign`, `infinite-text` and `own-text` can be seen yet. When a difference becomes real, its
 exact cases, with both programs' bytes, go in `tests/divergences.json` under the
 name used here. A case that only needs its output lines compared in any order says
 so in the case itself.
@@ -42,6 +42,16 @@ rend writes every value that is not a number as `+nan`. gawk writes `+nan` or
 infinity less infinity, that bit is the processor's choice, so gawk itself prints
 different signs on different machines. wolf has no way to read the bit. Such a
 value compares as gawk's does.
+
+## `infinite-text`
+
+When a number is infinite, gawk 5.4.2 takes its text to be empty in two places:
+when it is compared with a string, and when it is a field of a record put
+together again. So `x = 1e400; print (x == "+inf")` prints 0, though
+`print (x "" == "+inf")` prints 1, and `{ $1 = 1e400; print }` loses the field and
+writes four NUL bytes at the end. The same happens to a value that is not a
+number. rend uses the text that `print` shows, `+inf`, everywhere. The cases in
+`tests/divergences.json` are the comparisons.
 
 ## `own-text`
 

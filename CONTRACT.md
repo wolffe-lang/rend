@@ -52,6 +52,7 @@ differences are decided, and `docs/DIFFERENCES.md` explains each:
 | `random-sequence` | the numbers `rand()` gives | see M5 |
 | `lost-field` | a field changed after `$0` is assigned a number | gawk loses the change; POSIX keeps it |
 | `nan-sign` | a value that is not a number, printed | gawk prints its sign bit, which wolf cannot read |
+| `infinite-text` | an infinite number compared with a string, or joined into a record | gawk takes its text to be empty |
 | `own-text` | `--help`, `--version` and the usage lines | rend's own prose |
 | `lazy-repeat` | `+?`, `*?` and `??` after an atom | new in gawk 5.4; POSIX leaves it undefined |
 | `refused-options` | gawk's options for debugging, profiling, loading and `-M` | refused by name |
@@ -133,7 +134,7 @@ large; number to string and back, infinities and not-a-number as gawk prints
 them; every operator, `%` and `^` on negatives; division by zero. `%g` has to
 give gawk's digits exactly: from wolf-std's decimal formatting if it answers a
 20,000-value table, else written here.
-Cases: 300 tables, 3,352 generated (28 values in 784 ordered pairs, each once
+Cases: 302 tables, 3,352 generated (28 values in 784 ordered pairs, each once
 through arithmetic, comparison and concatenation, 2,352; 1,000 seeded
 expressions), and 20,000 seeded numbers through eight formats, 500 a case, 40.
 Controls: a field compared as a string; an integral value past 2^53 put through
@@ -221,7 +222,7 @@ UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.
 
-In all, M1 to M9 hold 3,383 table cases and 30,251 generated ones.
+In all, M1 to M9 hold 3,385 table cases and 30,251 generated ones.
 
 ## The regular expression engine
 
