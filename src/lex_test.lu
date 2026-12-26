@@ -41,6 +41,14 @@ fn pattern(text: str) -> List[byte] {
     copy p.raws[s.value]
 }
 
+// The letters of the odd escapes of a text from the command line.
+fn told(text: str, posix: bool) -> List[byte] {
+    var odd = List[byte]()
+    let bytes = text.bytes()
+    let _read = lex.unescape(bytes, posix, mut odd)
+    odd
+}
+
 // The first number of a text, as it is spelled.
 fn number(text: str) -> List[byte] {
     var s = lex.scan_new()
@@ -88,4 +96,10 @@ fn main() {
     assert(same(number(".5.5"), ".5"))
     assert(same(number("0x1Fg"), "0x1F"))
     assert(same(number("0xg"), "0"))
+
+    // A `\\u` past 7F is a `?`, and it is told of with the letters that mean nothing.
+    assert(same(constant("\"a\\u20acg\\u41\\u7e\""), "a?gA~"))
+    assert(same(constant("\"\\u80\\uffffffff0\""), "??0"))
+    assert(same(told("\\u20ac\\q\\u7f\\u\\x", false), "\nqux"))
+    assert(same(told("\\u20ac\\q\\u", true), "q"))
 }

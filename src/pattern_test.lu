@@ -68,7 +68,26 @@ fn strict(text: str) -> str {
     "{spelled} {letters}"
 }
 
+// The same letters, when one of them is told of each time the pattern is read.
+fn told(text: str, posix: bool) -> str {
+    var n = pattern.notes(posix)
+    let p = pattern.compile(text.bytes(), false, mut n) else |_| { return "REFUSED" }
+    str_from_utf8(p.told) else "?"
+}
+
 fn main() {
+    // A `\\u` past 7F names no character of the C locale: a plain `?`, which repeats nothing.
+    assert(found("\\u20ac", "a?b") == 102 && found("\\u80", "a") == -1)
+    assert(found("a\\u20ac", "a") == -1 && found("\\u20ac+", "a??b") == 103)
+    assert(found("[\\u20ac-B]", "=A") == 102 && found("[^\\uff]", "?a") == 102)
+    // One up to 7F is what it names, and an operator's number is the operator.
+    assert(found("\\u41", "xA") == 102 && found("a\\u3f", "b") == 0)
+    assert(problem("\\u3f") == "? * + or {{interval}} not preceded by valid subpattern")
+    assert(problem("[a-\\u20ac]") == "invalid range endpoint")
+    // It and an escape without digits are told of at each reading, the rest once.
+    assert(strange("\\u20ac\\q\\u\\u80") == "\nqu\n" && strange("\\u7f") == "")
+    assert(told("\\q\\u20ac", false) == "q\n" && told("\\q", false) == "")
+    assert(told("[\\x]", false) == "x" && told("\\u20ac\\x", true) == "")
     // The operators gawk adds are plain letters, and told of; so are `x` and `u`, and not.
     assert(strict("\\y\\Ba") == "yBa yB" && strict("\\x41\\u") == "x41u " && strict("a*?") != "?")
     // All of them are, though what comes before is wrong.
