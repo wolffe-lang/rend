@@ -2769,11 +2769,8 @@ fn differ(x: f64, y: f64) -> f64 {
 // only then the bytes decide, as gawk 5.4.2 has it: `Ac` comes before `a`.
 fn order_as(folds: bool, a: List[byte], b: List[byte]) -> f64 {
     if folds {
-        let shorter = if a.len < b.len then a.len else b.len
-        for i in 0..shorter {
-            let c = lower(a[i]) - lower(b[i])
-            if c != 0 { return c as f64 }
-        }
+        let c = order_folded(a, b)
+        if c != 0 { return c as f64 }
     }
     order(a, b) as f64
 }
