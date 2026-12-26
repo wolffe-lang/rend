@@ -1,0 +1,72 @@
+{"name":"i-001","argv":["BEGIN { IGNORECASE = 1; print \"aB\" ~ /Ab/, \"aB\" ~ \"Ab\", \"ab\" ~ /[[:upper:]]/, \"AB\" ~ /[^a]b/, \"x\" ~ /[W-Z]/, \"a\" ~ /\\x41/, \"k\" !~ \"K\" }"],"section":"ignorecase"}
+{"name":"i-002","argv":["BEGIN { IGNORECASE = 1; print (\"a\" == \"A\"), (\"a\" < \"B\"), (\"B\" < \"a\"), (\"a\" != \"A\"), (\"abc\" < \"ABD\"), (\"ab\" < \"ABC\"), (\"Z\" < \"_\"), (\"_\" < \"a\"), (\"z\" < \"_\"), (\"[\" < \"a\"), (\"[\" < \"A\"), (\"a\" < \"[\"), (\"`\" < \"A\"), (\"@\" < \"a\") }"],"section":"ignorecase"}
+{"name":"i-003","argv":["BEGIN { IGNORECASE = 1; x = \"ABC\"; y = \"abc\"; print (x == y), (x \"\" < y), (x > y), ((x y) == (y x)), (\"1a\" == \"1A\"), (1 == \"1\"), (\"1E2\" == \"1e2\") }"],"section":"ignorecase"}
+{"name":"i-004","argv":["BEGIN { IGNORECASE = 1; print index(\"xABCabc\", \"abc\"), index(\"abc\", \"B\"), index(\"a\", \"\"), index(\"ABC\", \"bcd\") }"],"section":"ignorecase"}
+{"name":"i-005","argv":["BEGIN { IGNORECASE = 1; s = \"aAbB\"; n = gsub(/a/, \"x\", s); print n, s; s = \"aAbB\"; print sub(\"B\", \"[&]\", s), s; print gensub(/(a)(b)/, \"<\\\\2\\\\1>\", \"g\", \"xABab\"); print match(\"xxABab\", /ab+/), RSTART, RLENGTH; print match(\"xAB\", /(a)(b)/, m), m[1] m[2] }"],"section":"ignorecase"}
+{"name":"i-006","argv":["BEGIN { IGNORECASE = 1; print split(\"aXbxc\", p, \"x\"), p[1], p[2]; print split(\"aXbxc\", p, /x/), p[1], p[2]; print split(\"aXYbxyc\", p, \"xy\"), p[1], p[2], p[3]; print split(\"a b\", p, \" \"), split(\"aTb\\tc\", p, \"\\t\") }"],"section":"ignorecase"}
+{"name":"i-007","argv":["BEGIN { IGNORECASE = 1; a[\"A\"] = 1; print (\"a\" in a), a[\"a\"] \"\", length(a); a[\"x\", \"Y\"]; print ((\"X\", \"y\") in a) }"],"section":"ignorecase"}
+{"name":"i-008","argv":["BEGIN { IGNORECASE = 1; a[\"b\"]=1; a[\"A\"]=2; a[\"C\"]=3; a[\"a\"]=4; PROCINFO[\"sorted_in\"] = \"@ind_str_asc\"; for (k in a) printf \"%s \", k; PROCINFO[\"sorted_in\"] = \"@ind_str_desc\"; for (k in a) printf \"%s \", k; print \"\" }"],"section":"ignorecase"}
+{"name":"i-009","argv":["BEGIN { IGNORECASE = 1; n = split(\"b A c a B _ [\", a, \" \"); asort(a); for (i = 1; i <= n; i++) printf \"%s \", a[i]; print \"\"; asort(a, b, \"@val_str_desc\"); for (i = 1; i <= n; i++) printf \"%s \", b[i]; print \"\" }"],"section":"ignorecase"}
+{"name":"i-010","argv":["BEGIN { IGNORECASE = 1; a[\"b\"]; a[\"A\"]; a[\"_\"]; a[\"B\"]; a[\"a\"]; n = asorti(a, b); for (i = 1; i <= n; i++) printf \"%s \", b[i]; print \"\" }"],"section":"ignorecase"}
+{"name":"i-011","argv":["BEGIN { IGNORECASE = 1; print toupper(\"a\"), tolower(\"A\"), length(\"aA\"), (\"\\300\" == \"\\340\"), \"\\340\" ~ /\\300/, (\"\\300\" < \"\\340\"), index(\"\\340\", \"\\300\"), (\"\\327\" == \"\\367\"), (\"\\265\" == \"\\265\"), \"\\337\" ~ /\\337/ }"],"section":"ignorecase"}
+{"name":"i-012","argv":["BEGIN { IGNORECASE = 1; IGNORECASE = 0; print \"a\" ~ /A/; IGNORECASE = \"0\"; print \"a\" ~ /A/; IGNORECASE = \"\"; print \"a\" ~ /A/; IGNORECASE = \"x\"; print \"a\" ~ /A/, IGNORECASE; IGNORECASE = 0.5; print \"a\" ~ /A/; IGNORECASE = -1; print \"a\" ~ /A/; IGNORECASE = \" 0\"; print \"a\" ~ /A/; delete z; IGNORECASE = z[1]; print \"a\" ~ /A/, \"[\" IGNORECASE \"]\" }"],"section":"ignorecase"}
+{"name":"i-013","argv":["BEGIN { IGNORECASE = 1; for (i = 0; i < 4; i++) { IGNORECASE = i % 2; r = \"Ab\"; printf \"%d%d%d%d \", \"ab\" ~ /AB/, \"ab\" ~ r, \"ab\" == \"AB\", index(\"ab\", \"B\") } print \"\" }"],"section":"ignorecase"}
+{"name":"i-014","argv":["BEGIN { IGNORECASE = 1; print \"ab\" ~ /(A)|(B)/, \"Ab\" ~ /^ab$/, \"aB\\nc\" ~ /b.C/ }"],"section":"ignorecase"}
+{"name":"i-015","argv":["BEGIN { IGNORECASE = 1; s = \"AaBb\"; gsub(/A*?/, \"-\", s); print s; s = \"xAAAb\"; gsub(/a*/, \"-\", s); print s }"],"section":"ignorecase"}
+{"name":"i-016","argv":["BEGIN { IGNORECASE = 1; print \"abc\" ~ /\\<ABC\\>/, \"ab\" ~ /A{1}\\B/, \"a.B\" ~ /A\\.b/, \"\\n\" ~ /N/ }"],"section":"ignorecase"}
+{"name":"i-017","argv":["BEGIN { FS = \"x\"; IGNORECASE = 1 } { print NF, $1, $2 }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-018","argv":["BEGIN { FS = \"[x]\"; IGNORECASE = 1 } { print NF, $1, $2 }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-019","argv":["BEGIN { IGNORECASE = 1; FS = \"xy\" } { print NF, $1, $2 }"],"section":"ignorecase","stdin":{"text":"aXYbxyc\n"}}
+{"name":"i-020","argv":["BEGIN { FS = \"X\"; IGNORECASE = 1 } { print NF }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-021","argv":["BEGIN { RS = \"x\"; IGNORECASE = 1 } { print NR, $0 }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-022","argv":["BEGIN { RS = \"xy\"; IGNORECASE = 1 } { print NR, $0 }"],"section":"ignorecase","stdin":{"text":"aXYbxyc\n"}}
+{"name":"i-023","argv":["BEGIN { RS = \"xy\" } { print NR, $0; IGNORECASE = 1 }"],"section":"ignorecase","stdin":{"text":"aXYbxycXYd\n"}}
+{"name":"i-024","argv":["BEGIN { IGNORECASE = 1; RS = \"X\" } { print NR, $0; IGNORECASE = 0 }"],"section":"ignorecase","stdin":{"text":"aXbxcXd\n"}}
+{"name":"i-025","argv":["BEGIN { FS = \"xy\" } { IGNORECASE = 1; print NF, $1 } END { IGNORECASE = 0 }"],"section":"ignorecase","stdin":{"text":"aXYbxyc\naXYbxyc\n"}}
+{"name":"i-026","argv":["BEGIN { FS = \"xy\" } { print NF; IGNORECASE = 1; $0 = $0; print NF; IGNORECASE = 0; print NF; $0 = $0; print NF }"],"section":"ignorecase","stdin":{"text":"aXYbxyc\n"}}
+{"name":"i-027","argv":["BEGIN { FS = \"x\" } { IGNORECASE = 1; print NF; $0 = $0; print NF; FS = FS; $0 = $0; print NF }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-028","argv":["$1 == \"ABC\" { print \"eq\" } $1 < \"abd\" { print \"lt\" } /B/"],"section":"ignorecase","stdin":{"text":"abc x\n"}}
+{"name":"i-029","argv":["BEGIN { IGNORECASE = 1 } $1 == \"ABC\" { print \"eq\" } $1 == $2 { print \"same\" } /B/, /X/"],"section":"ignorecase","stdin":{"text":"abc ABC\nfoo\nx\ny\n"}}
+{"name":"i-030","argv":["BEGIN { IGNORECASE = 1 } $1 == $2 { print \"num\" } $1 < $2 { print \"lt\" }"],"section":"ignorecase","stdin":{"text":"1e2 100\n1E2x 1e2X\nnan NAN\n0x1A 0X1a\n"}}
+{"name":"i-031","argv":["BEGIN { print IGNORECASE, length(IGNORECASE), IGNORECASE == 0, IGNORECASE == \"\" } "],"section":"ignorecase"}
+{"name":"i-032","argv":["BEGIN { IGNORECASE = 1; RS = \"X\" } { print NR, $0 }"],"section":"ignorecase","stdin":{"text":"aXbxcXd\n"}}
+{"name":"i-033","argv":["BEGIN { RS = \"X\"; IGNORECASE = 1 } { print NR, $0 }"],"section":"ignorecase","stdin":{"text":"aXbxcXd\n"}}
+{"name":"i-034","argv":["BEGIN { IGNORECASE = 1; RS = \"x\" } { print NR, $0; IGNORECASE = 0 }"],"section":"ignorecase","stdin":{"text":"aXbxcXdxe\n"}}
+{"name":"i-035","argv":["BEGIN { RS = \"x\" } { print NR, $0; IGNORECASE = 1 }"],"section":"ignorecase","stdin":{"text":"aXbxcXdxe\n"}}
+{"name":"i-036","argv":["BEGIN { RS = \"x\" } { print NR, $0; IGNORECASE = 1; RS = RS }"],"section":"ignorecase","stdin":{"text":"aXbxcXdxe\n"}}
+{"name":"i-037","argv":["BEGIN { RS = \"x\" } { print NR, $0; RS = \"x\"; IGNORECASE = 1 }"],"section":"ignorecase","stdin":{"text":"aXbxcXdxe\n"}}
+{"name":"i-038","argv":["BEGIN { IGNORECASE = 1; RS = \"[x]\" } { print NR, $0 }"],"section":"ignorecase","stdin":{"text":"aXbxcXd\n"}}
+{"name":"i-039","argv":["BEGIN { IGNORECASE = 1; print (\"A\" < \"a\"), (\"a\" <= \"A\"), (\"aB\" >= \"Ab\"), 1 }"],"section":"ignorecase"}
+{"name":"i-040","argv":["BEGIN { IGNORECASE = 1; a[\"x\"]=\"b\"; a[\"y\"]=\"B\"; a[\"Z\"]=\"b\"; a[\"z\"]=\"B\"; n = asort(a, b); for (i = 1; i <= n; i++) printf \"%s \", b[i]; PROCINFO[\"sorted_in\"] = \"@val_str_asc\"; for (k in a) printf \"%s%s \", k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_type_asc\"; for (k in a) printf \"%s%s \", k, a[k]; PROCINFO[\"sorted_in\"] = \"@val_type_desc\"; for (k in a) printf \"%s%s \", k, a[k]; print \"\" }"],"section":"ignorecase"}
+{"name":"i-041","argv":["BEGIN { IGNORECASE = 1; a[\"B\"]=1; a[\"a\"]=1; a[\"A\"]=1; a[\"b\"]=1; PROCINFO[\"sorted_in\"] = \"@val_num_asc\"; for (k in a) printf \"%s \", k; PROCINFO[\"sorted_in\"] = \"@ind_num_asc\"; for (k in a) printf \"%s \", k; print \"\" }"],"section":"ignorecase"}
+{"name":"i-042","argv":["function f(i, v, j, w) { return v < w ? -1 : v > w } BEGIN { IGNORECASE = 1; n = split(\"b A B a\", a, \" \"); asort(a, a, \"f\"); print a[1] a[2] a[3] a[4], length(a) }"],"section":"ignorecase"}
+{"name":"i-043","argv":["BEGIN { IGNORECASE = 1; print substr(\"aB\", 1), \"x\" ~ \"\", index(\"aBc\", \"bC\"), index(\"bcBC\", \"BC\"); s = \"aBab\"; print gsub(\"AB\", \"&&\", s), s; print sprintf(\"%c\", \"A\") == \"a\", length(\"A\") }"],"section":"ignorecase"}
+{"name":"i-044","argv":["{ IGNORECASE = NR % 2; print ($1 == \"A\"), ($1 ~ /A/), ($1 ~ \"A\"), index($1, \"A\") }"],"section":"ignorecase","stdin":{"text":"a\na\na\n"}}
+{"name":"i-045","argv":["BEGIN { IGNORECASE = 1; FS = \"a+\" } { print NF; for (i = 1; i <= NF; i++) printf \"[%s]\", $i; print \"\" }"],"section":"ignorecase","stdin":{"text":"xAaAyaz\n"}}
+{"name":"i-046","argv":["BEGIN { IGNORECASE = 1; FS = \"\t\" } { print NF }"],"section":"ignorecase","stdin":{"text":"aTb\tc\n"}}
+{"name":"i-047","argv":["BEGIN { IGNORECASE = 1; FS = \"|\" } { print NF }"],"section":"ignorecase","stdin":{"text":"a|b\n"}}
+{"name":"i-048","argv":["BEGIN { IGNORECASE = 1; FS = \"\\\\|\" } { print NF }"],"section":"ignorecase","stdin":{"text":"a|b\n"}}
+{"name":"i-049","argv":["{ IGNORECASE++; print IGNORECASE, (\"a\" == \"A\") } END { IGNORECASE--; IGNORECASE--; print IGNORECASE, (\"a\" == \"A\") }"],"section":"ignorecase","stdin":{"text":"x\ny\n"}}
+{"name":"i-050","argv":["BEGIN { \"echo 1\" | getline IGNORECASE; print (\"a\" == \"A\"); \"echo 0\" | getline IGNORECASE; print (\"a\" == \"A\"); sub(/0/, \"\", IGNORECASE); print (\"a\" == \"A\"); split(\"5\", q); IGNORECASE = q[1]; print (\"a\" == \"A\") }"],"section":"ignorecase"}
+{"name":"i-051","argv":["function g(IGNORECASE) { } BEGIN { }"],"section":"ignorecase"}
+{"name":"i-052","argv":["BEGIN { IGNORECASE[1] = 2 }"],"section":"ignorecase"}
+{"name":"i-053","argv":["function g(x) { x = 1 } BEGIN { g(IGNORECASE); print IGNORECASE }"],"section":"ignorecase"}
+{"name":"i-054","argv":["BEGIN { for (IGNORECASE in ENVIRON) break; print (\"a\" == \"A\") }"],"section":"ignorecase"}
+{"name":"i-055","argv":["BEGIN { IGNORECASE = 1; print \"ab\" ~ /(a|x)B\\>/, \"AB\" ~ /a.?/, \"aAaA\" ~ /^a{4}$/, \"Q\" ~ /[a-z]/, \"q\" ~ /[[:upper:]]/, \"q\" ~ /[^[:upper:]]/, \"_\" ~ /[Z-a]/, \"b\" ~ /[Z-a]/, \"z\" ~ /[Z-a]/ }"],"section":"ignorecase"}
+{"name":"i-056","argv":["-v","IGNORECASE=1","BEGIN { print (\"a\" == \"A\"), IGNORECASE }"],"section":"ignorecase"}
+{"name":"i-057","argv":["-v","IGNORECASE=0","BEGIN { print (\"a\" == \"A\"), \"a\" ~ /A/, IGNORECASE }"],"section":"ignorecase"}
+{"name":"i-058","argv":["-v","IGNORECASE=","BEGIN { print \"a\" ~ /A/ }"],"section":"ignorecase"}
+{"name":"i-059","argv":["-v","IGNORECASE=no","BEGIN { print \"a\" ~ /A/ }"],"section":"ignorecase"}
+{"name":"i-060","argv":["-F","x","-v","IGNORECASE=1","{ print NF }"],"section":"ignorecase","stdin":{"text":"aXbxc\n"}}
+{"name":"i-061","argv":["-F","xy","-v","IGNORECASE=1","{ print NF }"],"section":"ignorecase","stdin":{"text":"aXYbxyc\n"}}
+{"name":"i-062","argv":["/A/ { print FILENAME, $0 }","IGNORECASE=1","/dev/stdin","IGNORECASE=0"],"section":"ignorecase","stdin":{"text":"xa\nA\n"}}
+{"name":"i-063","argv":["{ print ($1 ~ $2), ($1 == $2), ($1 < $2), index($1, $2) }\nBEGIN { IGNORECASE = 1 }"],"section":"ignorecase","stdin":{"text":"Abc aBC\nabd ABC\nABC abd\nx.y X.Y\nx_y XaY\n1a 1A\n10 9\n10x 9X\n"}}
+{"name":"i-064","argv":["{ IGNORECASE = !IGNORECASE; if (/b/) print NR, IGNORECASE; if (match($0, /b+/)) print RSTART, RLENGTH }"],"section":"ignorecase","stdin":{"text":"aBb\naBb\nBBB\nbbb\n"}}
+{"name":"i-065","argv":["BEGIN { IGNORECASE = 1 } { print gsub(/[aeiou]/, \"<&>\"), $0; print toupper($0) == $0 }"],"section":"ignorecase","stdin":{"text":"Hello World\nAEIOU aeiou\nxyz\n"}}
+{"name":"i-066","argv":["BEGIN { IGNORECASE = 1 } { c[$1]++ } END { print length(c); n = asorti(c, k); for (i = 1; i <= n; i++) print k[i], c[k[i]] }"],"section":"ignorecase","stdin":{"text":"The\nthe\nTHE\ncat\nCat\nthe\n"}}
+{"name":"i-067","argv":["BEGIN { IGNORECASE = 1 } /start/, /end/ { print NR \": \" $0 }"],"section":"ignorecase","stdin":{"text":"a\nSTART\nb\nEnd\nc\nStart\n"}}
+{"name":"i-068","argv":["BEGIN { IGNORECASE = 1; print match(\"fooBARbaz\", /(BA)(R)/, m), m[0], m[1], m[2], m[1, \"start\"]; print gensub(/(O+)|(z)/, \"[\\\\1|\\\\2]\", \"g\", \"fOobaZ\") }"],"section":"ignorecase"}
+{"name":"i-069","argv":["BEGIN { IGNORECASE = 1; s = \"xAyaAz\"; print gsub(/a+?/, \"-\", s), s; print match(\"AbAb\", /(a|b)*?B$/, m), RLENGTH, m[1]; print match(\"QaBc\", /[^A-B]+?c/), RSTART }"],"section":"ignorecase"}
+{"name":"i-070","argv":["BEGIN { IGNORECASE = 1; s = \"a\\0B\"; print s ~ /A.b/, s ~ /\\0b/, gsub(/B/, \"x\", s), length(s); for (i = 0; i < 256; i++) t = t sprintf(\"%c\", i); print match(t, /Z\\[/), match(t, /Y[^a]/) }"],"section":"ignorecase"}
+{"name":"i-071","argv":["BEGIN { FS = \"ab|c\"; $0 = \"1AB2ab3C4c5\"; print NF; IGNORECASE = 1; print NF, $3; $0 = $0; print NF, $3; IGNORECASE = 0; $3 = \"x\"; print; $0 = \"1AB2ab3\"; print NF }"],"section":"ignorecase"}
+{"name":"i-072","argv":["BEGIN { IGNORECASE = 1; if (\"a\" == \"A\" && !(\"b\" == \"C\")) print \"yes\"; print (\"ab\" \"C\" == \"ABc\"), ((\"a\" == \"A\") == 1), (\"a\" == \"A\" ? \"t\" : \"f\") }"],"section":"ignorecase"}

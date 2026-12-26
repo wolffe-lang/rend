@@ -41,6 +41,9 @@ replaced and split at in four lines.
 m10-groups.jsonl: seeded patterns of groups in rows and in each other: what each matched, and gensub
 with the first three.
 
+m10-ignorecase.jsonl: seeded patterns, texts and separators of both cases, with IGNORECASE on, off or
+changed as the program runs.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -643,6 +646,33 @@ def groups():
         yield dict(name='m10-g-%04d' % k, argv=[program % (text, text)], stdin=dict(text=lines), section='m10-groups')
 
 
+CASELESS_FLOOR = 800
+
+
+def caseless():
+    """Seeded patterns and texts of both cases with IGNORECASE on, off, or changed at each line."""
+    rng = Seeded(0x63617365)
+    atoms = ['a', 'B', 'z', 'Z', '_', '.', '[a-c]', '[^b]', '[X-c]', '[[:upper:]]', '[[:lower:]_]', '[^[:upper:]]', '\\w', '\\y', 'aB', '(a|B)', '(Ab)', '\\[']
+    ends = ['', '', '', '*', '+', '?', '{2}', '*?', '+?']
+    letters = ['a', 'A', 'b', 'B', 'c', 'z', 'Z', '_', '[', '^', ' ', '1']
+    word = lambda least, more: ''.join(rng.of(letters) for _ in range(least + rng.below(more)))
+    show = '{ IGNORECASE = %s; print ($0 ~ /%s/), match($0, /%s/), RLENGTH; s = $0; print gsub(/%s/, "<&>", s), s; print split($0, p, /%s/), p[1]; print index($0, "%s"), ($1 < "%s"), ($1 == $2), ($1 < $2) }'
+    order = '{ n = split($0, a, ","); IGNORECASE = %s; asort(a, b); for (i = 1; i <= n; i++) printf "%%s,", b[i]; PROCINFO["sorted_in"] = "@%s"; for (i in a) printf "%%s ", a[i]; delete k; for (i in a) k[a[i]] = i; for (i in k) printf "%%s:%%s ", i, k[i]; print "" }'
+    cut = 'BEGIN { IGNORECASE = %s; FS = "%s"; RS = "%s" } { print NF ":" $1 ":" $NF; if (NR %% 3 == 0) IGNORECASE = !IGNORECASE }'
+    for k in range(1, CASELESS_FLOOR + 1):
+        how = rng.of(['1', '1', '1', '0', 'NR % 2'])
+        pattern = ''.join(rng.of(atoms) + rng.of(ends) for _ in range(1 + rng.below(3)))
+        lines = [word(3, 6) + ' ' + word(1, 4) for _ in range(6)]
+        if k % 8 == 0:
+            ways = ['ind_str_asc', 'ind_str_desc', 'val_str_asc', 'val_str_desc', 'val_type_asc', 'val_type_desc', 'val_num_asc', 'ind_num_desc']
+            program = order % (how, rng.of(ways)); lines = [','.join(word(1, 2) for _ in range(6)).replace('1', 'q') for _ in range(4)]
+        elif k % 8 == 1:
+            program = cut % (how.replace('NR % 2', '0'), rng.of(['a', 'B', 'ab', '[b]', 'z+', 'a|Z', ' ']), rng.of(['\\n', 'Z', 'zz', '[z]', 'b_', '']))
+        else:
+            program = show % (how, pattern, pattern, pattern, pattern, word(1, 2), word(1, 3))
+        yield dict(name='m10-i-%04d' % k, argv=[program], stdin=dict(text='\n'.join(lines) + '\n'), section='m10-ignorecase')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -661,7 +691,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm7-printf.jsonl', printf, PRINTF_FLOOR), (CASES / 'm7-streams.jsonl', streams, STREAMS_FLOOR),
           (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
           (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
-          (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR),
+          (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR), (CASES / 'm10-ignorecase.jsonl', caseless, CASELESS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
