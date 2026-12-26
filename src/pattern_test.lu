@@ -5,8 +5,12 @@ use re
 
 // A match as start * 100 + end, -1 for none, -2 for a refused pattern.
 fn found(text: str, in_: str) -> int {
+    found_as(text, false, in_)
+}
+
+fn found_as(text: str, folds: bool, in_: str) -> int {
     var n = pattern.notes()
-    let p = pattern.compile(text.bytes(), false, mut n) else |_| { return -2 }
+    let p = pattern.compile(text.bytes(), folds, mut n) else |_| { return -2 }
     var w = re.workspace_new(p.regex)
     var o = pattern.others()
     let bytes = in_.bytes()
@@ -129,5 +133,16 @@ fn main() {
         assert(span.lo == 97 && span.hi == 98)
     }
     assert(!o.stuck && o.stops.len == 1)
+    // A letter is either of its cases, in a set, a range and a class too, and nothing else is.
+    assert(found_as("ab", true, "xAB") == 103 && found_as("ab", false, "xAB") == -1)
+    assert(found_as("[^a]b", true, "ABcB") == 204 && found_as("[X-c]", true, "dxd") == 102)
+    assert(found_as("[[:upper:]]", true, "1a") == 102 && found_as("[@`]", true, "`@") == 1)
+    // No byte its searches stop at is a letter: that would stand for the other case.
+    for b in 0..65 { all[b] = 66 as byte }
+    o = pattern.others()
+    let q = pattern.compile("[^a]c".bytes(), true, mut n) else |_| { return }
+    var v = re.workspace_new(q.regex)
+    let two = pattern.find(q, mut v, mut o, all, 0, 200) else re.Span { lo: 0, hi: 0 }
+    assert(two.lo == 66 && two.hi == 68 && o.stops.len == 0)
     print("pattern: ok")
 }
