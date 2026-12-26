@@ -2741,11 +2741,17 @@ fn differ(x: f64, y: f64) -> f64 {
     if x < y then -1.0 else if x > y then 1.0 else 0.0
 }
 
-// As `order`, but with `folds` two texts are the same but for their letters' case only when
-// nothing else is left to tell them apart.
+// As `order`, but with `folds` letters' case is ignored as far as the shorter text goes, and
+// only then the bytes decide, as gawk 5.4.2 has it: `Ac` comes before `a`.
 fn order_as(folds: bool, a: List[byte], b: List[byte]) -> f64 {
-    let c = if folds then order_folded(a, b) else 0
-    (if c != 0 then c else order(a, b)) as f64
+    if folds {
+        let shorter = if a.len < b.len then a.len else b.len
+        for i in 0..shorter {
+            let c = lower(a[i]) - lower(b[i])
+            if c != 0 { return c as f64 }
+        }
+    }
+    order(a, b) as f64
 }
 
 fn is_number(v: form.Value) -> bool {

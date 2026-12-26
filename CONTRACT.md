@@ -388,7 +388,10 @@ Then sorting, the bit functions and `strtonum`.
   a function of the program's. Each name that goes down is the exact reverse of the one that
   goes up. What is the same goes by the next thing: a number by its text, a text by its key.
   gawk leaves two equal numbers under `@val_type_asc` to the C library's `qsort`, so no case
-  asks that.
+  asks that. Nor does one ask how two elements with the same value and whole numbers for keys
+  are ordered. gawk's manual says by their keys as text, but gawk 5.4.2 takes the two as equal,
+  so that their order there is unspecified. rend does as the manual says; that is rend's
+  choice and not what gawk does.
 - A comparison is a call that a sort begins and that comes back to it. It is run by steps as
   any other, so it may go as deep, call others and sort arrays itself. It may not `exit`,
   as in gawk.
@@ -402,6 +405,20 @@ Then sorting, the bit functions and `strtonum`.
 - `strtonum` reads `011` as octal in a text, and as 11 in input that looks like a number.
 
 Cases: 151 by hand, 109 of them written before the code.
+
+Then `IGNORECASE`.
+
+- It is on when its value is true, as in a condition: `"0"` given as a string turns it on.
+- With it patterns, `==`, `<` and the like, `index` and sorts take a letter for either of its
+  cases. Only the letters of ASCII have two. Subscripts, and `FS`, `RS` and a separator of
+  `split` that are one letter, keep to the case they are in.
+- It counts from the next match, comparison or record on. A record that was read before is
+  split as it would have been.
+- A comparison goes by small letters. A sort does so only as far as the shorter text goes, and
+  then by the bytes, so that `Ac` comes before `a`. With that rule some texts go round in a
+  ring, `a`, `aa`, `Ab` and `a` again; no case sorts such texts.
+
+Cases: 72 by hand and 800 generated from a seed, all written before the code.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
