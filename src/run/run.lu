@@ -10,6 +10,7 @@
 //! yet. A few things only show while running: a pattern this build does not take, and
 //! a number format that is not one of a double.
 
+use clock
 use digits
 use form
 use lex
@@ -254,13 +255,14 @@ fn unrun(program: parse.Program, at: int) -> bool {
     if kind == parse.STRING { return program.pools.unread[value] }
     if names_variable(kind) && !program.strict {
         let name = copy program.pools.names[value]
-        // Of PROCINFO only how loops go is kept.
+        // Of PROCINFO only how loops go and how a time is written are kept.
         if kind == parse.INDEX && lex.spells(name, 0, name.len, "PROCINFO") {
             let key = child(program, at, 0)
             if program.nodes[at].count > 1 { return true }
             if program.nodes[key].kind != parse.STRING { return false }
             let text = copy program.pools.strings[program.nodes[key].value]
-            return !lex.spells(text, 0, text.len, "sorted_in")
+            return !lex.spells(text, 0, text.len, "sorted_in") &&
+                !lex.spells(text, 0, text.len, "strftime")
         }
         return unkept(name)
     }
@@ -499,16 +501,22 @@ const RSHIFT: int = 26
 
 const STRTONUM: int = 27
 
+const SYSTIME: int = 28
+
+const MKTIME: int = 29
+
 // From here on they give text.
-const SUBSTR: int = 28
+const SUBSTR: int = 30
 
-const TOLOWER: int = 29
+const TOLOWER: int = 31
 
-const TOUPPER: int = 30
+const TOUPPER: int = 32
 
-const SPRINTF: int = 31
+const SPRINTF: int = 33
 
-const GENSUB: int = 32
+const GENSUB: int = 34
+
+const STRFTIME: int = 35
 
 fn function_of(name: str) -> int {
     match name {
@@ -539,6 +547,9 @@ fn function_of(name: str) -> int {
         "lshift" => LSHIFT,
         "rshift" => RSHIFT,
         "strtonum" => STRTONUM,
+        "systime" => SYSTIME,
+        "mktime" => MKTIME,
+        "strftime" => STRFTIME,
         "sprintf" => SPRINTF,
         "gensub" => GENSUB,
         "substr" => SUBSTR,
@@ -2305,6 +2316,13 @@ fn number_function(
         return (first_place(text, part) + 1) as f64
     }
     if function == RAND { return random(mut m) }
+    if function == SYSTIME { return (time_unix_ms() / 1000) as f64 }
+    if function == MKTIME {
+        let date = argument_text(program, mut m, mut output, mut s, at, 0)?
+        let utc = program.nodes[at].count > 1 &&
+            truth(program, mut m, mut output, mut s, child(program, at, 1))?
+        return clock.read(date, place_of(mut m), utc) as f64
+    }
     if function == SRAND {
         let before = m.seed
         m.seed = if program.nodes[at].count == 0 {
@@ -2387,6 +2405,7 @@ fn text_function(
         return format_items(program, mut m, mut output, mut s, at, count, mut out)?
     }
     if function == GENSUB { return general(program, mut m, mut output, mut s, at, mut out)? }
+    if function == STRFTIME { return write_time(program, mut m, mut output, mut s, at, mut out)? }
     let text = argument_text(program, mut m, mut output, mut s, at, 0)?
     s.bytes += text.len
     if function == SUBSTR {
@@ -2410,6 +2429,55 @@ fn text_function(
         let c = b as int
         (mut out).push((if c >= first && c <= last then c + by else c) as byte)
     }
+}
+
+// Where local time is, as ENVIRON has it now.
+fn place_of(mut m: Machine) -> clock.Place {
+    var zone = List[byte]()
+    var set = false
+    if m.environ_at >= 0 && m.kinds[m.environ_at] == ARRAY {
+        let k = m.table_of[m.environ_at]
+        let e = table.find(mut m.tables[k], "TZ".bytes())
+        if e >= 0 {
+            set = true
+            append_element(mut m, ELEMENT + k * PER_TABLE + e, mut zone, false) else |_| {}
+        }
+    }
+    clock.Place { set: set, zone: str_from_utf8(zone) else "?" }
+}
+
+// strftime(format, time, utc), each of which may be left out.
+fn write_time(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let count = program.nodes[at].count
+    var format = List[byte]()
+    if count > 0 {
+        append(program, mut m, mut output, mut s, child(program, at, 0), mut format, false)?
+    } else {
+        var e: int = -1
+        if m.procinfo_at >= 0 && m.kinds[m.procinfo_at] == ARRAY {
+            e = table.find(mut m.tables[m.table_of[m.procinfo_at]], "strftime".bytes())
+        }
+        if e < 0 {
+            append_bytes(mut format, clock.PLAIN.bytes())
+        } else {
+            let place = ELEMENT + m.table_of[m.procinfo_at] * PER_TABLE + e
+            append_element(mut m, place, mut format, false)?
+        }
+    }
+    let seconds = if count > 1 {
+        number(program, mut m, mut output, mut s, child(program, at, 1))?
+    } else {
+        (time_unix_ms() / 1000) as f64
+    }
+    let utc = count > 2 && truth(program, mut m, mut output, mut s, child(program, at, 2))?
+    clock.put(mut out, format, seconds, place_of(mut m), utc)
 }
 
 // Add what replaces a match, bytes lo..hi of `text`. `&` is the match and `\&` an
@@ -4509,7 +4577,11 @@ pub fn given(
     m.sources = copy sources
     // Nothing is read yet: the first file is looked for when a record is wanted.
     record.finish(mut m.record)
-    if m.procinfo_at >= 0 { let _info = array_of(program, mut m, m.procinfo_at, 0)? }
+    if m.procinfo_at >= 0 {
+        let info = array_of(program, mut m, m.procinfo_at, 0)?
+        let e = table.make(mut m.tables[info], "strftime".bytes())
+        table.put(mut m.tables[info], e, record.TEXT, 0.0, clock.PLAIN.bytes())
+    }
     let environ = array_of(program, mut m, m.environ_at, 0)?
     for pair in env_vars() {
         let bytes = pair.bytes()

@@ -404,7 +404,7 @@ Then sorting, the bit functions and `strtonum`.
 - A comparison is a call that a sort begins and that comes back to it. It is run by steps as
   any other, so it may go as deep, call others and sort arrays itself. It may not `exit`,
   as in gawk.
-- Of `PROCINFO` only `sorted_in` is kept. A program that names another entry, or loops over
+- Of `PROCINFO` only `sorted_in` is kept, and `strftime`, for times. A program that names another entry, or loops over
   it, is refused.
 - `and`, `or`, `xor`, `compl`, `lshift` and `rshift` work on 64 bits. A double has room for 53
   of them, and gawk keeps those from the lowest that is set, not the highest:
@@ -502,6 +502,33 @@ A call by a name, `@f()`, is refused as it is elsewhere; gawk says it is an exte
 Cases: 589 by hand, 268 of them rows of the other tables with `--posix` before them, and 1,500
 of the generated rows, chosen by a seed. They were written before the code, but for 136 by
 hand, which came after its first run.
+
+Then the time: `systime`, `strftime` and `mktime`, with `PROCINFO["strftime"]` for the format
+when none is given. gawk has them from the C library; what is here is what they give with
+glibc 2.39 on x86-64, found with 2,704 programs.
+
+- `TZ` is looked up in `ENVIRON` at each call, so a program may change it. A zone is read by
+  wolf's own library: rules that are written out, or a file of the host's by its name. One that
+  cannot be read is UTC under the letters it begins with.
+- A zone whose rules are written out, such as `EST5EDT,M3.2.0,M11.1.0`, has no summer or winter
+  before 1970. It stays as it is at the start of that year: New York in winter time, Sydney in
+  summer time. POSIX does not say what such a rule means there. wolf's library goes by the rule
+  in every year; glibc does not, and rend does as gawk does.
+- `%_d`, `%-d`, `%05d`, `%^a` and `%#Z`, and `%E` and `%O` before the letters that may have them,
+  as glibc has them. What is no conversion is written as it is, in its width. A NUL ends the
+  format. A width past 65,535 gives nothing, as gawk's does at 99,999.
+- A time too far off, or that is no number, gives nothing.
+- `mktime` keeps 32 bits of a field, as C does, but of the year all. An hour that comes twice
+  is the first of the two unless a flag says which. gawk's answer without the flag depends on
+  what `mktime` was asked before, and no case asks.
+- `EST5EDT,0/0,J365/25`, summer time all year, and offsets past 24 hours are not as gawk's.
+
+No case asks the host's clock but by what must be so of it, or names a zone's file: `TZ` is
+written out in each, and the times are in the program.
+
+Cases: 282 by hand and 300 generated from a seed. The generated ones and 36 by hand were
+written before the code. The rest are from the 2,704 programs: after its first form, and before
+the one that is here.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with

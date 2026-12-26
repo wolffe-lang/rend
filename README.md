@@ -22,7 +22,7 @@ The options are POSIX's: `-F`, `-v` and `-f`, more than once each. Operands are 
 `name=value` to set a variable when its turn comes. `--posix`, or `-P`, leaves out what gawk
 adds to POSIX, as gawk does. A repeat with `?` after it, `a*?` and the like, matches as little as it can. Of
 gawk's own functions there are `gensub`, `match` with an array for the groups, `asort` and
-`asorti`, `strtonum`, and those on bits.
+`asorti`, `strtonum`, `strftime`, `mktime`, `systime`, and those on bits.
 `PROCINFO["sorted_in"]` orders loops, `IGNORECASE` makes case not matter, `RT` is what ended
 a record, and `BEGINFILE` and `ENDFILE` run before and after each file. `switch` is there too.
 

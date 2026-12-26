@@ -1,0 +1,457 @@
+//! member: true
+//! Times as `strftime` and `mktime` have them: seconds since 1970 written as text, and a
+//! date read as seconds. The zone is always the caller's; the clock is never read here.
+
+use std.time
+
+/// The format `strftime` has when it is given none.
+pub const PLAIN: str = "%a %b %e %H:%M:%S %Z %Y"
+
+/// Where local time is: the zone `TZ` names, or the system's own when it is unset.
+pub struct Place {
+    /// Whether `TZ` is set.
+    set: bool,
+    /// What it holds.
+    zone: str,
+}
+
+// How a conversion is written: its flags, and its width or -1.
+struct Shape {
+    fill: int,
+    upper: bool,
+    swapped: bool,
+    width: int,
+}
+
+const DAY: int = 86400
+
+// Farther from 1970 than this no year fits what the C library counts them in.
+const FARTHEST: f64 = 6.8e16
+
+const LAST_YEAR: int = 2147485547
+
+const FIRST_YEAR: int = -2147481748
+
+// Past this many bytes a conversion gives nothing, and all of the text with it.
+const WIDEST: int = 65535
+
+fn floored(a: int, b: int) -> int {
+    let q = a / b
+    if a % b < 0 then q - 1 else q
+}
+
+fn rest(a: int, b: int) -> int {
+    a - floored(a, b) * b
+}
+
+// The day number of a date, 0 for 1970-01-01. The month may be any number.
+fn day_number(year: int, month: int, day: int) -> int {
+    let years = year + floored(month - 1, 12)
+    let m = rest(month - 1, 12) + 1
+    // Years from March on, so that the leap day is a year's last.
+    let y = if m <= 2 then years - 1 else years
+    let from_march = if m > 2 then m - 3 else m + 9
+    let whole = y * 365 + floored(y, 4) - floored(y, 100) + floored(y, 400)
+    whole + (153 * from_march + 2) / 5 + day - 1 - 719468
+}
+
+fn universal(seconds: int) -> time.Local {
+    let day = floored(seconds, DAY)
+    let left = seconds - day * DAY
+    // The year is near this one, and right after a step or two.
+    var year = 1970 + floored(day * 400, 146097)
+    while day_number(year, 1, 1) > day { year -= 1 }
+    while day_number(year + 1, 1, 1) <= day { year += 1 }
+    var month = 12
+    while day_number(year, month, 1) > day { month -= 1 }
+    time.Local {
+        year: year,
+        month: month,
+        day: day - day_number(year, month, 1) + 1,
+        hour: left / 3600,
+        minute: left / 60 % 60,
+        second: left % 60,
+        nanos: 0,
+        offset_s: 0,
+        leap_correction_s: 0,
+        is_dst: false,
+        abbrev: "GMT",
+    }
+}
+
+// What the clocks of a place show at a time. A zone that cannot be read is UTC, under the
+// letters it begins with.
+fn shown(place: Place, seconds: int) -> time.Local {
+    if !place.set { return time.local(seconds) else |_| universal(seconds) }
+    // A zone whose rules are written out has none before 1970: gawk has them from the C
+    // library, which does not go by a rule there. What is so at 0 is so for all before.
+    var ruled = false
+    for b in place.zone.bytes() { if b as int == 44 { ruled = true } }
+    let early = ruled && seconds < 0
+    let at = if early then 0 else seconds
+    let l = time.local_in(place.zone, at) else |_| time.local_in(
+        finished(place.zone),
+        at,
+    ) else |_| {
+        return called(universal(seconds), letters(place.zone), 0, false)
+    }
+    if !early { return l }
+    called(universal(seconds + l.offset_s), l.abbrev, l.offset_s, l.is_dst)
+}
+
+fn called(l: time.Local, abbrev: str, offset: int, is_dst: bool) -> time.Local {
+    time.Local {
+        year: l.year,
+        month: l.month,
+        day: l.day,
+        hour: l.hour,
+        minute: l.minute,
+        second: l.second,
+        nanos: 0,
+        offset_s: offset,
+        leap_correction_s: 0,
+        is_dst: is_dst,
+        abbrev: abbrev,
+    }
+}
+
+// A zone with the rules C's library takes when there are none, or only the first.
+fn finished(zone: str) -> str {
+    var text = List[byte]()
+    for b in zone.bytes() {
+        if b as int == 44 { break }
+        (mut text).push(b)
+    }
+    let names = str_from_utf8(text) else ""
+    "{names},M3.2.0,M11.1.0"
+}
+
+// The name a zone begins with: three letters or more, or what is in `<>`.
+fn letters(zone: str) -> str {
+    let bytes = zone.bytes()
+    // A colon first is for the host to say what follows it.
+    let start = if bytes.len > 0 && bytes[0] as int == 58 then 1 else 0
+    if start == bytes.len { return "UTC" }
+    let quoted = bytes[start] as int == 60
+    var name = List[byte]()
+    let first = if quoted then start + 1 else start
+    for i in first..bytes.len {
+        let c = bytes[i] as int
+        let small = c | 32
+        if !(small >= 97 && small <= 122 || quoted && (c >= 48 && c <= 57 || c == 43 || c == 45)) {
+            break
+        }
+        (mut name).push(bytes[i])
+    }
+    if name.len < 3 { return "" }
+    str_from_utf8(name) else ""
+}
+
+/// Add a time written as `format` says to `out`, up to the first NUL in it. `utc` is time
+/// without a zone. A time too far from 1970 adds nothing.
+pub fn put(mut out: List[byte], format: List[byte], at: f64, place: Place, utc: bool) {
+    if !(at > -FARTHEST && at < FARTHEST) { return }
+    let seconds = at as int
+    if !counted(universal(seconds).year) { return }
+    let l = if utc then universal(seconds) else shown(place, seconds)
+    if !counted(l.year) { return }
+    var made = List[byte]()
+    if !write(mut made, format, l, seconds) { return }
+    for b in made { (mut out).push(b) }
+}
+
+fn counted(year: int) -> bool {
+    year >= FIRST_YEAR && year <= LAST_YEAR
+}
+
+// Whether all of it could be written.
+fn write(mut out: List[byte], format: List[byte], l: time.Local, seconds: int) -> bool {
+    var i = 0
+    while i < format.len && format[i] as int != 0 {
+        let begin = i
+        i += 1
+        if format[begin] as int != 37 {
+            (mut out).push(format[begin])
+            continue
+        }
+        var shape = Shape { fill: 0, upper: false, swapped: false, width: -1 }
+        while i < format.len {
+            let f = format[i] as int
+            if f == 95 || f == 45 || f == 48 {
+                shape.fill = f
+            } else if f == 94 {
+                shape.upper = true
+            } else if f == 35 {
+                shape.swapped = true
+            } else {
+                break
+            }
+            i += 1
+        }
+        while i < format.len && format[i] as int >= 48 && format[i] as int <= 57 {
+            if shape.width < 0 { shape.width = 0 }
+            shape.width = shape.width * 10 + (format[i] as int - 48)
+            if shape.width > WIDEST { return false }
+            i += 1
+        }
+        var kind = 0
+        if i < format.len && (format[i] as int == 69 || format[i] as int == 79) {
+            kind = format[i] as int
+            i += 1
+        }
+        let c = if i < format.len then format[i] as int else 0
+        let known = has(kind, c) && convert(mut out, c, shape, l, seconds)
+        if c != 0 { i += 1 }
+        // What is no conversion is written as it is, in its width.
+        if !known {
+            widen(mut out, i - begin, shape)
+            for k in begin..i { (mut out).push(format[k]) }
+        }
+    }
+    true
+}
+
+// Whether a letter may have an `E` or an `O` before it, or neither. Letters that have no form
+// of their own with one are taken all the same, but for these.
+fn has(kind: int, c: int) -> bool {
+    let without = if kind == 69 {
+        "aAbBdDeFgGhHIjklmMSUVwW"
+    } else if kind == 79 {
+        "aAcDFxXY"
+    } else {
+        ""
+    }
+    for b in without.bytes() { if b as int == c { return false } }
+    true
+}
+
+// Add one conversion; whether `c` is one.
+fn convert(mut out: List[byte], c: int, shape: Shape, l: time.Local, seconds: int) -> bool {
+    let day = day_number(l.year, l.month, l.day)
+    // Sunday is 0; 1970 began on a Thursday.
+    let weekday = rest(day + 4, 7)
+    let in_year = day - day_number(l.year, 1, 1)
+    let twelve = if l.hour % 12 == 0 then 12 else l.hour % 12
+    let (week_year, week) = week_of(l.year, day)
+    // `#` turns the case of names round, and `^` raises it.
+    var names = copy shape
+    if shape.swapped { names.upper = true }
+    match c {
+        97 => put_text(mut out, day_name(weekday)[0..3], names),
+        65 => put_text(mut out, day_name(weekday), names),
+        98 | 104 => put_text(mut out, month_name(l.month)[0..3], names),
+        66 => put_text(mut out, month_name(l.month), names),
+        99 => put_whole(mut out, "%a %b %e %H:%M:%S %Y", shape, l, seconds),
+        67 => put_number(mut out, floored(l.year, 100), 1, 48, shape),
+        100 => put_number(mut out, l.day, 2, 48, shape),
+        68 | 120 => put_whole(mut out, "%m/%d/%y", shape, l, seconds),
+        101 => put_number(mut out, l.day, 2, 95, shape),
+        70 => put_whole(mut out, "%Y-%m-%d", shape, l, seconds),
+        103 => put_number(mut out, rest(week_year, 100), 2, 48, shape),
+        71 => put_number(mut out, week_year, 1, 48, shape),
+        72 => put_number(mut out, l.hour, 2, 48, shape),
+        73 => put_number(mut out, twelve, 2, 48, shape),
+        106 => put_number(mut out, in_year + 1, 3, 48, shape),
+        107 => put_number(mut out, l.hour, 2, 95, shape),
+        108 => put_number(mut out, twelve, 2, 95, shape),
+        109 => put_number(mut out, l.month, 2, 48, shape),
+        77 => put_number(mut out, l.minute, 2, 48, shape),
+        110 => put_text(mut out, "\n", shape),
+        112 => {
+            if shape.swapped {
+                put_plain(mut out, if l.hour < 12 then "am" else "pm", shape)
+            } else {
+                put_plain(mut out, if l.hour < 12 then "AM" else "PM", shape)
+            }
+        },
+        80 => put_plain(mut out, if l.hour < 12 then "am" else "pm", shape),
+        114 => put_whole(mut out, "%I:%M:%S %p", shape, l, seconds),
+        82 => put_whole(mut out, "%H:%M", shape, l, seconds),
+        115 => put_plain(mut out, "{seconds}", shape),
+        83 => put_number(mut out, l.second, 2, 48, shape),
+        84 | 88 => put_whole(mut out, "%H:%M:%S", shape, l, seconds),
+        116 => put_text(mut out, "\t", shape),
+        117 => put_number(mut out, if weekday == 0 then 7 else weekday, 1, 48, shape),
+        85 => put_number(mut out, (in_year + 7 - weekday) / 7, 2, 48, shape),
+        86 => put_number(mut out, week, 2, 48, shape),
+        119 => put_number(mut out, weekday, 1, 48, shape),
+        87 => put_number(mut out, (in_year + 7 - rest(weekday - 1, 7)) / 7, 2, 48, shape),
+        121 => put_number(mut out, rest(l.year, 100), 2, 48, shape),
+        89 => put_number(mut out, wrapped(l.year), 1, 48, shape),
+        122 => put_offset(mut out, l.offset_s, shape),
+        90 => put_text(mut out, if shape.swapped then lowered(l.abbrev) else l.abbrev, shape),
+        37 => put_text(mut out, "%", shape),
+        _ => { return false },
+    }
+    true
+}
+
+// The year and the number of the week a day is in: weeks begin on Monday and belong to the
+// year their Thursday is in.
+fn week_of(year: int, day: int) -> (int, int) {
+    let thursday = day - rest(day + 3, 7) + 3
+    var y = year
+    if thursday < day_number(y, 1, 1) { y -= 1 }
+    if thursday >= day_number(y + 1, 1, 1) { y += 1 }
+    (y, (thursday - day_number(y, 1, 1)) / 7 + 1)
+}
+
+// The year as C's library counts it, in 32 bits.
+fn wrapped(year: int) -> int {
+    if year > 2147483647 then year - 4294967296 else year
+}
+
+fn lowered(text: str) -> str {
+    var out = List[byte]()
+    for b in text.bytes() {
+        let c = b as int
+        (mut out).push((if c >= 65 && c <= 90 then c + 32 else c) as byte)
+    }
+    str_from_utf8(out) else ""
+}
+
+// What goes before `length` bytes of text to fill its width.
+fn widen(mut out: List[byte], length: int, shape: Shape) {
+    let fill = if shape.fill == 48 then 48 else 32
+    for _ in 0..shape.width - length { (mut out).push(fill as byte) }
+}
+
+fn put_plain(mut out: List[byte], text: str, shape: Shape) {
+    widen(mut out, text.len, shape)
+    for b in text.bytes() { (mut out).push(b) }
+}
+
+fn put_text(mut out: List[byte], text: str, shape: Shape) {
+    widen(mut out, text.len, shape)
+    let raises = shape.upper && !(shape.swapped && text == lowered(text))
+    for b in text.bytes() {
+        let c = b as int
+        (mut out).push((if raises && c >= 97 && c <= 122 then c - 32 else c) as byte)
+    }
+}
+
+fn put_whole(mut out: List[byte], format: str, shape: Shape, l: time.Local, seconds: int) {
+    var inside = List[byte]()
+    let _whole = write(mut inside, format.bytes(), l, seconds)
+    put_text(mut out, str_from_utf8(inside) else "", shape)
+}
+
+fn put_number(mut out: List[byte], n: int, least: int, usual: int, shape: Shape) {
+    let fill = if shape.fill == 0 then usual else shape.fill
+    let digits = "{if n < 0 then -n else n}"
+    var width = if shape.width > least then shape.width else least
+    // `-` is for no more than is asked for.
+    if fill == 45 { width = shape.width }
+    if n < 0 { width -= 1 }
+    if fill != 48 {
+        for _ in 0..width - digits.len { (mut out).push(32 as byte) }
+    }
+    if n < 0 { (mut out).push(45 as byte) }
+    if fill == 48 {
+        for _ in 0..width - digits.len { (mut out).push(48 as byte) }
+    }
+    for b in digits.bytes() { (mut out).push(b) }
+}
+
+// The sign fills a width of its own, and so do the digits after it.
+fn put_offset(mut out: List[byte], offset: int, shape: Shape) {
+    let away = if offset < 0 then -offset else offset
+    put_plain(mut out, if offset < 0 then "-" else "+", shape)
+    put_number(mut out, away / 3600 * 100 + away / 60 % 60, 4, 48, shape)
+}
+
+fn day_name(k: int) -> str {
+    let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    names[k]
+}
+
+fn month_name(m: int) -> str {
+    let names = [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ]
+    names[m - 1]
+}
+
+/// The time a date `YYYY MM DD HH MM SS [DST]` is, or -1 when it is none.
+pub fn read(text: List[byte], place: Place, utc: bool) -> int {
+    var fields = List[int]()
+    var i = 0
+    while fields.len < 7 {
+        while i < text.len && is_space(text[i]) { i += 1 }
+        let negative = i < text.len && text[i] as int == 45
+        if negative || i < text.len && text[i] as int == 43 { i += 1 }
+        let first = i
+        var n: int = 0
+        while i < text.len && text[i] as int >= 48 && text[i] as int <= 57 {
+            let digit = text[i] as int - 48
+            // The most there is stands for all that is more.
+            n = if n > (LARGEST - digit) / 10 then LARGEST else n * 10 + digit
+            i += 1
+        }
+        if i == first { break }
+        (mut fields).push(if negative then -n else n)
+    }
+    if fields.len < 6 { return -1 }
+    if !counted(fields[0]) { return -1 }
+    // Of all but the year C keeps 32 bits.
+    for k in 1..fields.len { fields[k] = low(fields[k]) }
+    if fields[1] == -2147483648 { return -1 }
+    let days = day_number(fields[0], fields[1], fields[2])
+    let clock = days * DAY + fields[3] * 3600 + fields[4] * 60 + fields[5]
+    let dst = if fields.len == 7 then fields[6] else -1
+    let seconds = if utc then clock else unshown(place, clock, dst)
+    if counted(universal(seconds).year) then seconds else -1
+}
+
+const LARGEST: int = 9223372036854775807
+
+fn low(n: int) -> int {
+    let bits = n & 4294967295
+    if bits >= 2147483648 then bits - 4294967296 else bits
+}
+
+fn is_space(b: byte) -> bool {
+    let c = b as int
+    c == 32 || c >= 9 && c <= 13
+}
+
+// The time at which a place's clocks show `clock`, seconds counted as if it were UTC. An hour
+// that comes twice is the first of the two, and one that never comes goes on from the time
+// before it, unless `dst` says which is meant.
+fn unshown(place: Place, clock: int, dst: int) -> int {
+    let before = shown(place, clock - DAY).offset_s
+    let after = shown(place, clock + DAY).offset_s
+    let a = shown(place, clock - before)
+    let b = shown(place, clock - after)
+    let fits_a = a.offset_s == before
+    let fits_b = b.offset_s == after
+    let found = clock - (if fits_a || !fits_b then before else after)
+    if dst < 0 { return found }
+    let wanted = dst > 0
+    if fits_a && a.is_dst == wanted { return clock - before }
+    if fits_b && b.is_dst == wanted { return clock - after }
+    // The nearest time that has the clocks the date says.
+    for week in 1..60 {
+        for side in [-1, 1] {
+            let near = shown(place, found + side * week * 7 * DAY)
+            if near.is_dst == wanted { return clock - near.offset_s }
+        }
+    }
+    // Nor are there any: an hour is what they would be ahead.
+    if wanted {
+        found - 3600
+    } else {
+        found
+    }
+}
