@@ -658,7 +658,6 @@ fn end_paragraph(mut r: Record) -> () ! {io} {
     (mut r.ender).push(10 as byte)
     while r.at < r.filled || refill(mut r)? {
         if r.chunk[r.at] as int != 10 { break }
-        (mut r.ender).push(10 as byte)
         r.at += 1
     }
     r.after_paragraph = false
