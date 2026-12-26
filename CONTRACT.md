@@ -418,7 +418,8 @@ Then `IGNORECASE`.
   then by the bytes, so that `Ac` comes before `a`. With that rule some texts go round in a
   ring, `a`, `aa`, `Ab` and `a` again; no case sorts such texts.
 
-Cases: 72 by hand and 800 generated from a seed, all written before the code.
+Cases: 72 by hand and 800 generated from a seed, written before the code. After it those that
+asked for an order gawk leaves open were changed.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
