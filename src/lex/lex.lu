@@ -227,11 +227,14 @@ pub struct Scan {
     /// Where the last comment starts, or -1.
     remark: int,
     /// Whether this is a function's parameter list, where the words gawk adds to POSIX are
-    /// names; and the parameters that are such names until the function's last brace, with
-    /// how many are open.
+    /// names; the function's parameters, among which such names are looked for; and how many
+    /// braces are open.
     listing: bool,
     own: List[int],
     braces: int,
+    /// Whether its last brace is closed. gawk 5.4.2 takes the token after that, past the
+    /// newlines and a semicolon, as if it were still in the function.
+    closing: bool,
 }
 
 /// The kind of a fault that is about a place, not about the token there.
@@ -286,6 +289,7 @@ pub fn scan_new() -> Scan {
         listing: false,
         own: List[int](),
         braces: 0,
+        closing: false,
     }
 }
 
@@ -397,6 +401,7 @@ pub fn enter(mut s: Scan, parameters: List[int]) {
     s.listing = false
     s.own = copy parameters
     s.braces = 0
+    s.closing = false
 }
 
 // Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
@@ -531,6 +536,10 @@ pub fn name_index(mut p: Pools, text: List[byte], lo: int, hi: int) -> int {
 }
 
 fn set(mut s: Scan, kind: int, value: int, end: int) {
+    if s.closing && kind != NEWLINE && kind != SEMICOLON {
+        s.closing = false
+        (mut s.own).reset()
+    }
     s.kind = kind
     s.value = value
     s.at = end
@@ -790,8 +799,7 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
         125 => {
             set(mut s, CLOSE, 0, at + 1)
             s.braces -= 1
-            // The function is over, and its parameters with it.
-            if s.braces == 0 { (mut s.own).reset() }
+            s.closing = s.braces == 0 && s.own.len > 0
         },
         44 => set(mut s, COMMA, 0, at + 1),
         40 => set(mut s, LEFT, 0, at + 1),
