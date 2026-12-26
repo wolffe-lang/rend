@@ -560,7 +560,6 @@ fn call(mut k: Maker, at: int, answer: int) {
     for j in 0..k.out.nodes[at].count {
         // A function there is not wants no name's value, which may be an array's: that it is
         // not there is all that is wrong.
-        if item < 0 && kind_of(k, child(k, at, j)) == parse.NAME { continue }
         let parameter = if j < takes then child(k, k.out.items[item], j) else -1
         (mut next).push(work(LOWER, child(k, at, j), 0, 0))
         (mut next).push(work(BIND, parameter, i, 0))
