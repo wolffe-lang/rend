@@ -505,7 +505,7 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
                 continue
             }
             let numbered = is_digit(letter) && letter < 56 || after > i + 2
-            if !numbered || missing {
+            if !numbered || missing && value != 63 {
                 plain(mut r.out, value)
                 atom(mut r, begins, 0, false)
                 i = after
