@@ -53,6 +53,9 @@ functions there are not.
 
 m10-posix.jsonl: rows of the other sets, chosen by a seed, with --posix before them.
 
+m10-time.jsonl: seeded moments under eight zones that are written out in TZ, as strftime and mktime
+have them. No case names a zone, asks the host's clock, or falls in an hour that comes twice or never.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -814,6 +817,19 @@ def strict():
         yield dict(name='m10-p-%04d' % len(seen), argv=['--posix'] + c['argv'], section='m10-posix', **d)
 
 
+TIME_FLOOR = 300
+
+
+def times():
+    """Seeded moments from 1901 to 2199 under zones that are written out, written and read back."""
+    rng = Seeded(0x74696D65)
+    zones = ['UTC0', 'EST5EDT,M3.2.0,M11.1.0', 'CET-1CEST,M3.5.0,M10.5.0/3', '<+0530>-5:30', 'AEST-10AEDT,M10.1.0,M4.1.0/3', '<-03>3', 'XST4XDT,J60/2,J300/2', 'YST-3YDT-4:30,99,299/1']
+    program = '{ print strftime("%a %b %e %H:%M:%S %Z %Y|%G-%V-%u %j %U %W %I %p %z", $1), mktime(strftime("%Y %m %d %H %M %S", $1, 1), 1) - $1; print mktime($2 " " $3 " " $4 " 12 " $5 " " $6) }'
+    for k in range(1, TIME_FLOOR + 1):
+        lines = ''.join('%d %d %d %d %d %d\n' % (rng.below(9403862400) - 2177452800, 1970 + rng.below(130), 1 + rng.below(14), 1 + rng.below(33), rng.below(70), rng.below(70)) for _ in range(12))
+        yield dict(name='m10-k-%04d' % k, argv=[program], env=dict(TZ=rng.of(zones)), stdin=dict(text=lines), section='m10-time')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -836,6 +852,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
               (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR), (CASES / 'm10-switch.jsonl', switches, SWITCH_FLOOR),
           (CASES / 'm10-warnings.jsonl', told, TOLD_FLOOR),
           (CASES / 'm10-posix.jsonl', strict, STRICT_FLOOR),
+          (CASES / 'm10-time.jsonl', times, TIME_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
