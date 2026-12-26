@@ -294,3 +294,9 @@
 {"name":"u-grow-made-array","argv":["function f(x) { x[1] = 5; return 1 } BEGIN { print \"a\"; t = t f(t); print \"b\" }"],"section":"calls"}
 {"name":"u-grow-format","argv":["function f(x) { CONVFMT = \"%.2g\"; return x } BEGIN { t = 3.14159; print t f(1) t; CONVFMT = \"%.6g\"; t = 3.14159; t = t f(\"|\"); print t }"],"section":"calls"}
 {"name":"u-grow-condition","argv":["function f(x) { t = \"new\"; return x } BEGIN { t = \"old\"; print (t f(1) == \"old1\"), (t f(1) == \"old1\"); if (t f(2) ~ /new2/) print \"yes\" }"],"section":"calls"}
+{"name":"u-parameter-word-1","argv":["function f(and){return and + and} BEGIN{print f(2), and(6, 3)}"],"section":"calls"}
+{"name":"u-parameter-word-2","argv":["function f(gensub){return g(gensub)} function g(x){return gensub(/a/,\"b\",\"g\",x)} BEGIN{print f(\"aa\")}"],"section":"calls"}
+{"name":"u-parameter-word-3","argv":["function f(case,default){case[1]=default; for(k in case) print k, case[k]} BEGIN{f(a, 7); print a[1]}"],"section":"calls"}
+{"name":"u-parameter-word-4","argv":["function f(BEGINFILE){return BEGINFILE * 2}BEGINFILE{print f(4), FILENAME} END{print NR}"],"section":"calls"}
+{"name":"u-parameter-word-5","argv":["function f(gensub){return gensub(1)} BEGIN{print f(3)}"],"section":"calls"}
+{"name":"u-parameter-word-6","argv":["function f(strtonum, i){while (strtonum-- > 0) i = i strtonum; return i} BEGIN{print f(3), strtonum(\"0x11\")}"],"section":"calls"}

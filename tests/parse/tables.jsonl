@@ -1466,3 +1466,55 @@
 {"name":"g-146-2","program":"function show(r) { print r \"|\" a \"|\" b \"|\" c \"|\" x \"|\" w \"|\" i \"|\" $0 \"|\" NR }\nBEGIN { arr[1];arr[0];arr[\"23\"];arr[\"0\"];arr[\"10\"]; a=\"q\";b=\"1\";c=0;d=\"\";x=0;y=1;z=\"0\"; i = 1; $0 = \"3 1 2 x\"; e = \"E\"; r = 1e+y; show(r) }"}
 {"name":"g-146-3","program":"function show(r) { print r \"|\" a \"|\" b \"|\" c \"|\" x \"|\" w \"|\" i \"|\" $0 \"|\" NR }\nBEGIN { arr[1];arr[0];arr[\"23\"];arr[\"0\"];arr[\"10\"]; a=0;b=0;c=1;d=2;x=3;y=\"x\";z=-1; i = 1; $0 = \"3 1 2 x\"; e = \"E\"; r = 1e+y; show(r) }"}
 {"name":"g-146-4","program":"function show(r) { print r \"|\" a \"|\" b \"|\" c \"|\" x \"|\" w \"|\" i \"|\" $0 \"|\" NR }\nBEGIN { arr[1];arr[0];arr[\"23\"];arr[\"0\"];arr[\"10\"]; a=1;b=1;c=1;d=0;x=\"\";y=2;z=3; i = 1; $0 = \"3 1 2 x\"; e = \"E\"; r = 1e+y; show(r) }"}
+{"name":"t-file-001","program":"BEGINFILE{x}ENDFILE{y}"}
+{"name":"t-file-002","program":"BEGINFILE{x;y}\nBEGINFILE{z}"}
+{"name":"t-file-003","program":"ENDFILE{\nx\n}"}
+{"name":"t-file-004","program":"BEGINFILE"}
+{"name":"t-file-005","program":"ENDFILE\n{x}"}
+{"name":"t-file-006","program":"BEGINFILE;"}
+{"name":"t-file-007","program":"BEGINFILE,x{y}"}
+{"name":"t-file-008","program":"x||ENDFILE{y}"}
+{"name":"t-file-009","program":"{BEGINFILE{x}}"}
+{"name":"t-file-010","program":"{BEGINFILE=1}"}
+{"name":"t-file-011","program":"function ENDFILE(){x}"}
+{"name":"t-file-012","program":"function f(BEGINFILE){x}"}
+{"name":"t-file-013","program":"BEGINFILE{next}"}
+{"name":"t-file-014","program":"ENDFILE{next}"}
+{"name":"t-file-015","program":"BEGINFILE{nextfile}"}
+{"name":"t-file-016","program":"ENDFILE{nextfile}"}
+{"name":"t-file-017","program":"BEGINFILE{getline}"}
+{"name":"t-file-018","program":"ENDFILE{getline x}"}
+{"name":"t-file-019","program":"BEGINFILE{getline<x}"}
+{"name":"t-file-020","program":"ENDFILE{x|getline}"}
+{"name":"t-file-021","program":"BEGINFILE{while(getline)x}"}
+{"name":"t-file-022","program":"BEGINFILE{getline;next;getline y}"}
+{"name":"t-file-023","program":"BEGINFILE{return}"}
+{"name":"t-file-024","program":"ENDFILE{exit}"}
+{"name":"t-file-025","program":"BEGINFILE{break}"}
+{"name":"t-file-026","program":"BEGINFILE{x}END{y}BEGIN{z}ENDFILE{u}{v}"}
+{"name":"t-file-027","program":"BEGIN{getline}BEGINFILE{x}"}
+{"name":"t-file-028","program":"{beginfile=1}"}
+{"name":"t-file-029","program":"{BEGINFILES=ENDFILER}"}
+{"name":"t-parameter-word-01","program":"function f(BEGINFILE){return BEGINFILE}"}
+{"name":"t-parameter-word-02","program":"function f(ENDFILE){x}ENDFILE{x}"}
+{"name":"t-parameter-word-03","program":"function f(case){x}BEGIN{y}"}
+{"name":"t-parameter-word-04","program":"function f(a,default){return default+a}"}
+{"name":"t-parameter-word-05","program":"function f(switch){switch=1}"}
+{"name":"t-parameter-word-06","program":"function f(gensub){return gensub}BEGIN{gensub(/a/,1,1)}"}
+{"name":"t-parameter-word-07","program":"function f(gensub,gensub){x}"}
+{"name":"t-parameter-word-08","program":"function f(and){return and(1,3)}"}
+{"name":"t-parameter-word-09","program":"function f(and){return and (1)}"}
+{"name":"t-parameter-word-10","program":"function f(or,and,xor){return or and xor}"}
+{"name":"t-parameter-word-11","program":"function f(a){x}function g(a,and){return and}{and(1,2)}"}
+{"name":"t-parameter-word-12","program":"function f(or){or[1];for(k in or)x}"}
+{"name":"t-parameter-word-13","program":"function f(strftime){{x}strftime++;{strftime}}{strftime(x)}"}
+{"name":"t-parameter-word-14","program":"function f(and,\nor){return and or}"}
+{"name":"t-parameter-word-15","program":"function gensub(gensub){x}"}
+{"name":"t-parameter-word-16","program":"function f(tolower){x}"}
+{"name":"t-parameter-word-17","program":"function f(fflush){x}"}
+{"name":"t-parameter-word-18","program":"function f(nextfile){x}"}
+{"name":"t-parameter-word-19","program":"function f(func){x}"}
+{"name":"t-parameter-word-20","program":"function f(a){return gensub}"}
+{"name":"t-parameter-word-21","program":"{gensub=1}"}
+{"name":"t-parameter-word-22","program":"function f(patsplit,typeof,isarray,mkbool,asort,asorti){x}"}
+{"name":"t-parameter-word-23","program":"function f(bindtextdomain,dcgettext,dcngettext,strtonum,mktime,systime,compl,lshift,rshift,xor){x}"}
