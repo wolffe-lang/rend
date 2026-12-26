@@ -1014,7 +1014,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     var said = List[byte]()
     var odd = 0
     for raw in 0..used.len {
-        while m.errors_said < program.errors.len && program.error_raws[m.errors_said] <= raw {
+        while m.errors_said < program.errors.len && program.error_raws[m.errors_said] < 0 {
             let line = program.error_lines[m.errors_said]
             eprint("{m.name}: {source(m, line)}{program.errors[m.errors_said]}")
             m.errors_said += 1
