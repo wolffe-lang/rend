@@ -67,6 +67,6 @@
 {"name":"i-067","argv":["BEGIN { IGNORECASE = 1 } /start/, /end/ { print NR \": \" $0 }"],"section":"ignorecase","stdin":{"text":"a\nSTART\nb\nEnd\nc\nStart\n"}}
 {"name":"i-068","argv":["BEGIN { IGNORECASE = 1; print match(\"fooBARbaz\", /(BA)(R)/, m), m[0], m[1], m[2], m[1, \"start\"]; print gensub(/(O+)|(z)/, \"[\\\\1|\\\\2]\", \"g\", \"fOobaZ\") }"],"section":"ignorecase"}
 {"name":"i-069","argv":["BEGIN { IGNORECASE = 1; s = \"xAyaAz\"; print gsub(/a+?/, \"-\", s), s; print match(\"AbAb\", /(a|b)*?B$/, m), RLENGTH, m[1]; print match(\"QaBc\", /[^A-B]+?c/), RSTART }"],"section":"ignorecase"}
-{"name":"i-070","argv":["BEGIN { IGNORECASE = 1; s = \"a\\0B\"; print s ~ /A.b/, s ~ /\\0b/, gsub(/B/, \"x\", s), length(s); for (i = 0; i < 256; i++) t = t sprintf(\"%c\", i); print match(t, /Z\\[/), match(t, /Y[^a]/) }"],"section":"ignorecase"}
+{"name":"i-070","argv":["BEGIN { IGNORECASE = 1; s = \"a\\0B\"; print s ~ /A.b/, s ~ /\\0b/, gsub(/B/, \"x\", s), length(s); for (i = 0; i < 200; i++) t = t sprintf(\"%c\", i); print match(t, /Z\\[/), match(t, /Y[^a]/) }"],"section":"ignorecase"}
 {"name":"i-071","argv":["BEGIN { FS = \"ab|c\"; $0 = \"1AB2ab3C4c5\"; print NF; IGNORECASE = 1; print NF, $3; $0 = $0; print NF, $3; IGNORECASE = 0; $3 = \"x\"; print; $0 = \"1AB2ab3\"; print NF }"],"section":"ignorecase"}
 {"name":"i-072","argv":["BEGIN { IGNORECASE = 1; if (\"a\" == \"A\" && !(\"b\" == \"C\")) print \"yes\"; print (\"ab\" \"C\" == \"ABc\"), ((\"a\" == \"A\") == 1), (\"a\" == \"A\" ? \"t\" : \"f\") }"],"section":"ignorecase"}

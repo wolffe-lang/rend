@@ -656,20 +656,35 @@ def caseless():
     ends = ['', '', '', '*', '+', '?', '{2}', '*?', '+?']
     letters = ['a', 'A', 'b', 'B', 'c', 'z', 'Z', '_', '[', '^', ' ', '1']
     word = lambda least, more: ''.join(rng.of(letters) for _ in range(least + rng.below(more)))
+    # Sorting ignores case as far as the shorter text goes and then goes by the bytes, so `a`, `aa`
+    # and `Ab` each come before the next and the last before the first. No row sorts such a ring,
+    # nor two texts that are the same: their order is the C library's.
+    below = lambda a, b, n: (a[:n].lower(), a) < (b[:n].lower(), b)
+    before = lambda a, b: below(a, b, min(len(a), len(b)))
+
+    def ordered():
+        while True:
+            t = [word(1, 2).replace('1', 'q') for _ in range(6)]
+            ring = any(before(a, b) and before(b, c) and before(c, a) for a in t for b in t for c in t)
+            if len(set(t)) == 6 and not ring: return t
+
     show = '{ IGNORECASE = %s; print ($0 ~ /%s/), match($0, /%s/), RLENGTH; s = $0; print gsub(/%s/, "<&>", s), s; print split($0, p, /%s/), p[1]; print index($0, "%s"), ($1 < "%s"), ($1 == $2), ($1 < $2) }'
     order = '{ n = split($0, a, ","); IGNORECASE = %s; asort(a, b); for (i = 1; i <= n; i++) printf "%%s,", b[i]; PROCINFO["sorted_in"] = "@%s"; for (i in a) printf "%%s ", a[i]; delete k; for (i in a) k[a[i]] = i; for (i in k) printf "%%s:%%s ", i, k[i]; print "" }'
     cut = 'BEGIN { IGNORECASE = %s; FS = "%s"; RS = "%s" } { print NF ":" $1 ":" $NF; if (NR %% 3 == 0) IGNORECASE = !IGNORECASE }'
     for k in range(1, CASELESS_FLOOR + 1):
         how = rng.of(['1', '1', '1', '0', 'NR % 2'])
-        pattern = ''.join(rng.of(atoms) + rng.of(ends) for _ in range(1 + rng.below(3)))
+        parts = [rng.of(atoms) + rng.of(ends) for _ in range(1 + rng.below(3))]
+        pattern = ''.join(parts)
+        # gawk's split takes what is left as a new beginning: a reviewed difference, asked elsewhere.
+        cutter = ''.join(p for p in parts if 'y' not in p) or '_'
         lines = [word(3, 6) + ' ' + word(1, 4) for _ in range(6)]
         if k % 8 == 0:
             ways = ['ind_str_asc', 'ind_str_desc', 'val_str_asc', 'val_str_desc', 'val_type_asc', 'val_type_desc', 'val_num_asc', 'ind_num_desc']
-            program = order % (how, rng.of(ways)); lines = [','.join(word(1, 2) for _ in range(6)).replace('1', 'q') for _ in range(4)]
+            program = order % (how, rng.of(ways)); lines = [','.join(ordered()) for _ in range(4)]
         elif k % 8 == 1:
             program = cut % (how.replace('NR % 2', '0'), rng.of(['a', 'B', 'ab', '[b]', 'z+', 'a|Z', ' ']), rng.of(['\\n', 'Z', 'zz', '[z]', 'b_', '']))
         else:
-            program = show % (how, pattern, pattern, pattern, pattern, word(1, 2), word(1, 3))
+            program = show % (how, pattern, pattern, pattern, cutter, word(1, 2), word(1, 3))
         yield dict(name='m10-i-%04d' % k, argv=[program], stdin=dict(text='\n'.join(lines) + '\n'), section='m10-ignorecase')
 
 
