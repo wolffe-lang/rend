@@ -802,7 +802,7 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
                     warn(
                         mut p,
                         where,
-                        "regexp constant for parameter #{i + 1} yields boolean value",
+                        "regexp constant for parameter #{i} yields boolean value",
                     )
                 }
                 add(mut p, CALL, a, from, some)
