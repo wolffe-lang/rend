@@ -142,6 +142,8 @@ fn main() {
     assert(num.from_word(num.word(1e30)) == 0.0 && num.word(0.9).low == 0)
     assert(num.from_word(num.word(18446744073709551616.0)) == 0.0)
     assert(num.from_word(num.word(18446744073709549568.0)) == 18446744073709549568.0)
+    // What is no number has the highest.
+    assert(num.from_word(num.word(num.nan())) == 9223372036854775808.0)
     // As C's library reads a number, which is how POSIX has it.
     assert(strict("0x10") == 16.0 && strict(" -0X.8p+2z") == -2.0 && strict("0x1p") == 1.0)
     assert(strict("0x") == 0.0 && strict("0x.p1") == 0.0 && strict("00x1") == 0.0)
