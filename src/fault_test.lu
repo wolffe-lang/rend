@@ -46,6 +46,19 @@ fn main() -> int {
     if said("{{ x = y z", true) != "awk: p:1: (END OF FILE)\nawk: p:1:         ^ {INCOMPLETE}" {
         bad += 1
     }
+    // The operators a line may end with are told of by where the text goes on.
+    if said("{{ x = && # c\n\n 1 }}", false) !=
+        "awk: cmd. line:3: {{ x = && # c\nawk: cmd. line:3:       ^ syntax error\n" {
+        bad += 1
+    }
+    if said("{{ x = ,\n 1 }}", false) !=
+        "awk: cmd. line:1: {{ x = ,\nawk: cmd. line:1:       ^ syntax error\n" {
+        bad += 1
+    }
+    if said("{{ x = ||\n # c\n", false) !=
+        "awk: cmd. line:3: (END OF FILE)\nawk: cmd. line:3:       ^ {INCOMPLETE}" {
+        bad += 1
+    }
     // An error does not end the reading; a fault does.
     if said("BEGIN {{\n break\n next }}", false) !=
         "awk: cmd. line:2: error: `break' is not allowed outside a loop or switch\nawk: cmd. line:3: error: `next' used in BEGIN action\n" {
