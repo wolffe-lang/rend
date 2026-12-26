@@ -143,8 +143,14 @@ fn main() -> int {
     for text in o.rest { (mut arguments).push(copy text) }
     run.given(program, mut machine, sources, o.before, arguments) else |_| { status = 2 }
     if status == 0 { run.run(program, mut machine, mut out) else |_| { status = 2 } }
-    // What was printed before a run stopped is still written, and before the
-    // message, as gawk does.
+    // What was printed before a run stopped is still written, and before the message; the
+    // files and commands are closed after it, as gawk does.
+    if status != 0 {
+        run.flush(mut machine, mut out) else |_| {}
+        eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
+        run.close(mut machine, mut out) else |_| {}
+        return status
+    }
     run.close(mut machine, mut out) else |_| { status = 2 }
     if status != 0 {
         eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
