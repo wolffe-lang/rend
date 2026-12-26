@@ -736,3 +736,14 @@
 {"name":"y-class-1","argv":["/[:alpha:]/ && /[:digit:]/"],"section":"syntax","stdin":{"text":"a\n"}}
 {"name":"y-class-2","argv":["BEGIN { x = \"[:alpha:]\"; y = \"[:digit:]\"; print \"a\" ~ x, \"a\" ~ y; print \"a\" ~ x }"],"section":"syntax","stdin":{"text":"a\n"}}
 {"name":"y-class-3","argv":["/[:alpha:]/ { print \"\\q\" } /\\q/"],"section":"syntax","stdin":{"text":"a\n"}}
+{"name":"y-order-01","argv":["BEGIN { break; /*/ }"],"section":"syntax"}
+{"name":"y-order-02","argv":["BEGIN { /*/; break }"],"section":"syntax"}
+{"name":"y-order-03","argv":["BEGIN { /*/; /(/; break }"],"section":"syntax"}
+{"name":"y-order-04","argv":["BEGIN { break; x = \"\\q\"; /*/ }"],"section":"syntax"}
+{"name":"y-order-05","argv":["BEGIN { break; /a\\qb/ }"],"section":"syntax"}
+{"name":"y-order-06","argv":["BEGIN { /a\\qb/; break; /(/ }"],"section":"syntax"}
+{"name":"y-order-07","argv":["BEGIN { x = \"\\q\"; break; y = \"\\z\"; continue }"],"section":"syntax"}
+{"name":"y-order-08","argv":["BEGIN { break; x = \"\\q\"; continue; x = = \"\\z\" }"],"section":"syntax"}
+{"name":"y-order-09","argv":["BEGIN { next; /*/ }"],"section":"syntax"}
+{"name":"y-order-10","argv":["BEGIN { next }\nBEGIN { \"\\q\" }\n/(/"],"section":"syntax"}
+{"name":"y-order-11","argv":["function f(a, a) { /a\\zb/; break } { /*/ }"],"section":"syntax"}
