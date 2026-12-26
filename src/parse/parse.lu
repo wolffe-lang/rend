@@ -227,6 +227,8 @@ pub struct Program {
     remark: int,
     /// What else is wrong, each with its line, in the order gawk says it.
     error_lines: List[int],
+    /// Whether any of them is more than a warning.
+    wrong: bool,
     /// How many constants had been read before each of them.
     error_raws: List[int],
     errors: List[str],
@@ -237,6 +239,8 @@ struct Parser {
     out: Program,
     /// Whether `>` is a redirection here: in a print list, outside parentheses.
     printing: bool,
+    /// Whether a pattern for the first argument of `match` is warned of.
+    matched: bool,
     /// Whether the next `(` may open a print list.
     listing: bool,
     in_function: bool,
@@ -319,7 +323,17 @@ fn error(mut p: Parser, line: int, what: str) {
     remark(mut p, line, "error: {what}")
 }
 
+// Say what is odd at a line, or for -1 about no line, in a program that may still run.
+fn warn(mut p: Parser, line: int, what: str) {
+    note(mut p, line, "warning: {what}")
+}
+
 fn remark(mut p: Parser, line: int, what: str) {
+    p.out.wrong = true
+    note(mut p, line, what)
+}
+
+fn note(mut p: Parser, line: int, what: str) {
     (mut p.out.error_lines).push(line)
     (mut p.out.error_raws).push(p.out.pools.raws.len)
     (mut p.out.errors).push(what)
@@ -680,6 +694,9 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
             } else {
                 OR
             }
+            if made == MATCH && kind_of(p, c) == REGEX {
+                warn(mut p, from, "regular expression on left of `~' or `!~' operator")
+            }
             node = add(mut p, made, b, from, [c, node])
         } else if what == ASSIGNED {
             if kind != lex.ASSIGN || !is_place(p, node) && !is_stepped(p, node) { continue }
@@ -779,6 +796,15 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
             p.printing = c & 1 != 0
             let some = since(mut kids, b)
             node = if c & 2 != 0 {
+                for i in 0..some.len {
+                    if kind_of(p, some[i]) != REGEX { continue }
+                    let where = p.out.nodes[some[i]].line
+                    warn(
+                        mut p,
+                        where,
+                        "regexp constant for parameter #{i + 1} yields boolean value",
+                    )
+                }
                 add(mut p, CALL, a, from, some)
             } else {
                 builtin(mut p, text, a, from, some)?
@@ -862,6 +888,11 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
         if !is_place(p, target) && k != NUMBER && k != STRING {
             complain(mut p, text, end, "{name} third parameter is not a changeable object")?
         }
+    }
+    if name == "match" && kind_of(p, kids[0]) == REGEX && !p.matched {
+        // It is said once, and not where.
+        p.matched = true
+        warn(mut p, -1, "match: regexp constant as first argument is probably not what you want")
     }
     if name == "index" && kind_of(p, kids[1]) == REGEX {
         p.scan.start = end
@@ -1604,10 +1635,12 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
             last_kind: lex.NEWLINE,
             remark: -1,
             error_lines: List[int](),
+            wrong: false,
             error_raws: List[int](),
             errors: List[str](),
         },
         printing: false,
+        matched: false,
         listing: false,
         in_function: false,
         section: 0,
@@ -1624,7 +1657,7 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
         (mut p.used).push(index)
     }
     sources(mut p, texts) else |_| {}
-    if p.scan.fault == lex.FINE && p.out.errors.len > 0 {
+    if p.scan.fault == lex.FINE && p.out.wrong {
         // There is no more to say than the errors.
         p.scan.fault = lex.SYNTAX
         p.scan.fault_at = -1

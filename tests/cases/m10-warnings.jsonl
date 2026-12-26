@@ -1,0 +1,600 @@
+{"name":"m10-t-0001","argv":["function g(a, b, c) { n++; return a b } { y = \"a\"; y = /b/ !~ (/\\z[\\q]/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0002","argv":["function g(a, b, c) { n++; return a b } { y = \"a\" ~ /a/; if (n > 1) print /\\z[\\q]/ !~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0003","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/) !~ (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0004","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"\\w\"; y = (/a/); y = //; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0005","argv":["function g(a, b, c) { n++; return a b } { y = //; if (n > 1) print \"a\" ~ x; y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0006","argv":["function g(a, b, c) { n++; return a b } { y = g(/\\q/ ~ a[1]); if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0007","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (\"\\w\") ~ /a/; if (n > 0) print 1 ~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0008","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(//, (x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0009","argv":["function g(a, b, c) { n++; return a b } { y = (/b/) !~ /b/; y = /a/; if (n > 0) print ((x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0010","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/; if (n > 0) print g(g(a[1])); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0011","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/b/, x), ((/\\z[\\q]/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0012","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0013","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(g(x,\n/b/,\n(/b/)), g(x, /x|y/), g(x,\n$1,\n/b/)); y = (a[1]); y = g(/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0014","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"\\w\" !~ \"\\w\"; y = f(/a/,\n(//) ~ /b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0015","argv":["function g(a, b, c) { n++; return a b } { y = (/x|y/); y = //; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0016","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x; y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0017","argv":["function g(a, b, c) { n++; return a b } { y = (x) ~ /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0018","argv":["function g(a, b, c) { n++; return a b } { y = f(((x)),\nx ~ (/b+/),\n/a/); y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0019","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/ !~ ((//)),\nx,\n(/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0020","argv":["function g(a, b, c) { n++; return a b } { y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0021","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/ ~ (((/\\q/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0022","argv":["function g(a, b, c) { n++; return a b } { y = (/\\q/); if (n > 1) print ((a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0023","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x ~ /a/; if (n > 1) print /b/; y = g(g(($1)), a[1]); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0024","argv":["function g(a, b, c) { n++; return a b } { y = (/a/); if (n > 1) print f(/b/ ~ (x)); if (n > 0) print /a/; y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0025","argv":["function g(a, b, c) { n++; return a b } { y = /b/ !~ a[1]; if (n > 0) print match(/\\q/, /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0026","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/; if (n > 1) print match(/b+/, a[1]); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0027","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = g(/\\z[\\q]/,\n\"\\w\" ~ ((/b/)),\n/b+/); if (n > 1) print (/\\z[\\q]/) ~ ((/b/)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0028","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/; y = f((a[1]) ~ (x),\ng((/a/)),\n// !~ /a/); if (n > 0) print f(/b+/,\nx,\n\"\\w\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0029","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print (/b/); if (n > 0) print g(g(/x|y/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0030","argv":["function g(a, b, c) { n++; return a b } { y = match($1, /\\z[\\q]/); if (n > 0) print /\\q/ ~ // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0031","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 0) print /b/; if (n > 1) print (/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0032","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0033","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /x|y/ ~ \"a\"; if (n > 1) print (\"a\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0034","argv":["function g(a, b, c) { n++; return a b } { y = match($1, /b/); y = x; y = f(g(//, (x), /b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0035","argv":["function g(a, b, c) { n++; return a b } { y = g((/b/) ~ (((1))), f((/x|y/)), match((/a/), /a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0036","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print $1; y = g(g(/x|y/)); y = (1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0037","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(/\\q/, a[1]); if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0038","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"\\w\"; if (n > 1) print g(x); y = x ~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0039","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(x,\n// !~ x); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0040","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0041","argv":["function g(a, b, c) { n++; return a b } { y = g(x); if (n > 1) print x; y = g(a[1],\n/b+/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0042","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); y = (/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0043","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/x|y/); y = f(//) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0044","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ ~ /a/; if (n > 0) print match(/a/, /a/); y = /x|y/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0045","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(//); y = f(/a/,\n$1); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0046","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (a[1]); if (n > 0) print g(x, g(/x|y/,\n1,\na[1]), match(\"a\", /b/)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0047","argv":["function g(a, b, c) { n++; return a b } { y = match((a[1]), /b+/); y = /\\z[\\q]/; y = /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0048","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x !~ \"\\w\"; y = (/a/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0049","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(\"a\" !~ \"\\w\", a[1] ~ 1); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0050","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match((/x|y/), $1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0051","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\z[\\q]/ !~ ((\"a\")); y = x !~ (/b/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0052","argv":["function g(a, b, c) { n++; return a b } { y = ($1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0053","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 0) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0054","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/a/, x)); if (n > 1) print f(g(a[1], (/x|y/)),\nx ~ /a/); y = match(1, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0055","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(match(a[1], (x)),\n/b/); if (n > 0) print /a/ ~ ((x)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0056","argv":["function g(a, b, c) { n++; return a b } { y = a[1] !~ x; y = /a/ !~ /b/; y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0057","argv":["function g(a, b, c) { n++; return a b } { y = g(/b+/,\n/a/ ~ (x)); if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0058","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/ !~ $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0059","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0060","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print x ~ /a/; y = f(/a/, f((/a/), (/b/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0061","argv":["function g(a, b, c) { n++; return a b } { y = (//); y = a[1]; if (n > 0) print /a/; y =  ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0062","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/; y = (a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0063","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0064","argv":["function g(a, b, c) { n++; return a b } { y = f((x) ~ (/x|y/)); y = (//) !~ (/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0065","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 0) print (x) !~ \"\\w\"; if (n > 1) print (\"a\"); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0066","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0067","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/; y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0068","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(g(1,\n/x|y/), /a/, g(//, /b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0069","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /x|y/; if (n > 0) print match((a[1]), 1); if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0070","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0071","argv":["function g(a, b, c) { n++; return a b } { y = f(\"\\w\"); if (n > 1) print /b/; y = (/b+/) !~ a[1]; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0072","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(match(\"a\", \"\\w\"), x, 1 !~ x); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0073","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0074","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(f(a[1],\n/b/), \"a\", g(/\\q/,\n((/b/)),\n/a/)); y = (/\\q/) ~ /b+/; if (n > 0) print ($1); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0075","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1],\n(/a/) ~ x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0076","argv":["function g(a, b, c) { n++; return a b } { y = (/a/); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0077","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/; y = x; if (n > 1) print f(1,\n/a/ !~ /a/,\ng(x, (x))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0078","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0079","argv":["function g(a, b, c) { n++; return a b } { y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0080","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ ~ x; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0081","argv":["function g(a, b, c) { n++; return a b } { y = ((x)); y = (/x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0082","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x; if (n > 1) print g(// !~ /a/,\n/\\q/ !~ ($1)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0083","argv":["function g(a, b, c) { n++; return a b } { y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0084","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /a/ ~ \"a\"; if (n > 0) print a[1] ~ /\\q/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0085","argv":["function g(a, b, c) { n++; return a b } { y = g(/x|y/,\nmatch(/a/, /x|y/)); y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0086","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/, a[1], x); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0087","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/; if (n > 0) print g(/b+/, /a/ ~ x, a[1] !~ /\\z[\\q]/); if (n > 0) print /b+/; y = 1 + &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0088","argv":["function g(a, b, c) { n++; return a b } { y = g(f(\"\\w\",\n/b/),\ng(a[1])); if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0089","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"\\w\"; if (n > 0) print //; y = x; print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0090","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0091","argv":["function g(a, b, c) { n++; return a b } { y = x; y = x ~ a[1]; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0092","argv":["function g(a, b, c) { n++; return a b } { y = match(a[1], /b/); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0093","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0094","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0095","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/b/, match($1, /b/)); if (n > 1) print match(/x|y/, a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0096","argv":["function g(a, b, c) { n++; return a b } { y = 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0097","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"a\" !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0098","argv":["function g(a, b, c) { n++; return a b } { y = (//); if (n > 0) print /x|y/ !~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0099","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0100","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] ~ $1; y = (x) ~ (a[1]); y = \"\\w\"; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0101","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /x|y/; if (n > 1) print f(\"\\w\",\n(a[1])); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0102","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(a[1], \"\\w\"); y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0103","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f((/a/) !~ x, g(a[1], \"\\w\", /x|y/), (/a/)); if (n > 1) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0104","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x !~ ((x)); if (n > 0) print f(/b/, /\\z[\\q]/); y = f(f(/\\q/,\n/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0105","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0106","argv":["function g(a, b, c) { n++; return a b } { y = 1; if (n > 1) print g(f(x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0107","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print /a/ ~ x; if (n > 0) print \"\\w\" !~ (/\\z[\\q]/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0108","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(($1), /a/); if (n > 1) print f(x !~ /\\q/, g(/a/, x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0109","argv":["function g(a, b, c) { n++; return a b } { y = x; y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0110","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]); if (n > 0) print g(1,\n/\\q/); y = match(/\\z[\\q]/, /b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0111","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (x); y = /b/ !~ (/x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0112","argv":["function g(a, b, c) { n++; return a b } { y = ((/x|y/)) ~ //; y = $1; if (n > 1) print /a/ ~ (/b+/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0113","argv":["function g(a, b, c) { n++; return a b } { y = g(g(/b+/),\nx) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0114","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 0) print a[1]; if (n > 1) print /a/ !~ /b/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0115","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(match((/a/), //)); y = g(g(\"\\w\",\na[1]), 1, /b/ !~ \"\\w\"); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0116","argv":["function g(a, b, c) { n++; return a b } { y = g(x,\ng(/a/,\n/\\z[\\q]/)); if (n > 0) print (/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0117","argv":["function g(a, b, c) { n++; return a b } { y = /a/; if (n > 0) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0118","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/x|y/); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0119","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 0) print /\\q/ !~ /x|y/; if (n > 0) print g(1 !~ /b/,\n/b/ ~ /b+/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0120","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0121","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = $1; if (n > 1) print match(a[1], x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0122","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ !~ (/a/); if (n > 1) print g(match((a[1]), x),\n/a/ ~ /a/); y = match(/b/, 1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0123","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0124","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/); y = (/b/); if (n > 0) print x ~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0125","argv":["function g(a, b, c) { n++; return a b } { y = (x); if (n > 1) print match(x, (/b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0126","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g((\"a\")),\n/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0127","argv":["function g(a, b, c) { n++; return a b } { y = // ~ /a/; if (n > 0) print g(f(x)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0128","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(1, /a/); y = x; y = \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0129","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0130","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print $1; y = $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0131","argv":["function g(a, b, c) { n++; return a b } { y = \"a\" !~ (\"\\w\"); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0132","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"a\" ~ $1; y = /\\z[\\q]/; if (n > 0) print /b/ ~ (/a/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0133","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(/a/, x); if (n > 0) print g(/x|y/ ~ /a/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0134","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; y = x !~ \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0135","argv":["function g(a, b, c) { n++; return a b } { y = (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0136","argv":["function g(a, b, c) { n++; return a b } { y = a[1] !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0137","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /b/ ~ (/b/); y = g(g(/b/,\na[1],\n/a/), g(/b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0138","argv":["function g(a, b, c) { n++; return a b } { y = g(g(\"a\",\n(/b+/)),\n$1,\n\"a\"); if (n > 0) print match((/b+/), 1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0139","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/a/) !~ /b+/; if (n > 0) print f(f(1)); if (n > 0) print f(\"\\w\" !~ /b/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0140","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(x); if (n > 0) print // !~ \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0141","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g((/\\q/)); y = match(a[1], /b+/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0142","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x; y = x; if (n > 0) print (/\\q/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0143","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ !~ (/b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0144","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0145","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = f(g($1,\nx,\n/\\q/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0146","argv":["function g(a, b, c) { n++; return a b } { y = ((\"\\w\")); y = /a/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0147","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/x|y/) !~ a[1]; if (n > 0) print g(/b/, g(/x|y/,\n/a/), g(/b+/, \"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0148","argv":["function g(a, b, c) { n++; return a b } { y = $1 ~ \"\\w\"; y = (x) ~ /b/; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0149","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print $1; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0150","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(/b/, /a/); y = /\\z[\\q]/; if (n > 0) print $1 !~ /x|y/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0151","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; y = (\"a\"); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0152","argv":["function g(a, b, c) { n++; return a b } { y = ($1); y = match((/a/), a[1]); y = a[1] !~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0153","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = f(((/a/)) ~ /a/,\n(/\\z[\\q]/),\nx) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0154","argv":["function g(a, b, c) { n++; return a b } { y = (x) !~ \"\\w\"; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0155","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print ((1)) ~ /a/; y = (((/a/))); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0156","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x; y = (1); y = /a/ !~ /a/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0157","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = (x); if (n > 0) print f(((a[1])) !~ (((\"a\")))); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0158","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(f(\"a\", /b+/), (/a/) ~ //, \"a\"); if (n > 1) print a[1]; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0159","argv":["function g(a, b, c) { n++; return a b } { y = f(1); y = f(/a/ !~ a[1]); if (n > 0) print match(//, (/b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0160","argv":["function g(a, b, c) { n++; return a b } { y = (/b/); if (n > 1) print /a/ !~ \"\\w\"; y = g(/a/, g(x, $1), /\\z[\\q]/); y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0161","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print 1 !~ \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0162","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1] ~ (a[1]), g(x,\n/\\q/), \"a\"); y = (/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0163","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; y = g((((/b+/)))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0164","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/\\z[\\q]/,\n(/b/)); if (n > 0) print (/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0165","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] ~ //; y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0166","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\q/; y = /b/ !~ 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0167","argv":["function g(a, b, c) { n++; return a b } { y = g(/x|y/ ~ a[1]); y = match((\"\\w\"), /a/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0168","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(f(/b/, /a/)); if (n > 0) print match(/a/, 1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0169","argv":["function g(a, b, c) { n++; return a b } { y = g(f(x)); y = f(x, //, /b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0170","argv":["function g(a, b, c) { n++; return a b } { y = (((x))) ~ a[1]; if (n > 1) print \"a\"; y = (((\"a\"))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0171","argv":["function g(a, b, c) { n++; return a b } { y = match(/b/, /a/); y = /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0172","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0173","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); y = \"\\w\" !~ /a/; y = x; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0174","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0175","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] ~ /a/; y = x; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0176","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; y = /b/ !~ (x); y = \"a\"; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0177","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(/b/ ~ ((x)),\nf((//)),\nx); if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0178","argv":["function g(a, b, c) { n++; return a b } { y = /b/ ~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0179","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/b+/, /b/, /a/); y = x; y = g(\"a\",\n(x) !~ /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0180","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/ !~ 1; if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0181","argv":["function g(a, b, c) { n++; return a b } { y = a[1] !~ \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0182","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/); y = match(/b/, (/x|y/)); if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0183","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(/a/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0184","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = match(/a/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0185","argv":["function g(a, b, c) { n++; return a b } { y = match((x), \"a\"); y = x; if (n > 0) print (x); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0186","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(x, /a/); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0187","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/ !~ \"\\w\"; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0188","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(/a/, f(/b/)); y = \"\\w\"; y = g(g($1,\na[1],\n/a/), g($1, a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0189","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(f(\"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0190","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x; if (n > 0) print (/\\q/) !~ 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0191","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/; y = g(/a/ ~ /\\q/, f((((/b+/))))); y = g(/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0192","argv":["function g(a, b, c) { n++; return a b } { y = a[1] !~ 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0193","argv":["function g(a, b, c) { n++; return a b } { y = g(match(x, /a/),\nx,\nmatch(((x)), (\"a\"))); y = x; y = g(g(x, (1), /x|y/), /x|y/, match(/\\q/, \"\\w\")); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0194","argv":["function g(a, b, c) { n++; return a b } { y = ((/a/)) !~ a[1]; if (n > 0) print a[1] !~ (x); y = f(match(x, x)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0195","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/x|y/, /x|y/)); if (n > 1) print /b+/ ~ $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0196","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; if (n > 0) print g(/b/, x ~ //); y = (\"a\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0197","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/; y = g(\"\\w\" ~ /a/,\n((\"a\")) !~ /\\z[\\q]/,\ng(/b/)); if (n > 0) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0198","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\q/ !~ a[1]; y = f(//) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0199","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = (a[1]) ~ /\\q/; if (n > 1) print /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0200","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = (/b/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0201","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1],\n/a/,\nmatch(a[1], /a/)); if (n > 1) print /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0202","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /b/; y = g(x,\na[1],\nx) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0203","argv":["function g(a, b, c) { n++; return a b } { y = /b+/; if (n > 0) print (x) ~ x; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0204","argv":["function g(a, b, c) { n++; return a b } { y = (1); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0205","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0206","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print ((a[1])) ~ /b+/; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0207","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(match($1, \"\\w\"),\nf(a[1],\n/a/)); y = x !~ /a/; y = f(1,\n(1)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0208","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = g(f(/b+/, x, /a/)); y = /a/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0209","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print a[1] ~ /b+/; y = g(/a/ !~ $1); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0210","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(/a/ !~ /\\z[\\q]/, x ~ ((1))); if (n > 0) print (\"a\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0211","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0212","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(x, //) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0213","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print $1 ~ /b/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0214","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g((1), (/\\z[\\q]/), g((x),\nx)); if (n > 1) print (/a/); if (n > 1) print x; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0215","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(f(/a/,\n//)); if (n > 0) print x !~ x; if (n > 1) print \"a\" ~ (//); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0216","argv":["function g(a, b, c) { n++; return a b } { y = match(/b/, (/b/)); y = g(x); y = g(match(x, x), /a/); y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0217","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ 1; if (n > 0) print \"\\w\"; if (n > 1) print f(/b/, 1); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0218","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"\\w\" ~ (a[1]); y = (/b/); if (n > 0) print a[1]; y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0219","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0220","argv":["function g(a, b, c) { n++; return a b } { y = x !~ (//); y = x ~ /x|y/; if (n > 0) print /x|y/ ~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0221","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(\"a\", //)); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0222","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = /\\z[\\q]/ !~ a[1]; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0223","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0224","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0225","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0226","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x ~ \"\\w\"; if (n > 0) print /b/; y = /a/; y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0227","argv":["function g(a, b, c) { n++; return a b } { y = /b+/; if (n > 1) print /\\q/ ~ x; y = a[1]; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0228","argv":["function g(a, b, c) { n++; return a b } { y = f(1 ~ /b/); if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0229","argv":["function g(a, b, c) { n++; return a b } { y = g((/b/)); y = (/a/); if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0230","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(\"a\", x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0231","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/; y = (/b+/); y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0232","argv":["function g(a, b, c) { n++; return a b } { y = match(a[1], $1); if (n > 0) print 1; if (n > 1) print (/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0233","argv":["function g(a, b, c) { n++; return a b } { y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0234","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(1, //); if (n > 0) print g((//)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0235","argv":["function g(a, b, c) { n++; return a b } { y = g(/\\q/, /b+/ ~ a[1], match(($1), \"a\")); y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0236","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(g(/b/), $1 ~ (\"\\w\")); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0237","argv":["function g(a, b, c) { n++; return a b } { y = match(/b/, (x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0238","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\q/; if (n > 1) print g(x ~ /\\z[\\q]/); if (n > 1) print a[1]; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0239","argv":["function g(a, b, c) { n++; return a b } { y = g((/a/), ((/b+/)) ~ /b/, $1); y = \"a\"; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0240","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = g(f((a[1]), x, (a[1])),\n/b/,\nmatch(\"a\", ((//)))); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0241","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/ ~ //, match((($1)), 1)); y = match(((/\\q/)), (/a/)); y = f(g((/b/),\n/b/), g(x, a[1], a[1])); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0242","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print x; if (n > 1) print \"\\w\"; if (n > 0) print match(1, //); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0243","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/b/, //, x)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0244","argv":["function g(a, b, c) { n++; return a b } { y = g(/b+/, 1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0245","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0246","argv":["function g(a, b, c) { n++; return a b } { y = f(match(/\\q/, a[1]), f(/\\q/,\n1)); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0247","argv":["function g(a, b, c) { n++; return a b } { y = g(\"a\", g(1)); y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0248","argv":["function g(a, b, c) { n++; return a b } { y = (x) !~ /a/; if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0249","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); if (n > 1) print x; y = f(1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0250","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/) !~ x; y = /\\q/; if (n > 0) print match((//), (/\\q/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0251","argv":["function g(a, b, c) { n++; return a b } { y = f(g(a[1]), g(a[1],\n/\\q/,\n\"a\"), g(/b/, $1)); if (n > 1) print (a[1]) ~ /b/; y = (//) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0252","argv":["function g(a, b, c) { n++; return a b } { y = g(((/\\q/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0253","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/b/) ~ (x); y = (/a/); y = match((\"a\"), /a/); y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0254","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/a/,\n//); if (n > 0) print match(/\\q/, 1); if (n > 1) print g(match(/b/, x)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0255","argv":["function g(a, b, c) { n++; return a b } { y = /a/; if (n > 1) print g(\"a\",\n/b/ !~ /\\z[\\q]/,\ng((/a/),\n//)); if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0256","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/; y = ($1); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0257","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x; y = x; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0258","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/ !~ /a/; y = (/\\q/) !~ (1); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0259","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print ((x)) !~ /\\z[\\q]/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0260","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = f(g((/a/),\n/a/), (1), ($1)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0261","argv":["function g(a, b, c) { n++; return a b } { y = match(/a/, x); if (n > 0) print ((x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0262","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(f($1, /a/)); if (n > 0) print \"a\"; y = f($1, /\\z[\\q]/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0263","argv":["function g(a, b, c) { n++; return a b } { y = g(1 ~ ($1), /x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0264","argv":["function g(a, b, c) { n++; return a b } { y = match((/a/), \"\\w\"); y = 1; y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0265","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1]; y = $1; y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0266","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = f(/b/,\nx,\nx); y = // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0267","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/; y = /\\q/ !~ /b/; y = $1; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0268","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; if (n > 0) print f(x, x); if (n > 0) print x; y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0269","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(1), f(/a/), g(x, a[1], /b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0270","argv":["function g(a, b, c) { n++; return a b } { y = /a/ !~ /a/; if (n > 0) print /a/; y = ((/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0271","argv":["function g(a, b, c) { n++; return a b } { y = x !~ /a/; y = g(x ~ /a/, (((/\\z[\\q]/))), g(/\\q/,\n/b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0272","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /x|y/; if (n > 0) print /\\z[\\q]/; y = x !~ /a/; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0273","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = f(a[1]); if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0274","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = /\\q/; y = match(/b/, (x)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0275","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0276","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print ((x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0277","argv":["function g(a, b, c) { n++; return a b } { y = g(g((a[1]),\n(/b/),\n//), /a/, //); if (n > 0) print match((x), (x)); if (n > 0) print (/b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0278","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(g(a[1],\nx,\nx)); y = (a[1]); y = \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0279","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print /a/; y = /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0280","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"a\"; if (n > 1) print g(/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0281","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print x; y = g(/b/, f((/b/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0282","argv":["function g(a, b, c) { n++; return a b } { y = match(/\\q/, \"a\"); y = ((\"a\")) !~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0283","argv":["function g(a, b, c) { n++; return a b } { y = g(match(1, \"\\w\"),\n(1) ~ /b+/,\n/b/ ~ /a/); y = $1 !~ 1; y = /b/ ~ /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0284","argv":["function g(a, b, c) { n++; return a b } { y = match((/b/), /\\z[\\q]/); y = x; y = g(g(//,\n/b/,\nx), x, x ~ $1); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0285","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1]); y = /x|y/; if (n > 1) print /\\q/; y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0286","argv":["function g(a, b, c) { n++; return a b } { y = ($1) ~ /a/; y = x; y = 1 + ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0287","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x) ~ /a/; y = \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0288","argv":["function g(a, b, c) { n++; return a b } { y = g(match(((a[1])), /a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0289","argv":["function g(a, b, c) { n++; return a b } { y = /b+/; if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0290","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0291","argv":["function g(a, b, c) { n++; return a b } { y = g(/b/ !~ /b/, //); if (n > 1) print (/b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0292","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(1, (x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0293","argv":["function g(a, b, c) { n++; return a b } { y = match(a[1], $1); y = /\\z[\\q]/; if (n > 1) print /b+/ !~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0294","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/; if (n > 1) print ((1)); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0295","argv":["function g(a, b, c) { n++; return a b } { y = f((a[1]) ~ a[1]); if (n > 0) print g(/b+/,\n/b/ !~ a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0296","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/); y = a[1]; y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0297","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0298","argv":["function g(a, b, c) { n++; return a b } { y = g((/\\q/)); y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0299","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/ ~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0300","argv":["function g(a, b, c) { n++; return a b } { y = g(g((1)),\ng(a[1])); y = /a/ !~ // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0301","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(((a[1])), \"\\w\"); y = 1 + ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0302","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/b/,\n/a/ !~ a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0303","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0304","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /\\q/; if (n > 1) print \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0305","argv":["function g(a, b, c) { n++; return a b } { y = $1 !~ 1; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0306","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0307","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(/b+/, ((((a[1]))))); if (n > 1) print ((a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0308","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(g(1, (/a/)), g(\"a\")); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0309","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print 1; if (n > 1) print /\\z[\\q]/; if (n > 1) print /b/ ~ /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0310","argv":["function g(a, b, c) { n++; return a b } { y = g(x ~ /b/, (/a/) !~ a[1], g(((/\\q/)),\n(a[1]))); if (n > 1) print /a/ !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0311","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = match(x, /b/); if (n > 1) print \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0312","argv":["function g(a, b, c) { n++; return a b } { y = /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0313","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(f(a[1],\n/x|y/), match(/a/, ((1))), ((a[1]))); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0314","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0315","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(a[1],\n(\"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0316","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/ !~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0317","argv":["function g(a, b, c) { n++; return a b } { y = //; y = x; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0318","argv":["function g(a, b, c) { n++; return a b } { y = (/a/); if (n > 0) print 1 ~ (/\\z[\\q]/); if (n > 0) print /a/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0319","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/ ~ /a/,\nmatch(/\\z[\\q]/, (/b/))); y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0320","argv":["function g(a, b, c) { n++; return a b } { y = g(/x|y/, /b/, f(x, /b/, ((//)))); if (n > 0) print a[1]; print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0321","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f((\"\\w\"),\n/b+/ !~ x,\nmatch(/b/, x)); y = f(g(/\\q/), $1); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0322","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] !~ x; y = g((/b/),\n/\\q/,\n($1) ~ /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0323","argv":["function g(a, b, c) { n++; return a b } { y = \"a\"; if (n > 1) print /x|y/; if (n > 1) print a[1] ~ (1); y = 1 + &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0324","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/ !~ /a/; if (n > 0) print match(/a/, //); if (n > 0) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0325","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/; y = $1 ~ /b/; y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0326","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/; if (n > 1) print \"\\w\" !~ x; y = /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0327","argv":["function g(a, b, c) { n++; return a b } { y = f(/b/); if (n > 0) print /a/; if (n > 0) print \"\\w\"; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0328","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print //; if (n > 0) print 1; y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0329","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match((/a/), x); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0330","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(/a/, x, g(/b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0331","argv":["function g(a, b, c) { n++; return a b } { y = g(g(//,\n(/b/))); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0332","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print $1 !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0333","argv":["function g(a, b, c) { n++; return a b } { y = /b/; if (n > 0) print x; if (n > 1) print /b+/ ~ (($1)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0334","argv":["function g(a, b, c) { n++; return a b } { y = g((\"\\w\") !~ \"a\",\n1); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0335","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x; if (n > 0) print a[1]; if (n > 1) print g((a[1]), /\\z[\\q]/, match(x, x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0336","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (x); if (n > 1) print f(f(/b/, \"\\w\", /x|y/),\n/x|y/,\n/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0337","argv":["function g(a, b, c) { n++; return a b } { y = $1; y = g(\"\\w\" !~ /b/); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0338","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print x !~ /a/; if (n > 1) print (a[1]) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0339","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(f(/a/), a[1], match(\"a\", /a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0340","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]) ~ /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0341","argv":["function g(a, b, c) { n++; return a b } { y = match((/b+/), /\\z[\\q]/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0342","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ ~ a[1]; if (n > 0) print /\\q/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0343","argv":["function g(a, b, c) { n++; return a b } { y = (\"\\w\"); if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0344","argv":["function g(a, b, c) { n++; return a b } { y = g(g((\"\\w\"), x, a[1])); y = match(/a/, (//)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0345","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0346","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(a[1], /b/ !~ a[1]); y = /\\q/ !~ /b+/; y = \"a\" !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0347","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\z[\\q]/; if (n > 0) print /\\z[\\q]/ ~ /b/; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0348","argv":["function g(a, b, c) { n++; return a b } { y = match(x, /b+/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0349","argv":["function g(a, b, c) { n++; return a b } { y = g(/a/,\nf(a[1])); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0350","argv":["function g(a, b, c) { n++; return a b } { y = a[1] ~ \"a\"; if (n > 1) print a[1]; y = f(g(/b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0351","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g($1, g(/x|y/,\n/\\z[\\q]/,\nx), a[1]); y = ((x)) !~ $1; print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0352","argv":["function g(a, b, c) { n++; return a b } { y = \"a\"; if (n > 1) print 1; if (n > 0) print x !~ /a/; y = ( ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0353","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0354","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(a[1], g(x, /b/)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0355","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); y = /x|y/; if (n > 0) print a[1] !~ /b/; y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0356","argv":["function g(a, b, c) { n++; return a b } { y = (\"a\") !~ 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0357","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/b/); y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0358","argv":["function g(a, b, c) { n++; return a b } { y = (/\\z[\\q]/) ~ /b/; if (n > 1) print /b+/ !~ ((/b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0359","argv":["function g(a, b, c) { n++; return a b } { y = $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0360","argv":["function g(a, b, c) { n++; return a b } { y = g(/b/); if (n > 1) print /a/; if (n > 0) print match(1, (((1)))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0361","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]) ~ (a[1]); y = (/a/); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0362","argv":["function g(a, b, c) { n++; return a b } { y = g(f(1,\n/a/),\n(x)); y = g(g((/b/), a[1], /x|y/)); y = /b/ ~ /b+/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0363","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/b/,\n/a/,\nx)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0364","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print $1; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0365","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(\"a\" !~ x,\nf(1,\n1,\n1)); if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0366","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/b/); y = g(1, f(/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0367","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/a/,\n(1),\nmatch(a[1], /b/)); y = g($1, /a/ ~ x, a[1]); if (n > 1) print g((1) !~ /\\z[\\q]/,\nmatch(a[1], x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0368","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0369","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print /b/; if (n > 1) print /x|y/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0370","argv":["function g(a, b, c) { n++; return a b } { y = g(g(/b/,\na[1],\n//)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0371","argv":["function g(a, b, c) { n++; return a b } { y = g(/b+/,\n\"a\",\nf((/x|y/),\na[1],\n(x))); if (n > 1) print /b/; if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0372","argv":["function g(a, b, c) { n++; return a b } { y = $1; y = f($1 ~ a[1]); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0373","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (($1)); if (n > 0) print f(/b/); y =  &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0374","argv":["function g(a, b, c) { n++; return a b } { y = x ~ /x|y/; if (n > 1) print g(x); if (n > 1) print 1; y = 1 + ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0375","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"\\w\"; y = /a/ ~ //; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0376","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/a/ ~ /b/, g(/b/, /b/, (\"\\w\"))); y = g(((\"a\")),\ng(1,\n/a/,\n/b/),\n//); y = a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0377","argv":["function g(a, b, c) { n++; return a b } { y = f(x, g(/\\q/), g(/b+/,\n1)); y = g(/\\z[\\q]/ ~ /b/); if (n > 0) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0378","argv":["function g(a, b, c) { n++; return a b } { y = f($1, /x|y/, match(x, $1)); if (n > 1) print x; y = f(/\\z[\\q]/,\ng(1),\ng(a[1],\n/\\q/,\n/\\z[\\q]/)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0379","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0380","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\z[\\q]/; y = $1; y = //; y = 1 + &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0381","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/a/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0382","argv":["function g(a, b, c) { n++; return a b } { y = a[1] ~ /a/; if (n > 0) print g(f(/a/,\n/a/)); if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0383","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (x); if (n > 1) print x; y = g($1 !~ a[1],\n// ~ \"a\"); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0384","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(f(((/\\z[\\q]/)), \"\\w\", 1),\n1,\ng(/b/,\n/\\z[\\q]/,\nx)); if (n > 1) print match(a[1], /b/); y = /a/ !~ \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0385","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ !~ \"\\w\"; y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0386","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/x|y/) !~ x; y = /\\z[\\q]/; y = g(//); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0387","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0388","argv":["function g(a, b, c) { n++; return a b } { y = \"a\"; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0389","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match(x, //); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0390","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (/a/); if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0391","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(/b+/, match(/a/, \"a\")); y = /b/ ~ ($1); if (n > 1) print match((/\\q/), /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0392","argv":["function g(a, b, c) { n++; return a b } { y = f(/a/, g(((\"\\w\")), 1)); if (n > 0) print g(g(x)); if (n > 1) print 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0393","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(x, (\"\\w\")); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0394","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"\\w\"; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0395","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1]; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0396","argv":["function g(a, b, c) { n++; return a b } { y = /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0397","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 1) print a[1]; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0398","argv":["function g(a, b, c) { n++; return a b } { y = g((\"a\"),\nmatch(/b/, x),\nf(x,\nx)); y = f(f(a[1],\n/b+/)); if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0399","argv":["function g(a, b, c) { n++; return a b } { y = /\\z[\\q]/; y = /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0400","argv":["function g(a, b, c) { n++; return a b } { y = match(/b+/, 1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0401","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(((x)) !~ \"a\", match(\"\\w\", /a/), /a/); if (n > 1) print (/b+/) !~ /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0402","argv":["function g(a, b, c) { n++; return a b } { y = \"a\" !~ /a/; y = f(f(/b/),\n/x|y/,\n/x|y/ ~ /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0403","argv":["function g(a, b, c) { n++; return a b } { y = match((/a/), a[1]); y = g(\"a\" ~ /b+/, g(a[1],\na[1]), match($1, //)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0404","argv":["function g(a, b, c) { n++; return a b } { y = /\\z[\\q]/; if (n > 1) print ($1); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0405","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (((/b/))); y = g(/a/); y = x !~ // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0406","argv":["function g(a, b, c) { n++; return a b } { y = g(/b/ !~ a[1]); if (n > 1) print (/a/); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0407","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print a[1]; if (n > 1) print g(/b/, a[1]); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0408","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 1) print ($1) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0409","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\q/ !~ (a[1]); if (n > 1) print 1; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0410","argv":["function g(a, b, c) { n++; return a b } { y = match(/a/, (/a/)); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0411","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(match(/b/, x),\n/b+/,\n/a/); if (n > 0) print $1; y = a[1] ~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0412","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"\\w\" !~ x; y = 1 + &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0413","argv":["function g(a, b, c) { n++; return a b } { y = g((/x|y/),\n1); y = a[1]; if (n > 1) print match(a[1], (/a/)); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0414","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(/\\z[\\q]/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0415","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/; y = /a/ ~ (/b/); y = g(x,\nf((\"a\"), (1), \"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0416","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(/a/ ~ 1,\n((/a/))); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0417","argv":["function g(a, b, c) { n++; return a b } { y = g(g(x, 1),\ng(x,\nx),\n(/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0418","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print a[1] !~ ((1)); y = a[1] !~ x; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0419","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(x !~ x); if (n > 0) print $1; if (n > 1) print /a/ !~ $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0420","argv":["function g(a, b, c) { n++; return a b } { y = \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0421","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print 1; if (n > 1) print f(g(/b/, a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0422","argv":["function g(a, b, c) { n++; return a b } { y = (/a/); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0423","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(/\\z[\\q]/, /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0424","argv":["function g(a, b, c) { n++; return a b } { y = match(x, (\"a\")); if (n > 1) print (/a/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0425","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print ((/\\q/)); if (n > 1) print (((/b/))) ~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0426","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/x|y/,\n/\\q/), g($1,\n$1,\n/b/)); y = /a/ ~ ((x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0427","argv":["function g(a, b, c) { n++; return a b } { y = /a/; if (n > 1) print /a/; y = 1 + ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0428","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /x|y/; if (n > 0) print f(g(\"a\"), match(/b/, /a/), (\"a\")); y = x; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0429","argv":["function g(a, b, c) { n++; return a b } { y = /a/ !~ //; if (n > 1) print x !~ (/b+/); y = f(match(/b+/, \"a\")); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0430","argv":["function g(a, b, c) { n++; return a b } { y = g(f($1), /x|y/, g(//, /b/)); if (n > 1) print x; y = 1 + ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0431","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (($1)); y = // !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0432","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /x|y/; y = /b/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0433","argv":["function g(a, b, c) { n++; return a b } { y = match(/\\q/, /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0434","argv":["function g(a, b, c) { n++; return a b } { y = /b/; y = g(/a/); y =  ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0435","argv":["function g(a, b, c) { n++; return a b } { y = (/x|y/); y = \"a\" !~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0436","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ !~ /a/; if (n > 0) print match(x, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0437","argv":["function g(a, b, c) { n++; return a b } { y = /a/ !~ $1; if (n > 0) print f(match(/a/, /a/),\n/b+/ ~ \"a\"); if (n > 0) print (/a/); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0438","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/\\q/),\ng(x, /\\q/, 1),\n1 ~ //) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0439","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(f(x),\ng((((a[1]))))); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0440","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1] ~ a[1]; if (n > 1) print match(//, (\"a\")); y = f(g(x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0441","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/ ~ /x|y/; y = /b/ !~ (\"\\w\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0442","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0443","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/b/, (\"\\w\"))); if (n > 0) print g(/a/, /b/); if (n > 1) print \"\\w\"; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0444","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(//, (a[1])); y = g((/x|y/)); if (n > 0) print (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0445","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f((/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0446","argv":["function g(a, b, c) { n++; return a b } { y = match(/b/, x); if (n > 1) print (x); y = g(g(x, x), g(x,\na[1],\n(/x|y/)), g(/\\z[\\q]/,\nx,\n/b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0447","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /\\z[\\q]/; y = $1; y = 1 ~ // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0448","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/a/, $1),\nmatch(/a/, \"\\w\")); if (n > 1) print \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0449","argv":["function g(a, b, c) { n++; return a b } { y = a[1] !~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0450","argv":["function g(a, b, c) { n++; return a b } { y = g(x); y = // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0451","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = g((/b/), a[1], /b/); y = \"a\" !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0452","argv":["function g(a, b, c) { n++; return a b } { y = g(x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0453","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(x, /b+/); if (n > 1) print match(/a/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0454","argv":["function g(a, b, c) { n++; return a b } { y = // !~ 1; if (n > 0) print g(/b+/,\n1,\n/a/); if (n > 0) print match(/a/, 1); y = 1 + ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0455","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f((a[1]), (\"\\w\")); if (n > 0) print /a/ ~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0456","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = \"\\w\"; if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0457","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(\"\\w\", /\\z[\\q]/), f(/a/,\n((/a/)))); y = \"\\w\"; y = (/a/); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0458","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g((/\\q/),\ng(a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0459","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print \"\\w\"; if (n > 1) print a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0460","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(x,\ng(/\\q/,\n/a/,\n//)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0461","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print ((//)); if (n > 0) print match(/\\z[\\q]/, x); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0462","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print match((a[1]), x); y = g(match($1, $1),\nf(\"a\"),\nx) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0463","argv":["function g(a, b, c) { n++; return a b } { y = (//); y = g((/b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0464","argv":["function g(a, b, c) { n++; return a b } { y = g(g(x), (\"a\")); y = match((/\\q/), (/b+/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0465","argv":["function g(a, b, c) { n++; return a b } { y = f((/\\z[\\q]/),\n\"a\",\n/a/ !~ ((/\\q/))); if (n > 0) print /b/; if (n > 0) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0466","argv":["function g(a, b, c) { n++; return a b } { y = g(/\\z[\\q]/ !~ x, /a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0467","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print \"a\" !~ /b/; print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0468","argv":["function g(a, b, c) { n++; return a b } { y = /\\z[\\q]/ ~ /a/; if (n > 0) print /b/; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0469","argv":["function g(a, b, c) { n++; return a b } { y = /b/ ~ x; y = f(x, f(/b+/,\na[1])); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0470","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print $1; if (n > 0) print (x); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0471","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(match($1, \"a\"), /b/); if (n > 1) print x; if (n > 1) print (/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0472","argv":["function g(a, b, c) { n++; return a b } { y = (/a/); if (n > 0) print /b+/; y = /b/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0473","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(/a/,\na[1]); if (n > 0) print g(f(a[1], /\\q/, /a/), /a/ ~ \"a\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0474","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print x ~ /b/; if (n > 0) print /b/; if (n > 1) print /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0475","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print //; if (n > 1) print f(g(/x|y/, $1, a[1]),\ng((1)),\n/b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0476","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/b/,\n/b/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0477","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/\\q/) !~ /a/; y = f(1,\ng(x,\na[1]),\n//) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0478","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/\\q/,\n/a/,\na[1]), $1, f(/a/,\n\"a\",\n\"a\")); y = g(g(a[1], \"\\w\"), match(x, \"a\"), /b+/); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0479","argv":["function g(a, b, c) { n++; return a b } { y = (/\\q/); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0480","argv":["function g(a, b, c) { n++; return a b } { y = g(//, g(/a/,\n(\"a\"))); if (n > 1) print /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0481","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = /a/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0482","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f(g(/b/, /\\z[\\q]/)); y = (/a/) !~ /a/; y = $1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0483","argv":["function g(a, b, c) { n++; return a b } { y = $1 ~ a[1]; y = (a[1]); if (n > 1) print g(/b/ ~ x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0484","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1]; y = (\"a\") !~ // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0485","argv":["function g(a, b, c) { n++; return a b } { y = x; print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0486","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print $1; if (n > 0) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0487","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1]); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0488","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"\\w\"; print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0489","argv":["function g(a, b, c) { n++; return a b } { y = (\"a\"); y = /a/; if (n > 0) print \"a\"; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0490","argv":["function g(a, b, c) { n++; return a b } { y = g(($1),\n/b/ !~ a[1],\n/x|y/ !~ /b/); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0491","argv":["function g(a, b, c) { n++; return a b } { y = /a/; if (n > 1) print f(\"a\",\n(x)); y = /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0492","argv":["function g(a, b, c) { n++; return a b } { y = (/a/) !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0493","argv":["function g(a, b, c) { n++; return a b } { y = a[1]; if (n > 0) print /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0494","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(x, /b/ !~ (x)); if (n > 0) print match(\"\\w\", /x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0495","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ x; y = g(($1) !~ /a/,\nmatch(/a/, x)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0496","argv":["function g(a, b, c) { n++; return a b } { y = /a/; if (n > 0) print \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0497","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"a\"; y = /a/; if (n > 0) print match(a[1], \"a\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0498","argv":["function g(a, b, c) { n++; return a b } { y = g(/b/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0499","argv":["function g(a, b, c) { n++; return a b } { y = f(g(/\\z[\\q]/,\n/x|y/),\ng(x, /b/, /a/),\n/b/); if (n > 1) print match(x, /\\q/); y = /b+/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0500","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1]; y = /b+/; if (n > 1) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0501","argv":["function g(a, b, c) { n++; return a b } { y = g(a[1],\n//); if (n > 1) print match(/a/, (/a/)); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0502","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b+/ !~ /b/; if (n > 0) print g(/a/,\n//,\na[1]); if (n > 1) print ((/b/)) !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0503","argv":["function g(a, b, c) { n++; return a b } { y = /a/ !~ /b/; y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0504","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\z[\\q]/; y = /b+/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0505","argv":["function g(a, b, c) { n++; return a b } { y = /a/ !~ x; y = /b+/; if (n > 1) print x ~ /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0506","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/ !~ /\\z[\\q]/; y =  ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0507","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/ ~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0508","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/b/, /b/), (/x|y/) !~ x, \"\\w\" ~ /\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0509","argv":["function g(a, b, c) { n++; return a b } { y = f(a[1] ~ $1,\n/b/,\n/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0510","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0511","argv":["function g(a, b, c) { n++; return a b } { y = //; y = g(a[1],\nf(x)); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0512","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"a\"; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0513","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(match(//, /a/),\n\"a\"); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0514","argv":["function g(a, b, c) { n++; return a b } { y = //; print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0515","argv":["function g(a, b, c) { n++; return a b } { y = /x|y/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0516","argv":["function g(a, b, c) { n++; return a b } { y = /b+/; if (n > 1) print a[1] ~ /\\z[\\q]/; if (n > 1) print match(/b/, \"\\w\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0517","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print $1; if (n > 0) print g(g(x), ((\"\\w\")), match(a[1], (1))); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0518","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/; if (n > 1) print \"a\"; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0519","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print match(x, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0520","argv":["function g(a, b, c) { n++; return a b } { y = g(f(\"a\", a[1])); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0521","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print f($1 !~ (/\\q/), match(x, /b+/)); y = f(/a/,\n(/b+/)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0522","argv":["function g(a, b, c) { n++; return a b } { y = x; y = /\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0523","argv":["function g(a, b, c) { n++; return a b } { y = g((/a/),\ng(/b+/)); if (n > 1) print f(g((\"\\w\"))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0524","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]); if (n > 1) print /\\q/ ~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0525","argv":["function g(a, b, c) { n++; return a b } { y = match(x, /x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0526","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0527","argv":["function g(a, b, c) { n++; return a b } { y = /a/; y = g(f(a[1], (((/a/))), a[1])); if (n > 1) print g(g(/a/,\nx,\n\"a\"),\n(a[1])); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0528","argv":["function g(a, b, c) { n++; return a b } { y = match(x, \"a\"); y = g(/a/); y = x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0529","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print 1; y = /a/; y = /x|y/ !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0530","argv":["function g(a, b, c) { n++; return a b } { y = g(/\\q/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0531","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/b/,\n/x|y/)); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0532","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /a/; y = f(/a/ !~ x, g((//))); if (n > 1) print g(f(1)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0533","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (x); if (n > 1) print /b/; y = \"a\"; y = ( ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0534","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/ !~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0535","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(x,\nmatch(/a/, x)); y = g(f(x), /\\q/); y = x !~ x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0536","argv":["function g(a, b, c) { n++; return a b } { y = /\\z[\\q]/ ~ /b+/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0537","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print \"a\"; if (n > 0) print g(match(x, /\\q/),\n/b+/,\ng(\"a\",\nx)); y = (/a/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0538","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (((/a/))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0539","argv":["function g(a, b, c) { n++; return a b } { y = 1; if (n > 0) print $1; if (n > 0) print f(/b/,\n\"a\" !~ (/a/),\n/a/ !~ x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0540","argv":["function g(a, b, c) { n++; return a b } { y = (a[1]); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0541","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = match(/x|y/, /x|y/); print \"a\" ~ /a{99999}\\k/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0542","argv":["function g(a, b, c) { n++; return a b } { y = f(x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0543","argv":["function g(a, b, c) { n++; return a b } { y = (/x|y/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0544","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(/a/ ~ /a/,\n/a/,\n\"\\w\"); if (n > 1) print a[1]; if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0545","argv":["function g(a, b, c) { n++; return a b } { y = /b/ ~ (x); if (n > 1) print a[1]; if (n > 1) print g(g(/x|y/,\na[1])); y = 1 + ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0546","argv":["function g(a, b, c) { n++; return a b } { y = x ~ \"a\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0547","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (/b/); if (n > 0) print g(/x|y/ !~ /a/,\n(\"a\")); if (n > 0) print 1 ~ (x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0548","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\"; if (n > 1) print (/a/); print \"a\" ~ /+\\q/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0549","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(//); y = (\"\\w\") ~ ((((1)))) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0550","argv":["function g(a, b, c) { n++; return a b } { y = match(x, (a[1])) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0551","argv":["function g(a, b, c) { n++; return a b } { y = // ~ x; y = /b+/; if (n > 1) print g(/\\q/ ~ /b+/) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0552","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print //; if (n > 1) print /a/; y = x; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0553","argv":["function g(a, b, c) { n++; return a b } { y = x; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0554","argv":["function g(a, b, c) { n++; return a b } { y = g(match(a[1], \"\\w\"), a[1]); y = g((/a/), g(a[1],\n\"a\")); print \"a\" ~ /\\q(/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0555","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print a[1]; if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0556","argv":["function g(a, b, c) { n++; return a b } { y = match(/b+/, /a/); if (n > 1) print \"a\"; y = f(a[1] !~ /x|y/); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0557","argv":["function g(a, b, c) { n++; return a b } { y = f(g(/\\q/,\n((a[1])),\n/a/),\ng(/b+/,\nx)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0558","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /x|y/ ~ /\\z[\\q]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0559","argv":["function g(a, b, c) { n++; return a b } { y = //; if (n > 0) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0560","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\z[\\q]/ !~ /b+/; if (n > 1) print a[1] !~ (((\"\\w\"))); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0561","argv":["function g(a, b, c) { n++; return a b } { y = $1; if (n > 0) print /\\q/; if (n > 0) print /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0562","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/a/, \"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0563","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; if (n > 0) print (a[1]) !~ /b/; if (n > 1) print g(1 ~ /a/, g(/b/)); print \"a\" ~ /*[\\z]/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0564","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(1, (/a/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0565","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(/\\z[\\q]/ ~ /\\z[\\q]/, /b/, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0566","argv":["function g(a, b, c) { n++; return a b } { y = x; if (n > 1) print x ~ /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0567","argv":["function g(a, b, c) { n++; return a b } { y = g(g(a[1]),\ng(/b/, /\\z[\\q]/, x),\nmatch(\"\\w\", 1)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0568","argv":["function g(a, b, c) { n++; return a b } { y = f(f(1),\n/a/,\n/b/); if (n > 0) print /a/; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0569","argv":["function g(a, b, c) { n++; return a b } { y = (\"a\"); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0570","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print 1; y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0571","argv":["function g(a, b, c) { n++; return a b } { y = /a/ ~ /b+/; if (n > 0) print g((x) ~ (a[1]),\n/\\z[\\q]/); if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0572","argv":["function g(a, b, c) { n++; return a b } { y = g(g(\"\\w\")); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0573","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print f(x,\nmatch(((\"\\w\")), /b/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0574","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print (1); y = /a/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0575","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print g(/b/, g($1,\n\"\\w\")) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0576","argv":["function g(a, b, c) { n++; return a b } { y = \"\\w\" !~ (//) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0577","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/; if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0578","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print a[1]; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0579","argv":["function g(a, b, c) { n++; return a b } { y = g($1 ~ a[1],\ng($1, /\\z[\\q]/, /a/)); if (n > 1) print f(((/b/)) ~ /b/,\ng(/b/,\n/\\z[\\q]/,\n\"\\w\"),\nmatch(a[1], //)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0580","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print g(g(/b/, $1),\n((/a/)) !~ ((/a/)),\nmatch(/\\z[\\q]/, (/a/))); if (n > 1) print match(x, (a[1])); y = ( ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0581","argv":["function g(a, b, c) { n++; return a b } { y = g(match(/a/, (/\\q/)),\na[1] ~ //); if (n > 0) print // }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0582","argv":["function g(a, b, c) { n++; return a b } { y = /b+/; y = x; y = /a/ !~ a[1]; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0583","argv":["function g(a, b, c) { n++; return a b } { y = f(f(1, ((a[1])))); if (n > 1) print \"a\" ~ /x|y/; if (n > 1) print /b/; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0584","argv":["function g(a, b, c) { n++; return a b } { y = g(f(a[1], /x|y/, x)); y = g((/b/) ~ (a[1])); y = ( &&\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0585","argv":["function g(a, b, c) { n++; return a b } { y = match(\"a\", ((/a/))); y = f(match(/\\q/, /\\z[\\q]/)) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0586","argv":["function g(a, b, c) { n++; return a b } { y = /\\q/; if (n > 1) print 1 !~ ($1); print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0587","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /b+/; if (n > 1) print x !~ ((/\\q/)); y = g(a[1], $1, a[1]); y = ) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0588","argv":["function g(a, b, c) { n++; return a b } { y = f(a[1], x ~ /a/); if (n > 0) print g(match(((/a/)), /b/), g(/a/, a[1], (/b+/)), \"\\w\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0589","argv":["function g(a, b, c) { n++; return a b } { y = match(1, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0590","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0591","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /a/; y = a[1]; y = match(x, x) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0592","argv":["function g(a, b, c) { n++; return a b } { if (n > 1) print /b/ ~ (/b/); y = g(/\\q/ ~ x, f(x, (1)), g(/a/, ((/\\q/)), x)); y = /b/ ~ a[1]; print \"o\"; printf \"%d\" }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0593","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /\\z[\\q]/ !~ /b/; y = f(f(x),\ng(/a/,\na[1]),\na[1]); y =  ||\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0594","argv":["function g(a, b, c) { n++; return a b } { y = (//) ~ a[1] }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0595","argv":["function g(a, b, c) { n++; return a b } { y = g(/b/); y = /x|y/ ~ /a/; if (n > 0) print match(/x|y/, /a/); y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0596","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print (x); if (n > 0) print // ~ (\"\\w\") }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0597","argv":["function g(a, b, c) { n++; return a b } { y = match(\"\\w\", //) }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0598","argv":["function g(a, b, c) { n++; return a b } { y = f(/b+/, /a/); if (n > 1) print (/a/); if (n > 0) print x }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0599","argv":["function g(a, b, c) { n++; return a b } { y = ($1); if (n > 0) print g(/a/,\n/a/); y = ( ?\n\n 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}
+{"name":"m10-t-0600","argv":["function g(a, b, c) { n++; return a b } { if (n > 0) print /x|y/; if (n > 0) print f((/b/) !~ /b/, f($1,\n(//))); y = 1 }"],"stdin":{"text":"a b\nb\n"},"section":"m10-warnings"}

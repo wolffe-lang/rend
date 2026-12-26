@@ -1014,11 +1014,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     var said = List[byte]()
     var odd = 0
     for raw in 0..used.len {
-        while m.errors_said < program.errors.len && program.error_raws[m.errors_said] <= raw {
-            let line = program.error_lines[m.errors_said]
-            eprint("{m.name}: {source(m, line)}{program.errors[m.errors_said]}")
-            m.errors_said += 1
-        }
+        remarks(program, mut m, raw)
         odd = odd_escapes(program, mut said, m, raw, odd)
         if used[raw] < 0 { continue }
         let node = copy program.nodes[used[raw]]
@@ -1041,7 +1037,19 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         m.pattern_of[node.value] = m.patterns.len
         (mut m.patterns).push(p)
     }
+    // After a fault the rest are told of with it.
+    if program.fault == lex.FINE { remarks(program, mut m, used.len) }
     0
+}
+
+// Tell of what was found wrong or odd before that constant was read.
+fn remarks(program: parse.Program, mut m: Machine, raw: int) {
+    while m.errors_said < program.errors.len && program.error_raws[m.errors_said] <= raw {
+        let line = program.error_lines[m.errors_said]
+        let where = if line < 0 then "" else source(m, line)
+        eprint("{m.name}: {where}{program.errors[m.errors_said]}")
+        m.errors_said += 1
+    }
 }
 
 // A pattern refused while running. Line 0 is the command line's `-F`.

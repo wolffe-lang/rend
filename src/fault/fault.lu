@@ -168,6 +168,11 @@ pub fn told(p: parse.Program, sources: List[Source], name: str, said: int) -> Li
     let head = "{name}: "
     for i in said..p.errors.len {
         let line = p.error_lines[i]
+        // One that is about no line.
+        if line < 0 {
+            put(mut out, "{head}{p.errors[i]}\n")
+            continue
+        }
         let from = sources[line / lex.SOURCE].name
         put(mut out, "{head}{from}:{line % lex.SOURCE}: {p.errors[i]}\n")
     }

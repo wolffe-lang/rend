@@ -339,6 +339,10 @@ What was measured, for the manual does not say it:
   function and as a variable, `next` in `BEGIN`, `break` outside a loop.
 - After `&&`, `||` and `?` a line may end. When one of them is what is wrong, the line told
   of is the one the text goes on at, and at the end of the text that it is not whole.
+- A pattern where a value is wanted is warned of in three places: on the left of `~`, as an
+  argument of a function of the program's own, with its number, and as the first argument of
+  `match`, which is told of once and without a line. One in parentheses is not. The strange
+  escapes in a pattern are all told of before what is wrong with it.
 - What is missing at the end is told of in one of two ways, by whether the text is a
   file, whether that ends with a newline, and what its last token was.
 - `src/fault/fault.lu` holds all of these words; the lexer and the parser say only what
