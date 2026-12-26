@@ -51,6 +51,8 @@ m10-switch.jsonl: seeded programs of switches in loops, in functions and in each
 m10-warnings.jsonl: patterns where a value is wanted, strange escapes in them, and calls of
 functions there are not.
 
+m10-posix.jsonl: rows of the other sets, chosen by a seed, with --posix before them.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -796,6 +798,22 @@ def told():
         yield dict(name='m10-t-%04d' % len(seen), argv=[source], stdin=dict(text='a b\nb\n'), section='m10-warnings')
 
 
+STRICT_FLOOR = 1500
+
+
+def strict():
+    """Rows of the other sets with --posix before them, more from the sets it changes most."""
+    rng = Seeded(0x706F7369)
+    pools = [list(make()) for make in (patterns, patterns, patterns, replacements, replacements, m3, m2, streams, streams, rules, flow, printf, calls, arrays, shortest)]
+    seen = set()
+    while len(seen) < STRICT_FLOOR:
+        c = rng.of(rng.of(pools))
+        if c['name'] in seen: continue
+        seen.add(c['name'])
+        d = {key: c[key] for key in ('stdin', 'files', 'env', 'tree', 'order') if key in c}
+        yield dict(name='m10-p-%04d' % len(seen), argv=['--posix'] + c['argv'], section='m10-posix', **d)
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -817,6 +835,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR), (CASES / 'm10-ignorecase.jsonl', caseless, CASELESS_FLOOR),
               (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR), (CASES / 'm10-switch.jsonl', switches, SWITCH_FLOOR),
           (CASES / 'm10-warnings.jsonl', told, TOLD_FLOOR),
+          (CASES / 'm10-posix.jsonl', strict, STRICT_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 

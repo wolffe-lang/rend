@@ -48,11 +48,14 @@ pub struct Streams {
     outs: List[Out],
     ins: List[In],
     births: int,
+    /// Whether `/dev/stdout` and the like are files as any other, and the status of a
+    /// command is what the host gives, as POSIX has it.
+    strict: bool,
 }
 
 /// None open.
 pub fn new() -> Streams {
-    Streams { outs: List[Out](), ins: List[In](), births: 0 }
+    Streams { outs: List[Out](), ins: List[In](), births: 0, strict: false }
 }
 
 fn same(a: List[byte], b: List[byte]) -> bool {
@@ -75,8 +78,9 @@ fn spells(name: List[byte], text: str) -> bool {
 
 // The descriptor a name stands for: 0 to 2 for the standard ones, N for `/dev/fd/N`,
 // or -1. `-` is standard input or output, whichever is wanted.
-fn descriptor(name: List[byte], plain: int) -> int {
+fn descriptor(name: List[byte], plain: int, strict: bool) -> int {
     if spells(name, "-") { return plain }
+    if strict { return -1 }
     if spells(name, "/dev/stdin") { return 0 }
     if spells(name, "/dev/stdout") { return OUTPUT }
     if spells(name, "/dev/stderr") { return ERROR }
@@ -172,12 +176,26 @@ pub fn ended(child: int) -> int {
     if status < 0 then 256 - status else status
 }
 
+// What `close` gives for a command: under `--posix` only that it is closed.
+fn closed(strict: bool, child: int) -> int {
+    let status = ended(child)
+    if strict then 0 else status
+}
+
+// A status as `ended` gives it, as the host does: a signal in the low bits, with 128 for a
+// core, or the command's own above them.
+fn raw(status: int) -> int {
+    if status >= 512 { return status - 512 + 128 }
+    if status >= 256 then status - 256 else status * 256
+}
+
 /// Run a command to its end, everything written first; what `system` gives.
 pub fn system(mut t: Streams, mut output: List[byte], text: List[byte]) -> int ! {failed} {
     let _good = flush_all(mut t, mut output)
     if text.len == 0 { return 0 }
     let child = start(text, 0, OUTPUT)?
-    ended(child)
+    let status = ended(child)
+    if t.strict && status > 0 then raw(status) else status
 }
 
 // A place for a new output, with the space an old one had.
@@ -216,7 +234,7 @@ fn free_in(mut t: Streams) -> int {
 /// Open a file to write, from its start or, `adding`, from its end; its place. The
 /// host's error is in `os_error()` when it fails.
 pub fn open_file(mut t: Streams, name: List[byte], adding: bool) -> int ! {failed} {
-    let known = descriptor(name, OUTPUT)
+    let known = descriptor(name, OUTPUT, t.strict)
     var fd = known
     // A descriptor that is not open is opened by its name, as gawk does: the error is
     // then the host's for that name.
@@ -281,8 +299,8 @@ pub fn flush(mut t: Streams, mut output: List[byte], k: int) -> bool {
 }
 
 /// Open a file that the command line names: its handle, 0 for `-`.
-pub fn open_named(name: List[byte]) -> int ! {failed} {
-    let known = descriptor(name, 0)
+pub fn open_named(name: List[byte], strict: bool) -> int ! {failed} {
+    let known = descriptor(name, 0, strict)
     if known == 0 { return 0 }
     if known > 0 { return fs_adopt(known) else |_| { return failed } }
     let path = str_from_utf8(name) else { return failed }
@@ -303,7 +321,7 @@ pub fn open_in(mut t: Streams, name: List[byte], command: bool) -> int ! {failed
         }
         fd = ours
     } else {
-        let known = descriptor(name, 0)
+        let known = descriptor(name, 0, t.strict)
         fd = known
         if known > 0 { fd = fs_adopt(known) else |_| { -1 } }
         if fd < 0 {
@@ -347,19 +365,24 @@ fn close_out(mut t: Streams, mut output: List[byte], k: int) -> int {
     flush_out(mut t.outs[k], mut output) else |_| { answer = -1 }
     if t.outs[k].fd > ERROR { fs_close(t.outs[k].fd) else |_| { answer = -1 } }
     t.outs[k].born = 0
-    if t.outs[k].command then ended(t.outs[k].child) else answer
+    if t.outs[k].command then closed(t.strict, t.outs[k].child) else answer
 }
 
 fn close_in(mut t: Streams, k: int) -> int {
     var answer = 0
     if t.ins[k].fd > ERROR { fs_close(t.ins[k].fd) else |_| { answer = -1 } }
     t.ins[k].born = 0
-    if t.ins[k].command then ended(t.ins[k].child) else answer
+    if t.ins[k].command then closed(t.strict, t.ins[k].child) else answer
 }
 
 /// Close the stream of that name that was opened last: how the command ended, 0 for a
 /// file, or -1 when there is none.
 pub fn close(mut t: Streams, mut output: List[byte], name: List[byte]) -> int {
+    // Under `--posix` standard output is apart from a file that is `/dev/stdout`, and is
+    // written first.
+    if t.strict && newest(t.outs, t.ins, name, false) != -NOWHERE {
+        flush_output(mut output) else |_| {}
+    }
     close_last(mut t, mut output, name, false)
 }
 

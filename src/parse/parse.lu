@@ -201,6 +201,8 @@ pub struct Step {
 
 /// A parsed program, which running never changes.
 pub struct Program {
+    /// Whether it was read as POSIX has it (`--posix`).
+    strict: bool,
     nodes: List[Node],
     children: List[int],
     pools: lex.Pools,
@@ -655,13 +657,13 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
         } else if what == CONDITION_THEN {
             if kind != lex.QUESTION || kind_of(p, node) == GROUP { continue }
             advance(mut p, text)?
-            newlines(mut p, text)?
+            if !p.out.strict { newlines(mut p, text)? }
             later(mut todo, CONDITION_YES, node, 0, 0, line)
             later(mut todo, WHOLE, 0, 0, 0, 0)
         } else if what == CONDITION_YES {
-            newlines(mut p, text)?
+            if !p.out.strict { newlines(mut p, text)? }
             expect(mut p, text, lex.COLON)?
-            newlines(mut p, text)?
+            if !p.out.strict { newlines(mut p, text)? }
             later(mut todo, CONDITION_NO, a, node, 0, from)
             later(mut todo, WHOLE, 0, 0, 0, 0)
         } else if what == CONDITION_NO {
@@ -786,6 +788,9 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
             expect(mut p, text, lex.RIGHT_BRACKET)?
             if p.scan.kind == lex.LEFT_BRACKET {
                 // An array inside an array is gawk's own.
+                if p.out.strict {
+                    alone(mut p, text, "fatal: multidimensional arrays are a gawk extension")?
+                }
                 fail(mut p, text, lex.LATER)
                 return halt
             }
@@ -870,11 +875,16 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
     let names = lex.builtins()
     let name = names[which]
     let (range, gawk_most) = arity(name)
-    let most = range % 100
+    // Under `--posix` the fourth of `split` is told of when it runs.
+    let most = if p.out.strict && name == "split" then gawk_most else range % 100
     // The `)` is the last token that was read.
     let end = p.scan.last
     if kids.len < range / 100 || kids.len > gawk_most {
         complain(mut p, text, end, "{kids.len} is invalid as number of arguments for {name}")?
+    }
+    if p.out.strict && (name == "match" && kids.len > 2 || name == "close" && kids.len > 1) {
+        let which = if name == "match" then "third" else "second"
+        complain(mut p, text, end, "{name}: {which} argument is a gawk extension")?
     }
     if kids.len > most {
         fail(mut p, text, lex.LATER)
@@ -1203,7 +1213,7 @@ fn case_text(p: Parser, at: int, mut out: List[byte]) -> bool {
     } else {
         value
     }
-    let x = num.constant(p.out.pools.raws[number])
+    let x = num.constant(p.out.pools.raws[number], p.out.strict)
     var work = digits.new()
     let written = if kind == UNARY && x != 0.0 then -x else x
     num.put(mut out, written, digits.format("%.6g".bytes()), mut work)
@@ -1368,7 +1378,30 @@ fn block(mut p: Parser, text: List[byte]) -> int ! {halt} {
 }
 
 fn special(p: Parser, name: int) -> bool {
-    is_special(p.out.pools, name)
+    is_special(p.out.pools, name) && !(p.out.strict && is_added(name_of(p, name)))
+}
+
+// Whether a special variable is one that gawk adds to those of POSIX.
+fn is_added(name: str) -> bool {
+    for word in [
+        "ARGIND",
+        "BINMODE",
+        "ERRNO",
+        "FIELDWIDTHS",
+        "FPAT",
+        "FUNCTAB",
+        "IGNORECASE",
+        "LINT",
+        "PREC",
+        "PROCINFO",
+        "ROUNDMODE",
+        "RT",
+        "SYMTAB",
+        "TEXTDOMAIN",
+    ] {
+        if word == name { return true }
+    }
+    false
 }
 
 /// Whether a name is one of gawk's special variables, which a parameter may not have.
@@ -1437,6 +1470,27 @@ fn odd_parameters(mut p: Parser, name: int) {
                 mut p,
                 line,
                 "function `{shown}': parameter #{i + 1}, `{called}', duplicates parameter #{j + 1}",
+            )
+        }
+    }
+}
+
+// POSIX has no parameter with a function's name, wherever the function is. It is told of when
+// all is read, function by function in the program's order; gawk's is that of its own table.
+fn odd_names(mut p: Parser) {
+    for at in 0..p.out.items.len {
+        let item = p.out.items[at]
+        if p.out.nodes[item].kind != FUNCTION { continue }
+        let first = p.out.nodes[item].first
+        for k in first..first + p.out.nodes[item].count - 1 {
+            let own = p.out.nodes[p.out.children[k]].value
+            if !holds(p.defined, own) { continue }
+            let called = name_of(p, p.out.nodes[item].value)
+            let taken = name_of(p, own)
+            remark(
+                mut p,
+                -1,
+                "error: function `{called}': cannot use function `{taken}' as a parameter name",
             )
         }
     }
@@ -1599,6 +1653,7 @@ fn items(mut p: Parser, text: List[byte]) -> () ! {halt} {
 fn sources(mut p: Parser, texts: List[List[byte]]) -> () ! {halt} {
     for i in 0..texts.len {
         p.scan = lex.scan_new()
+        p.scan.strict = p.out.strict
         p.scan.line = i * lex.SOURCE + 1
         p.scan.token_line = p.scan.line
         items(mut p, texts[i])?
@@ -1607,15 +1662,16 @@ fn sources(mut p: Parser, texts: List[List[byte]]) -> () ! {halt} {
 
 /// Parse a program's text. `fault` is lex.FINE when it is one.
 pub fn program(text: List[byte]) -> Program {
-    program_of([text], List[List[byte]]())
+    program_of([text], List[List[byte]](), false)
 }
 
 /// Parse a program that is in several sources. `taken` are names that are variables
-/// already, from the command line.
-pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
+/// already, from the command line. `strict` reads it as POSIX has it.
+pub fn program_of(texts: List[List[byte]], taken: List[List[byte]], strict: bool) -> Program {
     var p = Parser {
         scan: lex.scan_new(),
         out: Program {
+            strict: strict,
             nodes: List[Node](),
             children: List[int](),
             pools: lex.pools_new(),
@@ -1657,6 +1713,7 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
         (mut p.used).push(index)
     }
     sources(mut p, texts) else |_| {}
+    if strict && p.scan.fault == lex.FINE { odd_names(mut p) }
     if p.scan.fault == lex.FINE && p.out.wrong {
         // There is no more to say than the errors.
         p.scan.fault = lex.SYNTAX

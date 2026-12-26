@@ -5,6 +5,8 @@
 
 /// What the command line asks for.
 pub struct Options {
+    /// Whether awk is to be as POSIX has it (`--posix`).
+    strict: bool,
     /// "run", "parse" (print the program back), "version", "help", "usage" (it cannot be
     /// read) or "refused".
     action: str,
@@ -37,6 +39,7 @@ pub fn usage_lines(name: str) -> List[str] {
         "                 read the program from a file; again for one that is in several",
         "  -v name=value, --assign=name=value",
         "                 set a variable before BEGIN runs",
+        "  -P, --posix    awk as POSIX has it, without what gawk adds",
         "  -h, --help     display this help and exit",
         "      --rend-parse 'program'",
         "                 print the program as rend reads it, every operator in",
@@ -66,6 +69,7 @@ fn is(arg: List[byte], text: str) -> bool {
 
 fn plain(action: str) -> Options {
     Options {
+        strict: false,
         action: action,
         program: List[byte](),
         files: List[List[byte]](),
@@ -98,7 +102,7 @@ fn long_letter(arg: List[byte]) -> (int, int) {
 
 // Whether a letter is an option of gawk's that this does not have.
 fn gawks(letter: int) -> bool {
-    for b in "bcCdDeEgiIklLMnNoOpPrsStW".bytes() {
+    for b in "bcCdDeEgiIklLMnNoOprsStW".bytes() {
         if b as int == letter { return true }
     }
     false
@@ -122,7 +126,6 @@ fn gawks_long(arg: List[byte]) -> bool {
         "non-decimal-data",
         "optimize",
         "persist",
-        "posix",
         "pretty-print",
         "profile",
         "re-interval",
@@ -138,8 +141,18 @@ fn gawks_long(arg: List[byte]) -> bool {
     false
 }
 
+// Whether a long option is `--posix`, or a start of it that no other option has.
+fn strictly(arg: List[byte]) -> bool {
+    for word in ["--po", "--pos", "--posi", "--posix"] {
+        if is(arg, word) { return true }
+    }
+    false
+}
+
 /// Read the arguments after argv[0].
-pub fn parse(args: List[List[byte]]) -> Options {
+pub fn parse(given: List[List[byte]]) -> Options {
+    var args = List[List[byte]]()
+    for arg in given { (mut args).push(copy arg) }
     if args.len > 0 && is(args[0], "--rend-parse") {
         if args.len != 2 { return plain("usage") }
         var o = plain("parse")
@@ -160,6 +173,11 @@ pub fn parse(args: List[List[byte]]) -> Options {
         var joined = args[at].len > 2
         var begins = 2
         if letter == 45 {
+            if strictly(args[at]) {
+                o.strict = true
+                at += 1
+                continue
+            }
             let (known, end) = long_letter(args[at])
             letter = if args[at].len == end || args[at].len > end && args[at][end] as int == 61 {
                 known
@@ -174,6 +192,18 @@ pub fn parse(args: List[List[byte]]) -> Options {
             }
             joined = args[at].len > end
             begins = end + 1
+        }
+        if letter == 80 {
+            o.strict = true
+            // What follows it in the argument is another option.
+            if joined {
+                var others = [45 as byte]
+                for b in from(args[at], 2) { (mut others).push(b) }
+                args[at] = others
+            } else {
+                at += 1
+            }
+            continue
         }
         if letter != 70 && letter != 102 && letter != 118 {
             if gawks(letter) {

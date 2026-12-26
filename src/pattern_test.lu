@@ -9,7 +9,7 @@ fn found(text: str, in_: str) -> int {
 }
 
 fn found_as(text: str, folds: bool, in_: str) -> int {
-    var n = pattern.notes()
+    var n = pattern.notes(false)
     let p = pattern.compile(text.bytes(), folds, mut n) else |_| { return -2 }
     var w = re.workspace_new(p.regex)
     var o = pattern.others()
@@ -45,21 +45,32 @@ fn found_as(text: str, folds: bool, in_: str) -> int {
 }
 
 fn problem(text: str) -> str {
-    var n = pattern.notes()
+    var n = pattern.notes(false)
     let _p = pattern.compile(text.bytes(), false, mut n) else |_| { return n.problem }
     "none"
 }
 
 // The letters of the escapes told of, in their order.
 fn strange(text: str) -> str {
-    var n = pattern.notes()
+    var n = pattern.notes(false)
     let _p = pattern.compile(text.bytes(), false, mut n) else |_| {
         return str_from_utf8(n.letters) else "?"
     }
     str_from_utf8(n.letters) else "?"
 }
 
+// How it is spelled for the engine when only what POSIX has is known.
+fn strict(text: str) -> str {
+    var n = pattern.notes(true)
+    let p = pattern.compile(text.bytes(), false, mut n) else |_| { return "?" }
+    let letters = str_from_utf8(n.letters) else "?"
+    let spelled = str_from_utf8(p.spelled) else "?"
+    "{spelled} {letters}"
+}
+
 fn main() {
+    // The operators gawk adds are plain letters, and told of; so are `x` and `u`, and not.
+    assert(strict("\\y\\Ba") == "yBa yB" && strict("\\x41\\u") == "x41u " && strict("a*?") != "?")
     // All of them are, though what comes before is wrong.
     assert(strange("\\qa\\.\\z") == "qz" && strange("+\\q[\\z]") == "qz" && strange("+\\y\\") == "")
     // Longest of the leftmost, across a newline too.
@@ -131,7 +142,7 @@ fn main() {
     // A text with every byte leaves none for the engine to stop at, and says so.
     var all = List[byte]()
     for b in 0..256 { (mut all).push(b as byte) }
-    var n = pattern.notes()
+    var n = pattern.notes(false)
     let p = pattern.compile("a+".bytes(), false, mut n) else |_| { return }
     var w = re.workspace_new(p.regex)
     var o = pattern.others()

@@ -14,7 +14,7 @@ use stream
 
 // The text of a program's file, `-` for standard input.
 fn contents(path: List[byte]) -> List[byte] ! {failed} {
-    let fd = stream.open_named(path) else |_| { return failed }
+    let fd = stream.open_named(path, false) else |_| { return failed }
     var all = List[byte]()
     var more = true
     while more {
@@ -29,11 +29,18 @@ fn contents(path: List[byte]) -> List[byte] ! {failed} {
     all
 }
 
+// Whether the environment asks for awk as POSIX has it, whatever the variable holds.
+fn asked() -> bool {
+    let _any = env_get("POSIXLY_CORRECT") else { return false }
+    true
+}
+
 fn main() -> int {
     let name = env_arg0()
     let argv = env_args_bytes()
     let args = if argv.len > 0 then argv[1..argv.len] else List[List[byte]]()
-    let o = cli.parse(args)
+    var o = cli.parse(args)
+    if asked() { o.strict = true }
     if o.action == "version" {
         for line in cli.version_lines() { print(line) }
         return 0
@@ -86,11 +93,11 @@ fn main() -> int {
     for text in o.before {
         var end = 0
         while text[end] as int != 61 { end += 1 }
-        if end > 0 && lex.is_letter(text[0]) && !lex.reserved(lex.slice(text, 0, end)) {
+        if end > 0 && lex.is_letter(text[0]) && !lex.reserved(lex.slice(text, 0, end), o.strict) {
             (mut taken).push(lex.slice(text, 0, end))
         }
     }
-    let program = parse.program_of(texts, taken)
+    let program = parse.program_of(texts, taken, o.strict)
     if program.fault == lex.LATER {
         let what = str_from_utf8(program.fault_text) else "a byte that is not text"
         let where = "{sources[program.fault_line / lex.SOURCE]}:{program.fault_line % lex.SOURCE}"

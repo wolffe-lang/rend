@@ -244,6 +244,8 @@ pub struct Scan {
     /// Whether its last brace is closed. gawk 5.4.2 takes the token after that, past the
     /// newlines and a semicolon, as if it were still in the function.
     closing: bool,
+    /// Whether the program is read as POSIX has it (`--posix`).
+    strict: bool,
 }
 
 /// The kind of a fault that is about a place, not about the token there.
@@ -270,7 +272,8 @@ pub fn pools_new() -> Pools {
 pub const SOURCE: int = 4294967296
 
 /// Whether gawk keeps a name for itself: a word of the language or a built-in function.
-pub fn reserved(name: List[byte]) -> bool {
+pub fn reserved(name: List[byte], strict: bool) -> bool {
+    if strict && (added(name, 0, name.len) || spells(name, 0, name.len, "func")) { return false }
     place(words(), name, 0, name.len) >= 0 ||
         place(builtins(), name, 0, name.len) >= 0 ||
         place(later(), name, 0, name.len) >= 0 ||
@@ -299,6 +302,7 @@ pub fn scan_new() -> Scan {
         own: List[int](),
         braces: 0,
         closing: false,
+        strict: false,
     }
 }
 
@@ -578,6 +582,17 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
         let after = byte_at(text, i + 1)
         if after < 0 { break }
         if after == 10 {
+            if s.strict {
+                let opened = s.start
+                complain(
+                    mut s,
+                    text,
+                    opened,
+                    "fatal: POSIX does not allow physical newlines in string values",
+                )
+                s.fault_kind = ALONE
+                return halt
+            }
             // A backslash and a newline inside a string stand for nothing.
             s.line += 1
             i += 2
@@ -598,6 +613,11 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
         if j > i + 1 {
             (mut out).push((value & 255) as byte)
             i = j
+            continue
+        }
+        if s.strict && (after == 120 || after == 117) {
+            (mut out).push(after as byte)
+            i += 2
             continue
         }
         if after == 120 || after == 117 {
@@ -629,7 +649,7 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
 
 /// A text from the command line with its escapes read as in a string constant; `odd` is
 /// given the letters of those that stand for nothing.
-pub fn unescape(text: List[byte], mut odd: List[byte]) -> List[byte] {
+pub fn unescape(text: List[byte], strict: bool, mut odd: List[byte]) -> List[byte] {
     var quoted = "\"".bytes()
     var i = 0
     while i < text.len {
@@ -651,6 +671,7 @@ pub fn unescape(text: List[byte], mut odd: List[byte]) -> List[byte] {
     }
     (mut quoted).push(34 as byte)
     var s = scan_new()
+    s.strict = strict
     var p = pools_new()
     next(mut s, quoted, mut p) else |_| { return copy text }
     for letter in p.odd { (mut odd).push(letter) }
@@ -720,9 +741,10 @@ fn digits(text: List[byte], from: int) -> int {
 
 // The end of the number at `at`: hexadecimal or decimal, with a fraction and an
 // exponent, which counts only when it has a digit.
-fn number_end(text: List[byte], at: int) -> int {
+fn number_end(text: List[byte], at: int, strict: bool) -> int {
     let second = byte_at(text, at + 1)
-    if text[at] as int == 48 &&
+    if !strict &&
+        text[at] as int == 48 &&
         (second == 120 || second == 88) &&
         at + 2 < text.len &&
         hex(text[at + 2]) {
@@ -757,6 +779,11 @@ fn word(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     let lo = s.start
     var hi = lo + 1
     while hi < text.len && (is_letter(text[hi]) || is_digit(text[hi])) { hi += 1 }
+    if s.strict && (added(text, lo, hi) || spells(text, lo, hi, "func")) {
+        let index = name_index(mut p, text, lo, hi)
+        set(mut s, if byte_at(text, hi) == 40 then CALLED else NAME, index, hi)
+        return
+    }
     if (s.listing || s.own.len > 0) && added(text, lo, hi) {
         let index = name_index(mut p, text, lo, hi)
         var is_own = s.listing
@@ -857,7 +884,7 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
         124 => {
             if d == 124 {
                 set(mut s, OR, 0, at + 2)
-            } else if d == 38 {
+            } else if d == 38 && !s.strict {
                 stop(mut s, text, LATER, at, at + 2)
                 return halt
             } else {
@@ -874,9 +901,9 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
             }
         },
         42 => {
-            if d == 42 && byte_at(text, at + 2) == 61 {
+            if d == 42 && !s.strict && byte_at(text, at + 2) == 61 {
                 set(mut s, ASSIGN, 94, at + 3)
-            } else if d == 42 {
+            } else if d == 42 && !s.strict {
                 set(mut s, ARITHMETIC, 94, at + 2)
             } else if d == 61 {
                 set(mut s, ASSIGN, c, at + 2)
@@ -893,7 +920,13 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
         },
         64 => {
             // `@name` is gawk's own; anything else is wrong there too.
-            let own = at + 1 < text.len && is_letter(text[at + 1])
+            var own = at + 1 < text.len && is_letter(text[at + 1])
+            // POSIX has only a call by a name, which is told of further on, left.
+            if own && s.strict {
+                var end = at + 1
+                while end < text.len && (is_letter(text[end]) || is_digit(text[end])) { end += 1 }
+                own = byte_at(text, end) == 40
+            }
             // gawk takes the `@` and finds what follows it wrong.
             var after = at + 1
             while byte_at(text, after) == 32 || byte_at(text, after) == 9 { after += 1 }
@@ -960,7 +993,7 @@ pub fn next(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     if c == 34 { return string(mut s, text, mut p)? }
     if is_letter(b) { return word(mut s, text, mut p)? }
     if is_digit(b) || c == 46 && i + 1 < text.len && is_digit(text[i + 1]) {
-        let end = number_end(text, i)
+        let end = number_end(text, i, s.strict)
         let index = constant(mut p, slice(text, i, end), List[byte](), false)
         set(mut s, NUMBER, index, end)
         return

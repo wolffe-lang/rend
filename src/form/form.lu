@@ -30,6 +30,8 @@ pub struct Value {
 pub struct Writer {
     real: digits.Format,
     body: List[byte],
+    /// Whether a format has only what POSIX allows, and numbers in strings are as it has them.
+    strict: bool,
 }
 
 /// New buffers.
@@ -37,11 +39,15 @@ pub fn new() -> Writer {
     Writer {
         real: digits.format("%.6g".bytes()),
         body: List[byte](),
+        strict: false,
     }
 }
 
 /// `put` wrote it all.
 pub const DONE: int = -1
+
+/// This less a letter: the format has that letter, which POSIX does not allow.
+pub const BANNED: int = -1000
 
 /// `put` met `count$`, which this does not take.
 pub const POSITION: int = -2
@@ -68,16 +74,16 @@ fn is_digit(c: int) -> bool {
 }
 
 // The number of a value, as arithmetic would have it.
-fn worth(kind: int, number: f64, text: List[byte]) -> f64 {
+fn worth(kind: int, number: f64, text: List[byte], strict: bool) -> f64 {
     if kind == TEXT || kind == INPUT {
-        return num.parse(text, 0, text.len)
+        return num.parse(text, 0, text.len, strict)
     }
     number
 }
 
 // A width or a precision among the arguments, without its fraction.
-fn sized(kind: int, number: f64, text: List[byte]) -> int {
-    let x = worth(kind, number, text)
+fn sized(kind: int, number: f64, text: List[byte], strict: bool) -> int {
+    let x = worth(kind, number, text, strict)
     if x != x { return 0 }
     if x > 1e9 { return 1000000000 }
     if x < -1e9 { return -1000000000 }
@@ -140,11 +146,11 @@ pub fn put(
                     if s.width < 100000000 { s.width = s.width * 10 + at(text, i) - 48 }
                     i += 1
                 }
-                if at(text, i) == 36 { return POSITION }
+                if at(text, i) == 36 { return if f.strict then BANNED - 36 else POSITION }
                 continue
             } else if c == 42 && !pointed {
                 if next >= values.len { return i }
-                let n = sized(values[next].kind, values[next].number, values[next].text)
+                let n = sized(values[next].kind, values[next].number, values[next].text, f.strict)
                 next += 1
                 if n < 0 { s.left = true }
                 s.width = if n < 0 then -n else n
@@ -153,7 +159,12 @@ pub fn put(
                 i += 1
                 if at(text, i) == 42 {
                     if next >= values.len { return i }
-                    s.precision = sized(values[next].kind, values[next].number, values[next].text)
+                    s.precision = sized(
+                        values[next].kind,
+                        values[next].number,
+                        values[next].text,
+                        f.strict,
+                    )
                     next += 1
                     i += 1
                     continue
@@ -171,6 +182,7 @@ pub fn put(
                 continue
             } else {
                 let size = size_bit(c)
+                if f.strict && (size > 0 || c == 36) { return BANNED - c }
                 reading = size > 0 && sizes & size == 0
                 sizes = sizes | size
                 if !reading {
@@ -273,9 +285,9 @@ fn convert(
         return
     }
     if s.letter == 99 {
-        let numeric = kind == NUMBER || kind == INPUT && num.looks(text, 0, text.len)
+        let numeric = kind == NUMBER || kind == INPUT && num.looks(text, 0, text.len, f.strict)
         if numeric {
-            let x = worth(kind, number, text)
+            let x = worth(kind, number, text, f.strict)
             // A number no int holds is no character; what C makes of one differs
             // from machine to machine.
             let n = if x > -9e18 && x < 9e18 then x as int else 0
@@ -286,7 +298,7 @@ fn convert(
         place(mut out, f.body, before, s, false)
         return
     }
-    let x = worth(kind, number, text)
+    let x = worth(kind, number, text, f.strict)
     let upper = s.letter < 97
     if x - x != 0.0 {
         let word = if x != x {

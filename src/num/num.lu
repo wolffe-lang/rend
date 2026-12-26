@@ -87,9 +87,128 @@ fn parts(text: List[byte], lo: int, hi: int) -> Parts {
     Parts { first: i, whole: whole, point: point, end: end, negative: negative, signed: signed }
 }
 
+fn hex_at(text: List[byte], i: int, hi: int) -> bool {
+    if i >= hi { return false }
+    is_digit(text[i]) || small(text, i) >= 97 && small(text, i) <= 102
+}
+
+// Whether `word`, in either case, is at `i`.
+fn spelled(text: List[byte], i: int, hi: int, word: str) -> bool {
+    if i + word.len > hi { return false }
+    var k = i
+    for b in word.bytes() {
+        if small(text, k) != b as int { return false }
+        k += 1
+    }
+    true
+}
+
+// The number bytes lo..hi start with as C's library reads one, which is how POSIX has it:
+// `0x` is hexadecimal, and `inf`, `infinity`, `nan` and `nan(...)` are numbers with a sign
+// or without. Its end comes back too, or -1 when there is none.
+fn library(text: List[byte], lo: int, hi: int) -> (f64, int) {
+    let p = parts(text, lo, hi)
+    let i = p.first
+    var out = 0.0
+    var end = p.end
+    if spelled(text, i, hi, "inf") {
+        out = infinity()
+        end = if spelled(text, i, hi, "infinity") then i + 8 else i + 3
+    } else if spelled(text, i, hi, "nan") {
+        out = nan()
+        end = i + 3
+        if end < hi && text[end] as int == 40 {
+            var k = end + 1
+            while k < hi &&
+                (
+                    is_digit(text[k]) ||
+                        small(text, k) >= 97 && small(text, k) <= 122 ||
+                        text[k] as int == 95
+                ) { k += 1 }
+            if k < hi && text[k] as int == 41 { end = k + 1 }
+        }
+    } else if end == i {
+        return (0.0, -1)
+    } else if spelled(text, i, hi, "0x") &&
+        (
+            hex_at(text, i + 2, hi) ||
+                i + 2 < hi && text[i + 2] as int == 46 && hex_at(text, i + 3, hi)
+        ) {
+        end = i + 2
+        var point = false
+        while hex_at(text, end, hi) || !point && end < hi && text[end] as int == 46 {
+            if text[end] as int == 46 { point = true }
+            end += 1
+        }
+        if end < hi && small(text, end) == 112 {
+            var from = end + 1
+            if from < hi && (text[from] as int == 43 || text[from] as int == 45) { from += 1 }
+            let after = run_end(text, from, hi)
+            if after > from { end = after }
+        }
+        out = sixteens(text, i + 2, end)
+    } else {
+        out = near(text, p)
+    }
+    (if p.negative then -out else out, end)
+}
+
+// Hexadecimal digits, a point among them, and an exponent of two: the nearest double. The
+// first sixty bits are kept, the last of them set when any after them is.
+fn sixteens(text: List[byte], lo: int, hi: int) -> f64 {
+    var kept: int = 0
+    var scale = 0
+    var point = false
+    var i = lo
+    while i < hi && small(text, i) != 112 {
+        if text[i] as int == 46 {
+            point = true
+        } else {
+            let digit = hex_digit(text[i])
+            if kept < 1 << 56 {
+                kept = kept * 16 + digit
+                if point { scale -= 4 }
+            } else {
+                if digit > 0 { kept = kept | 1 }
+                if !point { scale += 4 }
+            }
+        }
+        i += 1
+    }
+    var power = 0
+    let negative = i + 1 < hi && text[i + 1] as int == 45
+    for k in i + 1..hi {
+        if is_digit(text[k]) && power < 100000 { power = power * 10 + (text[k] as int - 48) }
+    }
+    scaled(kept as f64, scale + if negative then -power else power)
+}
+
+// A number times a power of two.
+fn scaled(x: f64, power: int) -> f64 {
+    var out = x
+    var scale = power
+    while scale > 0 && out > 0.0 && out < infinity() {
+        out = out * 2.0
+        scale -= 1
+    }
+    while scale < 0 && out > 0.0 {
+        out = out * 0.5
+        scale += 1
+    }
+    out
+}
+
 /// Whether bytes lo..hi are a number and nothing else but blanks round it, so
-/// that input with this text compares as a number.
-pub fn looks(text: List[byte], lo: int, hi: int) -> bool {
+/// that input with this text compares as a number. `strict` reads it as POSIX has it.
+pub fn looks(text: List[byte], lo: int, hi: int, strict: bool) -> bool {
+    if strict {
+        let (_, end) = library(text, lo, hi)
+        if end < 0 { return false }
+        for i in end..hi {
+            if !is_blank(text[i]) { return false }
+        }
+        return true
+    }
     let p = parts(text, lo, hi)
     if p.end == p.first { return p.signed && special(text, p.first, hi) > 0 }
     for i in p.end..hi {
@@ -100,8 +219,13 @@ pub fn looks(text: List[byte], lo: int, hi: int) -> bool {
 
 /// The number bytes lo..hi start with, after blanks: a sign, digits with a
 /// fraction and an exponent, or 0 when there is none. What follows it is
-/// ignored. `inf` and `nan` count only with a sign and nothing after them.
-pub fn parse(text: List[byte], lo: int, hi: int) -> f64 {
+/// ignored. `inf` and `nan` count only with a sign and nothing after them, unless
+/// `strict`, which reads all that C's library does.
+pub fn parse(text: List[byte], lo: int, hi: int, strict: bool) -> f64 {
+    if strict {
+        let (x, _) = library(text, lo, hi)
+        return x
+    }
     let p = parts(text, lo, hi)
     var out = 0.0
     if p.end == p.first {
@@ -202,28 +326,20 @@ fn hexadecimal(raw: List[byte]) -> f64 {
     for k in i + 1..raw.len {
         if is_digit(raw[k]) && power < 100000 { power = power * 10 + (raw[k] as int - 48) }
     }
-    scale += if negative then -power else power
-    while scale > 0 && out > 0.0 && out < infinity() {
-        out = out * 2.0
-        scale -= 1
-    }
-    while scale < 0 && out > 0.0 {
-        out = out * 0.5
-        scale += 1
-    }
-    out
+    scaled(out, scale + if negative then -power else power)
 }
 
 /// What a constant in a program is worth: decimal, `0x` hexadecimal with a
 /// fraction and an exponent of two, or octal when it starts with 0 and is all
-/// octal digits.
-pub fn constant(raw: List[byte]) -> f64 {
+/// octal digits; `strict` has decimal ones only.
+pub fn constant(raw: List[byte], strict: bool) -> f64 {
+    if strict { return parse(raw, 0, raw.len, false) }
     if raw.len > 1 && small(raw, 1) == 120 { return hexadecimal(raw) }
     var octal = raw.len > 1 && raw[0] as int == 48
     for b in raw {
         if b as int < 48 || b as int > 55 { octal = false }
     }
-    if !octal { return parse(raw, 0, raw.len) }
+    if !octal { return parse(raw, 0, raw.len, false) }
     var out = 0.0
     for b in raw { out = out * 8.0 + (b as int - 48) as f64 }
     out
@@ -552,7 +668,7 @@ pub fn power(x: f64, y: f64) -> f64 {
 /// 0 when no more than that is there, else decimal. What follows it is ignored. `invalid`
 /// for a hexadecimal fraction without an exponent.
 pub fn any_base(text: List[byte]) -> f64 ! {invalid} {
-    if text.len < 2 || text[0] as int != 48 { return parse(text, 0, text.len) }
+    if text.len < 2 || text[0] as int != 48 { return parse(text, 0, text.len, false) }
     var i = 1
     if small(text, 1) == 120 {
         i = 2
@@ -573,12 +689,12 @@ pub fn any_base(text: List[byte]) -> f64 ! {invalid} {
         }
         if point && end == i { return invalid }
         if end == 2 { return 0.0 }
-        return constant(cut(text, end))
+        return constant(cut(text, end), false)
     }
     while i < text.len && text[i] as int >= 48 && text[i] as int <= 57 { i += 1 }
     let decimal = i < text.len && (text[i] as int == 46 || small(text, i) == 101)
-    if decimal { return parse(text, 0, text.len) }
-    constant(cut(text, i))
+    if decimal { return parse(text, 0, text.len, false) }
+    constant(cut(text, i), false)
 }
 
 fn is_hex(c: int) -> bool {

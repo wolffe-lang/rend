@@ -105,7 +105,7 @@ fn main() {
     assert(ends.len == 167 && u.live == 167)
     var from = 0
     for i in 0..167 {
-        assert(num.parse(all, from, ends[i]) == (i * 3) as f64)
+        assert(num.parse(all, from, ends[i], false) == (i * 3) as f64)
         from = ends[i]
     }
     // The last one out empties it.
