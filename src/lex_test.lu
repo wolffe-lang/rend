@@ -62,7 +62,8 @@ fn main() {
     assert(kinds_are("a \\\n b", [lex.NAME, lex.NAME]))
     assert(kinds_are("a \\ b", [lex.NAME, -lex.SYNTAX]))
     assert(kinds_are("a |& b", [lex.NAME, -lex.LATER]))
-    assert(kinds_are("switch", [-lex.LATER]))
+    assert(kinds_are("typeof", [-lex.LATER]))
+    assert(kinds_are("switch case default", [lex.SWITCH, lex.CASE, lex.DEFAULT]))
     assert(kinds_are("a & b", [lex.NAME, -lex.SYNTAX]))
 
     assert(constant("\"\"").len == 0)
