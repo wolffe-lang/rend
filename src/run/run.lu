@@ -413,10 +413,11 @@ fn stirs(program: parse.Program, at: int) -> bool {
         kind == parse.AFTER
 }
 
-// Whether a node may write, or start a command that does.
+// Whether a node may write, or start a command that does. To read a record may run the
+// rules of a file.
 fn writes(program: parse.Program, at: int) -> bool {
     let kind = program.nodes[at].kind
-    if kind == parse.CALL || kind == parse.PIPE_GETLINE { return true }
+    if kind == parse.CALL || kind == parse.GETLINE || kind == parse.PIPE_GETLINE { return true }
     if kind != parse.BUILTIN { return false }
     let function = function_of(lex.builtin(program.nodes[at].value))
     function == SYSTEM ||
@@ -4539,10 +4540,8 @@ fn hook(
 ) -> int ! {halt} {
     if !has_item(program, kind) { return GO }
     let section = m.section
-    let line = m.line
     let code = items(program, mut m, mut s, kind, mut out)?
     m.section = section
-    m.line = line
     if code == EXIT {
         m.leaving = true
         return halt
