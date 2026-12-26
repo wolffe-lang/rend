@@ -1,0 +1,26 @@
+{"name":"line-001","argv":["{ x = 1 ?\n"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-002","argv":["BEGIN { x = ?\n}"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-003","argv":["BEGIN { x = &&\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-004","argv":["BEGIN { x = ||\n\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-005","argv":["BEGIN { x = ? \n\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-006","argv":["BEGIN { x = ? # c\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-007","argv":["BEGIN { x = , \n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-008","argv":["BEGIN { x = {\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-009","argv":["BEGIN { x = 1 ? ?\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-010","argv":["BEGIN { x = :\n1 }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-011","argv":["BEGIN { x = 1 : \n 2 }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-012","argv":["BEGIN { x = 1 + ?\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-013","argv":["BEGIN { x = ( ?\n 1) }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-014","argv":["BEGIN { x = ? \\\n\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-015","argv":["? \n{ }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-016","argv":["BEGIN { print 1 }\n? \n{ }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-017","argv":["&&\n"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-018","argv":["{ x = ?\n"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-019","argv":["BEGIN { x = && # c\n # d\n\n } }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-020","argv":["BEGIN { x = 1 && ||\n }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-021","argv":["BEGIN { x = ? \n \t\n 1 }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-022","argv":["BEGIN { x = 1 ||\n &&\n 1 }"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-023","argv":["{ x = &&\n\n"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-024","argv":["{ x = && # c"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-025","argv":["{ x = ||\n # c\n"],"section":"lines","stdin":{"text":"in\n"}}
+{"name":"line-026","argv":["BEGIN { x = &&\r\n }"],"section":"lines","stdin":{"text":"in\n"}}
