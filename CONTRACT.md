@@ -409,7 +409,8 @@ Then sorting, the bit functions and `strtonum`.
 - `and`, `or`, `xor`, `compl`, `lshift` and `rshift` work on 64 bits. A double has room for 53
   of them, and gawk keeps those from the lowest that is set, not the highest:
   `or(2 ^ 60, 1)` is 1. A number of 2^64 or more has none of its bits set. C leaves this to the
-  processor: gawk on x86-64, the reference, sets none and gawk on ARM sets them all. rend
+  processor: gawk on x86-64, the reference, sets none and gawk on ARM sets them all. What is
+  no number has the highest bit set on x86-64, and none on ARM. rend
   gives the x86-64 answer on every machine, so on ARM it differs from the gawk beside it.
 - `strtonum` reads `011` as octal in a text, and as 11 in input that looks like a number.
 
