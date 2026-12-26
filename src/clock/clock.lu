@@ -221,7 +221,7 @@ fn has(kind: int, c: int) -> bool {
     } else {
         ""
     }
-    for b in without.bytes() { if b as int == c { return false } }
+    for b in without.bytes() { if b as int == c { return true } }
     true
 }
 
