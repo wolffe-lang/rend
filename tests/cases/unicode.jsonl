@@ -1,0 +1,347 @@
+{"name":"unicode-001","argv":["BEGIN { print \"\\u\", length(\"a\\ub\") }"],"section":"unicode"}
+{"name":"unicode-002","argv":["BEGIN { print \"?\" ~ /\\u/, \"A\" ~ /\\u/, \"u\" ~ /\\u/ }"],"section":"unicode"}
+{"name":"unicode-003","argv":["BEGIN { r = \"a\\\\ub\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-004","argv":["BEGIN { print \"?\" ~ /[\\u]/, \"?\" ~ /[^\\u]/, \"Au\" ~ /^[^\\u]/ }"],"section":"unicode"}
+{"name":"unicode-005","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u/, \"<\\u>\", s), s }"],"section":"unicode"}
+{"name":"unicode-006","argv":["BEGIN { FS = \"x\\\\u\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-007","argv":["BEGIN { printf \"\\u|%s|%c\\n\", \"\\u\", \"\\u\" }"],"section":"unicode"}
+{"name":"unicode-008","argv":["BEGIN { RS = \"x\\\\u\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-009","argv":["-v","x=a\\u","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-010","argv":["-F","\\u","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-011","argv":["BEGIN { print \"\\ug\", length(\"a\\ugb\") }"],"section":"unicode"}
+{"name":"unicode-012","argv":["BEGIN { print \"?\" ~ /\\ug/, \"A\" ~ /\\ug/, \"u\" ~ /\\ug/ }"],"section":"unicode"}
+{"name":"unicode-013","argv":["BEGIN { r = \"a\\\\ugb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-014","argv":["BEGIN { print \"?\" ~ /[\\ug]/, \"?\" ~ /[^\\ug]/, \"Au\" ~ /^[^\\ug]/ }"],"section":"unicode"}
+{"name":"unicode-015","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\ug/, \"<\\ug>\", s), s }"],"section":"unicode"}
+{"name":"unicode-016","argv":["BEGIN { FS = \"x\\\\ug\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-017","argv":["BEGIN { printf \"\\ug|%s|%c\\n\", \"\\ug\", \"\\ug\" }"],"section":"unicode"}
+{"name":"unicode-018","argv":["BEGIN { RS = \"x\\\\ug\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-019","argv":["-v","x=a\\ug","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-020","argv":["-F","\\ug","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-021","argv":["BEGIN { print \"\\u0\", length(\"a\\u0b\") }"],"section":"unicode"}
+{"name":"unicode-022","argv":["BEGIN { print \"?\" ~ /\\u0/, \"A\" ~ /\\u0/, \"u\" ~ /\\u0/ }"],"section":"unicode"}
+{"name":"unicode-023","argv":["BEGIN { r = \"a\\\\u0b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-024","argv":["BEGIN { print \"?\" ~ /[\\u0]/, \"?\" ~ /[^\\u0]/, \"Au\" ~ /^[^\\u0]/ }"],"section":"unicode"}
+{"name":"unicode-025","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u0/, \"<\\u0>\", s), s }"],"section":"unicode"}
+{"name":"unicode-026","argv":["BEGIN { FS = \"x\\\\u0\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-027","argv":["BEGIN { printf \"\\u0|%s|%c\\n\", \"\\u0\", \"\\u0\" }"],"section":"unicode"}
+{"name":"unicode-028","argv":["BEGIN { RS = \"x\\\\u0\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-029","argv":["-v","x=a\\u0","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-030","argv":["-F","\\u0","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-031","argv":["BEGIN { print \"\\u41\", length(\"a\\u41b\") }"],"section":"unicode"}
+{"name":"unicode-032","argv":["BEGIN { print \"?\" ~ /\\u41/, \"A\" ~ /\\u41/, \"u\" ~ /\\u41/ }"],"section":"unicode"}
+{"name":"unicode-033","argv":["BEGIN { r = \"a\\\\u41b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-034","argv":["BEGIN { print \"?\" ~ /[\\u41]/, \"?\" ~ /[^\\u41]/, \"Au\" ~ /^[^\\u41]/ }"],"section":"unicode"}
+{"name":"unicode-035","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u41/, \"<\\u41>\", s), s }"],"section":"unicode"}
+{"name":"unicode-036","argv":["BEGIN { FS = \"x\\\\u41\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-037","argv":["BEGIN { printf \"\\u41|%s|%c\\n\", \"\\u41\", \"\\u41\" }"],"section":"unicode"}
+{"name":"unicode-038","argv":["BEGIN { RS = \"x\\\\u41\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-039","argv":["-v","x=a\\u41","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-040","argv":["-F","\\u41","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-041","argv":["BEGIN { print \"\\u7f\", length(\"a\\u7fb\") }"],"section":"unicode"}
+{"name":"unicode-042","argv":["BEGIN { print \"?\" ~ /\\u7f/, \"A\" ~ /\\u7f/, \"u\" ~ /\\u7f/ }"],"section":"unicode"}
+{"name":"unicode-043","argv":["BEGIN { r = \"a\\\\u7fb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-044","argv":["BEGIN { print \"?\" ~ /[\\u7f]/, \"?\" ~ /[^\\u7f]/, \"Au\" ~ /^[^\\u7f]/ }"],"section":"unicode"}
+{"name":"unicode-045","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u7f/, \"<\\u7f>\", s), s }"],"section":"unicode"}
+{"name":"unicode-046","argv":["BEGIN { FS = \"x\\\\u7f\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-047","argv":["BEGIN { printf \"\\u7f|%s|%c\\n\", \"\\u7f\", \"\\u7f\" }"],"section":"unicode"}
+{"name":"unicode-048","argv":["BEGIN { RS = \"x\\\\u7f\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-049","argv":["-v","x=a\\u7f","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-050","argv":["-F","\\u7f","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-051","argv":["BEGIN { print \"\\u80\", length(\"a\\u80b\") }"],"section":"unicode"}
+{"name":"unicode-052","argv":["BEGIN { print \"?\" ~ /\\u80/, \"A\" ~ /\\u80/, \"u\" ~ /\\u80/ }"],"section":"unicode"}
+{"name":"unicode-053","argv":["BEGIN { r = \"a\\\\u80b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-054","argv":["BEGIN { print \"?\" ~ /[\\u80]/, \"?\" ~ /[^\\u80]/, \"Au\" ~ /^[^\\u80]/ }"],"section":"unicode"}
+{"name":"unicode-055","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u80/, \"<\\u80>\", s), s }"],"section":"unicode"}
+{"name":"unicode-056","argv":["BEGIN { FS = \"x\\\\u80\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-057","argv":["BEGIN { printf \"\\u80|%s|%c\\n\", \"\\u80\", \"\\u80\" }"],"section":"unicode"}
+{"name":"unicode-058","argv":["BEGIN { RS = \"x\\\\u80\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-059","argv":["-v","x=a\\u80","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-060","argv":["-F","\\u80","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-061","argv":["BEGIN { print \"\\u00f1\", length(\"a\\u00f1b\") }"],"section":"unicode"}
+{"name":"unicode-062","argv":["BEGIN { print \"?\" ~ /\\u00f1/, \"A\" ~ /\\u00f1/, \"u\" ~ /\\u00f1/ }"],"section":"unicode"}
+{"name":"unicode-063","argv":["BEGIN { r = \"a\\\\u00f1b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-064","argv":["BEGIN { print \"?\" ~ /[\\u00f1]/, \"?\" ~ /[^\\u00f1]/, \"Au\" ~ /^[^\\u00f1]/ }"],"section":"unicode"}
+{"name":"unicode-065","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u00f1/, \"<\\u00f1>\", s), s }"],"section":"unicode"}
+{"name":"unicode-066","argv":["BEGIN { FS = \"x\\\\u00f1\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-067","argv":["BEGIN { printf \"\\u00f1|%s|%c\\n\", \"\\u00f1\", \"\\u00f1\" }"],"section":"unicode"}
+{"name":"unicode-068","argv":["BEGIN { RS = \"x\\\\u00f1\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-069","argv":["-v","x=a\\u00f1","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-070","argv":["-F","\\u00f1","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-071","argv":["BEGIN { print \"\\uff\", length(\"a\\uffb\") }"],"section":"unicode"}
+{"name":"unicode-072","argv":["BEGIN { print \"?\" ~ /\\uff/, \"A\" ~ /\\uff/, \"u\" ~ /\\uff/ }"],"section":"unicode"}
+{"name":"unicode-073","argv":["BEGIN { r = \"a\\\\uffb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-074","argv":["BEGIN { print \"?\" ~ /[\\uff]/, \"?\" ~ /[^\\uff]/, \"Au\" ~ /^[^\\uff]/ }"],"section":"unicode"}
+{"name":"unicode-075","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\uff/, \"<\\uff>\", s), s }"],"section":"unicode"}
+{"name":"unicode-076","argv":["BEGIN { FS = \"x\\\\uff\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-077","argv":["BEGIN { printf \"\\uff|%s|%c\\n\", \"\\uff\", \"\\uff\" }"],"section":"unicode"}
+{"name":"unicode-078","argv":["BEGIN { RS = \"x\\\\uff\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-079","argv":["-v","x=a\\uff","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-080","argv":["-F","\\uff","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-081","argv":["BEGIN { print \"\\u100\", length(\"a\\u100b\") }"],"section":"unicode"}
+{"name":"unicode-082","argv":["BEGIN { print \"?\" ~ /\\u100/, \"A\" ~ /\\u100/, \"u\" ~ /\\u100/ }"],"section":"unicode"}
+{"name":"unicode-083","argv":["BEGIN { r = \"a\\\\u100b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-084","argv":["BEGIN { print \"?\" ~ /[\\u100]/, \"?\" ~ /[^\\u100]/, \"Au\" ~ /^[^\\u100]/ }"],"section":"unicode"}
+{"name":"unicode-085","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u100/, \"<\\u100>\", s), s }"],"section":"unicode"}
+{"name":"unicode-086","argv":["BEGIN { FS = \"x\\\\u100\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-087","argv":["BEGIN { printf \"\\u100|%s|%c\\n\", \"\\u100\", \"\\u100\" }"],"section":"unicode"}
+{"name":"unicode-088","argv":["BEGIN { RS = \"x\\\\u100\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-089","argv":["-v","x=a\\u100","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-090","argv":["-F","\\u100","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-091","argv":["BEGIN { print \"\\u20ac\", length(\"a\\u20acb\") }"],"section":"unicode"}
+{"name":"unicode-092","argv":["BEGIN { print \"?\" ~ /\\u20ac/, \"A\" ~ /\\u20ac/, \"u\" ~ /\\u20ac/ }"],"section":"unicode"}
+{"name":"unicode-093","argv":["BEGIN { r = \"a\\\\u20acb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-094","argv":["BEGIN { print \"?\" ~ /[\\u20ac]/, \"?\" ~ /[^\\u20ac]/, \"Au\" ~ /^[^\\u20ac]/ }"],"section":"unicode"}
+{"name":"unicode-095","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u20ac/, \"<\\u20ac>\", s), s }"],"section":"unicode"}
+{"name":"unicode-096","argv":["BEGIN { FS = \"x\\\\u20ac\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-097","argv":["BEGIN { printf \"\\u20ac|%s|%c\\n\", \"\\u20ac\", \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-098","argv":["BEGIN { RS = \"x\\\\u20ac\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-099","argv":["-v","x=a\\u20ac","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-100","argv":["-F","\\u20ac","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-101","argv":["BEGIN { print \"\\ud800\", length(\"a\\ud800b\") }"],"section":"unicode"}
+{"name":"unicode-102","argv":["BEGIN { print \"?\" ~ /\\ud800/, \"A\" ~ /\\ud800/, \"u\" ~ /\\ud800/ }"],"section":"unicode"}
+{"name":"unicode-103","argv":["BEGIN { r = \"a\\\\ud800b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-104","argv":["BEGIN { print \"?\" ~ /[\\ud800]/, \"?\" ~ /[^\\ud800]/, \"Au\" ~ /^[^\\ud800]/ }"],"section":"unicode"}
+{"name":"unicode-105","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\ud800/, \"<\\ud800>\", s), s }"],"section":"unicode"}
+{"name":"unicode-106","argv":["BEGIN { FS = \"x\\\\ud800\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-107","argv":["BEGIN { printf \"\\ud800|%s|%c\\n\", \"\\ud800\", \"\\ud800\" }"],"section":"unicode"}
+{"name":"unicode-108","argv":["BEGIN { RS = \"x\\\\ud800\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-109","argv":["-v","x=a\\ud800","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-110","argv":["-F","\\ud800","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-111","argv":["BEGIN { print \"\\u10ffff\", length(\"a\\u10ffffb\") }"],"section":"unicode"}
+{"name":"unicode-112","argv":["BEGIN { print \"?\" ~ /\\u10ffff/, \"A\" ~ /\\u10ffff/, \"u\" ~ /\\u10ffff/ }"],"section":"unicode"}
+{"name":"unicode-113","argv":["BEGIN { r = \"a\\\\u10ffffb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-114","argv":["BEGIN { print \"?\" ~ /[\\u10ffff]/, \"?\" ~ /[^\\u10ffff]/, \"Au\" ~ /^[^\\u10ffff]/ }"],"section":"unicode"}
+{"name":"unicode-115","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u10ffff/, \"<\\u10ffff>\", s), s }"],"section":"unicode"}
+{"name":"unicode-116","argv":["BEGIN { FS = \"x\\\\u10ffff\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-117","argv":["BEGIN { printf \"\\u10ffff|%s|%c\\n\", \"\\u10ffff\", \"\\u10ffff\" }"],"section":"unicode"}
+{"name":"unicode-118","argv":["BEGIN { RS = \"x\\\\u10ffff\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-119","argv":["-v","x=a\\u10ffff","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-120","argv":["-F","\\u10ffff","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-121","argv":["BEGIN { print \"\\u110000\", length(\"a\\u110000b\") }"],"section":"unicode"}
+{"name":"unicode-122","argv":["BEGIN { print \"?\" ~ /\\u110000/, \"A\" ~ /\\u110000/, \"u\" ~ /\\u110000/ }"],"section":"unicode"}
+{"name":"unicode-123","argv":["BEGIN { r = \"a\\\\u110000b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-124","argv":["BEGIN { print \"?\" ~ /[\\u110000]/, \"?\" ~ /[^\\u110000]/, \"Au\" ~ /^[^\\u110000]/ }"],"section":"unicode"}
+{"name":"unicode-125","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u110000/, \"<\\u110000>\", s), s }"],"section":"unicode"}
+{"name":"unicode-126","argv":["BEGIN { FS = \"x\\\\u110000\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-127","argv":["BEGIN { printf \"\\u110000|%s|%c\\n\", \"\\u110000\", \"\\u110000\" }"],"section":"unicode"}
+{"name":"unicode-128","argv":["BEGIN { RS = \"x\\\\u110000\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-129","argv":["-v","x=a\\u110000","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-130","argv":["-F","\\u110000","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-131","argv":["BEGIN { print \"\\uffffffff\", length(\"a\\uffffffffb\") }"],"section":"unicode"}
+{"name":"unicode-132","argv":["BEGIN { print \"?\" ~ /\\uffffffff/, \"A\" ~ /\\uffffffff/, \"u\" ~ /\\uffffffff/ }"],"section":"unicode"}
+{"name":"unicode-133","argv":["BEGIN { r = \"a\\\\uffffffffb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-134","argv":["BEGIN { print \"?\" ~ /[\\uffffffff]/, \"?\" ~ /[^\\uffffffff]/, \"Au\" ~ /^[^\\uffffffff]/ }"],"section":"unicode"}
+{"name":"unicode-135","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\uffffffff/, \"<\\uffffffff>\", s), s }"],"section":"unicode"}
+{"name":"unicode-136","argv":["BEGIN { FS = \"x\\\\uffffffff\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-137","argv":["BEGIN { printf \"\\uffffffff|%s|%c\\n\", \"\\uffffffff\", \"\\uffffffff\" }"],"section":"unicode"}
+{"name":"unicode-138","argv":["BEGIN { RS = \"x\\\\uffffffff\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-139","argv":["-v","x=a\\uffffffff","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-140","argv":["-F","\\uffffffff","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-141","argv":["BEGIN { print \"\\u0000003f\", length(\"a\\u0000003fb\") }"],"section":"unicode"}
+{"name":"unicode-142","argv":["BEGIN { print \"?\" ~ /\\u0000003f/, \"A\" ~ /\\u0000003f/, \"u\" ~ /\\u0000003f/ }"],"section":"unicode"}
+{"name":"unicode-143","argv":["BEGIN { r = \"a\\\\u0000003fb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-144","argv":["BEGIN { print \"?\" ~ /[\\u0000003f]/, \"?\" ~ /[^\\u0000003f]/, \"Au\" ~ /^[^\\u0000003f]/ }"],"section":"unicode"}
+{"name":"unicode-145","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u0000003f/, \"<\\u0000003f>\", s), s }"],"section":"unicode"}
+{"name":"unicode-146","argv":["BEGIN { FS = \"x\\\\u0000003f\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-147","argv":["BEGIN { printf \"\\u0000003f|%s|%c\\n\", \"\\u0000003f\", \"\\u0000003f\" }"],"section":"unicode"}
+{"name":"unicode-148","argv":["-v","x=a\\u0000003f","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-149","argv":["-F","\\u0000003f","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-150","argv":["BEGIN { print \"\\u000000411\", length(\"a\\u000000411b\") }"],"section":"unicode"}
+{"name":"unicode-151","argv":["BEGIN { print \"?\" ~ /\\u000000411/, \"A\" ~ /\\u000000411/, \"u\" ~ /\\u000000411/ }"],"section":"unicode"}
+{"name":"unicode-152","argv":["BEGIN { r = \"a\\\\u000000411b\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-153","argv":["BEGIN { print \"?\" ~ /[\\u000000411]/, \"?\" ~ /[^\\u000000411]/, \"Au\" ~ /^[^\\u000000411]/ }"],"section":"unicode"}
+{"name":"unicode-154","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\u000000411/, \"<\\u000000411>\", s), s }"],"section":"unicode"}
+{"name":"unicode-155","argv":["BEGIN { FS = \"x\\\\u000000411\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-156","argv":["BEGIN { printf \"\\u000000411|%s|%c\\n\", \"\\u000000411\", \"\\u000000411\" }"],"section":"unicode"}
+{"name":"unicode-157","argv":["BEGIN { RS = \"x\\\\u000000411\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-158","argv":["-v","x=a\\u000000411","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-159","argv":["-F","\\u000000411","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-160","argv":["BEGIN { print \"\\x\", length(\"a\\xb\") }"],"section":"unicode"}
+{"name":"unicode-161","argv":["BEGIN { print \"?\" ~ /\\x/, \"A\" ~ /\\x/, \"u\" ~ /\\x/ }"],"section":"unicode"}
+{"name":"unicode-162","argv":["BEGIN { r = \"a\\\\xb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-163","argv":["BEGIN { print \"?\" ~ /[\\x]/, \"?\" ~ /[^\\x]/, \"Au\" ~ /^[^\\x]/ }"],"section":"unicode"}
+{"name":"unicode-164","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\x/, \"<\\x>\", s), s }"],"section":"unicode"}
+{"name":"unicode-165","argv":["BEGIN { FS = \"x\\\\x\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-166","argv":["BEGIN { printf \"\\x|%s|%c\\n\", \"\\x\", \"\\x\" }"],"section":"unicode"}
+{"name":"unicode-167","argv":["BEGIN { RS = \"x\\\\x\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-168","argv":["-v","x=a\\x","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-169","argv":["-F","\\x","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-170","argv":["BEGIN { print \"\\xg\", length(\"a\\xgb\") }"],"section":"unicode"}
+{"name":"unicode-171","argv":["BEGIN { print \"?\" ~ /\\xg/, \"A\" ~ /\\xg/, \"u\" ~ /\\xg/ }"],"section":"unicode"}
+{"name":"unicode-172","argv":["BEGIN { r = \"a\\\\xgb\"; print \"a?b\" ~ r, \"aAb\" ~ r, \"aub\" ~ r }"],"section":"unicode"}
+{"name":"unicode-173","argv":["BEGIN { print \"?\" ~ /[\\xg]/, \"?\" ~ /[^\\xg]/, \"Au\" ~ /^[^\\xg]/ }"],"section":"unicode"}
+{"name":"unicode-174","argv":["BEGIN { s = \"a?bAcud\"; print gsub(/\\xg/, \"<\\xg>\", s), s }"],"section":"unicode"}
+{"name":"unicode-175","argv":["BEGIN { FS = \"x\\\\xg\"; $0 = \"1x?2xA3xu4\"; print NF, $2 }"],"section":"unicode"}
+{"name":"unicode-176","argv":["BEGIN { printf \"\\xg|%s|%c\\n\", \"\\xg\", \"\\xg\" }"],"section":"unicode"}
+{"name":"unicode-177","argv":["BEGIN { RS = \"x\\\\xg\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-178","argv":["-v","x=a\\xg","BEGIN { print x, length(x) }"],"section":"unicode"}
+{"name":"unicode-179","argv":["-F","\\xg","{ print NF, $1 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-180","argv":["BEGIN { print \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-181","argv":["BEGIN { print \"a\\u20acb\\u4e00c\", length(\"\\u20ac\") }"],"section":"unicode"}
+{"name":"unicode-182","argv":["BEGIN { print \"\\u20ac\"; print \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-183","argv":["BEGIN { if (0) print \"\\u20ac\"; print \"ran\" }"],"section":"unicode"}
+{"name":"unicode-184","argv":["BEGIN { print \"\\u20ac\\q\\u20ac\\z\" }"],"section":"unicode"}
+{"name":"unicode-185","argv":["BEGIN { print \"\\u20ac\" == \"?\", index(\"a?b\", \"\\u20ac\") }"],"section":"unicode"}
+{"name":"unicode-186","argv":["BEGIN { x[\"\\u20ac\"]; for (k in x) print k }"],"section":"unicode"}
+{"name":"unicode-187","argv":["BEGIN { print \"?\" ~ /\\u20ac/, \"a\" ~ /\\u20ac/, \"\" ~ /\\u20ac/ }"],"section":"unicode"}
+{"name":"unicode-188","argv":["BEGIN { print \"a?\" ~ /a\\u20ac$/, \"a\" ~ /a\\u20ac$/ }"],"section":"unicode"}
+{"name":"unicode-189","argv":["BEGIN { print \"?\" ~ /[\\u20ac]/, \"a\" ~ /[^\\u20ac]/, \"?\" ~ /[^\\u20ac]/ }"],"section":"unicode"}
+{"name":"unicode-190","argv":["BEGIN { print match(\"a???b\", /\\u20ac+/), RLENGTH, match(\"a???b\", /\\u20ac{2}/), RLENGTH }"],"section":"unicode"}
+{"name":"unicode-191","argv":["BEGIN { print \"?\" ~ /[a-\\u20ac]/ }"],"section":"unicode"}
+{"name":"unicode-192","argv":["BEGIN { print \"A\" ~ /[\\u20ac-Z]/ }"],"section":"unicode"}
+{"name":"unicode-193","argv":["BEGIN { r = \"\\\\u20ac\"; print \"?\" ~ r, \"a\" ~ r }"],"section":"unicode"}
+{"name":"unicode-194","argv":["BEGIN { r = \"\\\\u20ac\"; for (i = 0; i < 3; i++) print \"?\" ~ r }"],"section":"unicode"}
+{"name":"unicode-195","argv":["BEGIN { print \"?\" ~ \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-196","argv":["BEGIN { r = \"\\\\u20ac\"; s = \"\\\\u4e00\"; print \"?\" ~ r, \"?\" ~ s }"],"section":"unicode"}
+{"name":"unicode-197","argv":["BEGIN { print \"?\" ~ /\\u20ac/, \"?\" ~ /\\u20ac/, \"?\" ~ /\\u4e00/ }"],"section":"unicode"}
+{"name":"unicode-198","argv":["BEGIN { print \"?\" ~ /\\u20ac\\q/ }"],"section":"unicode"}
+{"name":"unicode-199","argv":["BEGIN { print \"\\q\" ~ /\\q\\u20ac/; print \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-200","argv":["BEGIN { print \"x\" ~ /+\\u20ac/ }"],"section":"unicode"}
+{"name":"unicode-201","argv":["BEGIN { print \"\\u20ac\"; x = ) }"],"section":"unicode"}
+{"name":"unicode-202","argv":["BEGIN { print /\\u20ac/; x = ) }"],"section":"unicode"}
+{"name":"unicode-203","argv":["BEGIN { s = \"a?b\"; gsub(/\\u20ac/, \"\\u20ac\\u20ac\", s); print s }"],"section":"unicode"}
+{"name":"unicode-204","argv":["BEGIN { print gensub(/\\u20ac/, \"x\", \"g\", \"a?b\") }"],"section":"unicode"}
+{"name":"unicode-205","argv":["BEGIN { print split(\"a?b\", q, /\\u20ac/), split(\"a?b\", q, \"\\u20ac\"), split(\"a?b\", q, \"\\\\u20ac\") }"],"section":"unicode"}
+{"name":"unicode-206","argv":["BEGIN { FS = \"\\\\u20ac\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-207","argv":["BEGIN { FS = \"\\u20ac\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-208","argv":["BEGIN { RS = \"\\u20ac\" } { print NR, $0 }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-209","argv":["BEGIN { IGNORECASE = 1; print \"?\" ~ /\\u20ac/ }"],"section":"unicode"}
+{"name":"unicode-210","argv":["BEGIN { printf \"\\u20ac%d\\n\", 1 }"],"section":"unicode"}
+{"name":"unicode-211","argv":["BEGIN { print \"\\u\", \"\\ug\", \"\\u20acg\", \"\\u00020acx\" }"],"section":"unicode"}
+{"name":"unicode-212","argv":["BEGIN { print \"\\uffffffff\", \"\\ud800\", \"\\u110000\", \"\\u80000000\" }"],"section":"unicode"}
+{"name":"unicode-213","argv":["BEGIN { print \"?\" ~ /\\ud800/, \"?\" ~ /\\u110000/, \"?\" ~ /\\uffffffff/ }"],"section":"unicode"}
+{"name":"unicode-214","argv":["BEGIN { print \"\\u0\", length(\"\\u0\") }"],"section":"unicode"}
+{"name":"unicode-215","argv":["BEGIN { print \"\\u7f\" == \"\\177\", \"~\" ~ /\\u7e/, \"\\u41\" }"],"section":"unicode"}
+{"name":"unicode-216","argv":["function f(x) { return x \"\\u20ac\" } BEGIN { print f(1) }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-217","argv":["BEGIN { x = 1\n print \"\\u20ac\"\n print \"?\" ~ /\\u4e00/ }"],"section":"unicode"}
+{"name":"unicode-218","argv":["BEGIN { switch (\"?\") { case \"\\u20ac\": print \"hit\"; case /\\u20ac/: print \"too\" } }"],"section":"unicode"}
+{"name":"unicode-219","argv":["BEGIN { print \"?\" ~ /(\\u20ac|a)/, \"??\" ~ /^\\u20ac*?$/ }"],"section":"unicode"}
+{"name":"unicode-220","argv":["BEGIN { print \"a.b\" ~ /a\\u20acb/, \"ab\" ~ /a\\u20acb/ }"],"section":"unicode"}
+{"name":"unicode-221","argv":["BEGIN { for (i=0;i<4;i++) { IGNORECASE = i%2; print \"?\" ~ /\\u20ac/ } }"],"section":"unicode"}
+{"name":"unicode-222","argv":["BEGIN { r=\"\\\\u20ac\"; for (i=0;i<4;i++) { IGNORECASE = i%2; print \"?\" ~ r } }"],"section":"unicode"}
+{"name":"unicode-223","argv":["BEGIN { IGNORECASE=1; r=\"\\\\u20ac\"; print \"?\" ~ r }"],"section":"unicode"}
+{"name":"unicode-224","argv":["BEGIN { RS = \"\\\\u20ac\" } { print NR }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-225","argv":["BEGIN { FS = \"x\\\\u20ac\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-226","argv":["BEGIN { FS = \"x\\\\u20ac\"; FS = \"x\\\\u20ac\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-227","argv":["BEGIN { FS = \"x\\\\u20ac\"; IGNORECASE = 1 } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-228","argv":["BEGIN { IGNORECASE = 1; FS = \"x\\\\u20ac\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-229","argv":["BEGIN { RS = \"x\\\\u20ac\"; IGNORECASE = 1 } { print NR }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-230","argv":["BEGIN { FS = \"x\\\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-231","argv":["BEGIN { FS = \"x\\\\q\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-232","argv":["BEGIN { FS = \"x\\\\u\" } { print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-233","argv":["BEGIN { print \"u\" ~ /\\u/, \"u\" ~ /\\u/ }"],"section":"unicode"}
+{"name":"unicode-234","argv":["BEGIN { r = \"\\\\u20ac\"; s = r; print split(\"a?b\", q, r), split(\"a?b\", q, s), sub(r, \"x\", s), match(\"?\", r), \"?\" ~ r }"],"section":"unicode"}
+{"name":"unicode-235","argv":["BEGIN { r = \"\\\\u20ac\"; print \"?\" ~ r; r = \"a\"; print \"?\" ~ r; r = \"\\\\u20ac\"; print \"?\" ~ r }"],"section":"unicode"}
+{"name":"unicode-236","argv":["BEGIN { r[1] = \"\\\\u20ac\"; r[2] = \"\\\\u4e00\"; for (i = 0; i < 4; i++) print \"?\" ~ r[i % 2 + 1] }"],"section":"unicode"}
+{"name":"unicode-237","argv":["function f(r) { return \"?\" ~ r } BEGIN { print f(\"\\\\u20ac\"), f(\"\\\\u20ac\"), f(/\\u20ac/) }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-238","argv":["BEGIN { print /[[:foo:]\\u20ac]/ }"],"section":"unicode"}
+{"name":"unicode-239","argv":["BEGIN { print \"?\" ~ /\\u20ac{2,1}/ }"],"section":"unicode"}
+{"name":"unicode-240","argv":["BEGIN { print \"\\u20ac\" ~ /(/ }"],"section":"unicode"}
+{"name":"unicode-241","argv":["BEGIN { printf \"%s\\n\", \"\\u20ac\" > \"/dev/stdout\"; exit 3 }"],"section":"unicode"}
+{"name":"unicode-242","argv":["BEGIN { print \"?\" ~ /[\\u5b]/, \"[\" ~ /\\u5b/, \"a.b\" ~ /a\\u2eb/, \"axb\" ~ /a\\u2e/ }"],"section":"unicode"}
+{"name":"unicode-243","argv":["BEGIN { print \"\\u5c\" \"n\", \"\\u22\", \"\\u0041\\u0042\", \"\\u00000041\\u000000411\" }"],"section":"unicode"}
+{"name":"unicode-244","argv":["BEGIN { split(\"ABA\", t, \"\"); r[\"A\"]=\"\\\\u\"; r[\"B\"]=\"z\\\\u\"; n=split(\"A0 A1 B0 A1\", q, \" \"); for (i=1;i<=n;i++) { IGNORECASE = substr(q[i],2)+0; print q[i], \"u\" ~ r[substr(q[i],1,1)] } }"],"section":"unicode"}
+{"name":"unicode-245","argv":["BEGIN { r[\"A\"]=\"\\\\u\"; r[\"B\"]=\"z\\\\u\"; n=split(\"A0 A1 B0 A0 A1 A0 B1 B0\", q, \" \"); for (i=1;i<=n;i++) { IGNORECASE = substr(q[i],2)+0; print q[i], \"u\" ~ r[substr(q[i],1,1)] } }"],"section":"unicode"}
+{"name":"unicode-246","argv":["BEGIN { FS=\"x\\\\u\"; FS=\"y\"; FS=\"x\\\\u\"; print \"set\" }"],"section":"unicode"}
+{"name":"unicode-247","argv":["BEGIN { FS=\"x\\\\u\"; FS=\"yy\"; print \"yy\"; FS=\"x\\\\u\"; print \"set\" }"],"section":"unicode"}
+{"name":"unicode-248","argv":["BEGIN { FS=\"x\\\\u\"; print 1; FS=\"x\\\\u\"; print 2; IGNORECASE=1; print 3; FS=\"x\\\\u\"; print 4; IGNORECASE=0; print 5 }"],"section":"unicode"}
+{"name":"unicode-249","argv":["BEGIN { RS=\"x\\\\u\"; print 1; RS=\"x\\\\u\"; print 2; IGNORECASE=1; print 3; RS=\"x\\\\u\"; print 4; IGNORECASE=0; print 5; RS=\"n\"; RS=\"x\\\\u\"; print 6 }"],"section":"unicode"}
+{"name":"unicode-250","argv":["BEGIN { FS=\"x\\\\u\\\\u20ac\"; print 1 }"],"section":"unicode"}
+{"name":"unicode-251","argv":["BEGIN { FS=\"\\\\u\"; print 1; RS=\"\\\\u\" ; print 2 }"],"section":"unicode"}
+{"name":"unicode-252","argv":["{ FS=\"x\\\\u\"; RS=\"y\\\\u\"; print }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-253","argv":["function f(r) { return \"u\" ~ r } BEGIN { f(\"\\\\u\"); f(\"\\\\u\"); f(\"a\"); f(\"\\\\u\"); print \"done\" }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-254","argv":["BEGIN { a=\"\\\\u\"; print split(\"aub\",q,a), split(\"aub\",q,a), gsub(a,\"x\",a), a }"],"section":"unicode"}
+{"name":"unicode-255","argv":["BEGIN { for (i=0;i<2;i++) { print split(\"aub\", q, \"\\\\u\" (i ? \"\" : \"b\")) } }"],"section":"unicode"}
+{"name":"unicode-256","argv":["BEGIN { for (i=0;i<3;i++) { s=\"u\"; r = i==1 ? \"\" : \"\\\\u\"; print s ~ r } }"],"section":"unicode"}
+{"name":"unicode-257","argv":["BEGIN { for (i=0;i<2;i++) switch (\"u\") { case /\\u/: print \"hit\" } }"],"section":"unicode"}
+{"name":"unicode-258","argv":["$0 ~ \"\\\\u20ac\" { print NR }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-259","argv":["BEGIN { x[\"u\"]; print (\"u\" ~ \"\\\\u\") + (\"u\" !~ \"\\\\u\") }"],"section":"unicode"}
+{"name":"unicode-260","argv":["BEGIN { IGNORECASE=1; FS=\"x\\\\u\"; print 1; IGNORECASE=0; print 2 }"],"section":"unicode"}
+{"name":"unicode-261","argv":["BEGIN { FS=\"\\\\u|\"; FS=\"\\\\u\"; $0=\"aub\"; print NF; FS=\",\"; $0=\"a,b\"; print NF }"],"section":"unicode"}
+{"name":"unicode-262","argv":["BEGIN { print \"u\" ~ /\\u\\q\\u\\q\\xg/ }"],"section":"unicode"}
+{"name":"unicode-263","argv":["BEGIN { IGNORECASE=1; print \"u\" ~ /\\u\\q\\x/, \"u\" ~ /\\u\\q/ }"],"section":"unicode"}
+{"name":"unicode-264","argv":["BEGIN { FS=\"x\\\\q\\\\u\"; print 1 }"],"section":"unicode"}
+{"name":"unicode-265","argv":["BEGIN { FS=\"x\\\\u\"; print 1; RS=\"n\"; print 2; RS=\"n\"; print 3; RS=\"\"; print 4; RS=\"\\n\"; print 5 }"],"section":"unicode"}
+{"name":"unicode-266","argv":["BEGIN { FS=\"x\\\\u\"; print 1; RS=\"y\\\\u20ac\"; print 2; RS=\"y\\\\u20ac\"; print 3 }"],"section":"unicode"}
+{"name":"unicode-267","argv":["BEGIN { RS=\"y\\\\u20ac\"; print 1; FS=\"x\\\\u\"; print 2; FS=\" \"; print 3; RS=\"n\"; print 4 }"],"section":"unicode"}
+{"name":"unicode-268","argv":["BEGIN { FS=\"x\\\\u\"; print 1; RS=\"\\n\"; print 2 }"],"section":"unicode"}
+{"name":"unicode-269","argv":["BEGIN { FS=\"x\\\\u\"; print 1; IGNORECASE=1; print 2; RS=\"n\"; print 3 }"],"section":"unicode"}
+{"name":"unicode-270","argv":["BEGIN { FS=\"\\\\u\"; print 1; FS=\"\\\\u20ac\"; print 2 }"],"section":"unicode"}
+{"name":"unicode-271","argv":["BEGIN { FS=\"x\\\\u\"; print 1; FS=FS; print 2; FS=\"x\" \"\\\\u\"; print 3 }"],"section":"unicode"}
+{"name":"unicode-272","argv":["BEGIN { FS=\"\\\\u\"; while ((getline l) > 0) print split(l, q), split(l, q, FS), split(l, q, FS) }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-273","argv":["BEGIN { FS=\"x\\\\q\"; print 1; RS=\"n\"; print 2 }"],"section":"unicode"}
+{"name":"unicode-274","argv":["-v","x=\\u","BEGIN { print x }"],"section":"unicode"}
+{"name":"unicode-275","argv":["-v","x=\\x\\q\\x\\q\\ug","BEGIN { print x }"],"section":"unicode"}
+{"name":"unicode-276","argv":["-F","\\ug","BEGIN { print FS }"],"section":"unicode"}
+{"name":"unicode-277","argv":["-F","x\\q\\q","BEGIN { print FS }"],"section":"unicode"}
+{"name":"unicode-278","argv":["-v","x=\\q","-v","y=\\q","BEGIN { print x y \"\\q\" }"],"section":"unicode"}
+{"name":"unicode-279","argv":["-F","x\\\\u20ac","BEGIN { print 1 }"],"section":"unicode"}
+{"name":"unicode-280","argv":["-v","FS=x\\\\u20ac","BEGIN { print \"\\u20ac\" }"],"section":"unicode"}
+{"name":"unicode-281","argv":["-v","RS=x\\\\u","BEGIN { print 1 }"],"section":"unicode"}
+{"name":"unicode-282","argv":["-F","\\\\u","-v","y=\\w","BEGIN { print \"\\w\\z\" }"],"section":"unicode"}
+{"name":"unicode-283","argv":["-F","x\\q","-v","y=\\w\\q","-v","z=\\w","BEGIN { print \"\\w\\z\"; x = \"\\z\" ~ /\\w\\j/ }"],"section":"unicode"}
+{"name":"unicode-284","argv":["-v","y=\\w","-F","x\\\\u","BEGIN { print \"\\u\" ; x = ) }"],"section":"unicode"}
+{"name":"unicode-285","argv":["-v","y=\\w","-v","1x=3","BEGIN { print \"\\z\" }"],"section":"unicode"}
+{"name":"unicode-286","argv":["-v","FS=x\\\\q","BEGIN { print /\\q/ }"],"section":"unicode"}
+{"name":"unicode-287","argv":["-v","y=\\u",""],"section":"unicode"}
+{"name":"unicode-288","argv":["-v","FS=[","BEGIN { print \"\\q\" }"],"section":"unicode"}
+{"name":"unicode-289","argv":["-v","FS=a[","BEGIN { print \"\\q\" }"],"section":"unicode"}
+{"name":"unicode-290","argv":["-v","NF=-1","BEGIN { print \"\\q\" }"],"section":"unicode"}
+{"name":"unicode-291","argv":["-v","y=\\q","BEGIN { print 1 + }"],"section":"unicode"}
+{"name":"unicode-292","argv":["-v","y=1","-v","length=2","BEGIN { print \"\\q\" /(/ }"],"section":"unicode"}
+{"name":"unicode-293","argv":["--posix","-v","x=\\u20ac","BEGIN { print x }"],"section":"unicode"}
+{"name":"unicode-294","argv":["--posix","BEGIN { print \"\\u20ac\"; print \"u20ac\" ~ /\\u20ac/, \"u\" ~ /\\u/ }"],"section":"unicode"}
+{"name":"unicode-295","argv":["{ print x, NF }","x=\\u\\u20ac\\q\\q","-"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-296","argv":["BEGIN { y = \"\\q\" } { print x }","x=\\q\\w","-","x=\\w"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-297","argv":["{ print NF }","FS=x\\\\u20ac","-"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-298","argv":["-v","IGNORECASE=1","{ print /\\u/, /\\u20ac/ }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-299","argv":["-v","IGNORECASE=1","-F","x\\\\u","{ print NF }"],"section":"unicode","stdin":{"text":"a?b\nxu?\nab?ua\n"}}
+{"name":"unicode-300","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"10 31 41 00 01 40 41\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-301","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"31 01 40 00 01 40 40\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-302","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"40 10 01 10 00 40 11\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-303","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"10 31 40 40 41 00 31\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-304","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"21 20 11 40 20 21 40\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-305","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"20 11 40 30 01 11 31\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-306","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"11 00 00 20 11 40 31\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-307","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"10 21 30 41 41 20 21\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-308","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"30 01 00 41 31 21 11\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-309","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"30 40 21 41 30 10 00\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-310","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"20 11 11 20 00 30 21\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-311","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"11 10 30 31 20 11 41\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-312","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"30 30 41 01 30 40 00\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-313","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"40 00 01 00 11 31 31\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-314","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"10 20 41 21 00 40 00\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-315","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"41 00 30 31 21 10 41\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-316","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"31 31 00 30 40 30 41\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-317","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"20 30 00 11 11 40 20\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-318","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"21 41 31 01 41 11 01\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-319","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"00 20 31 01 00 01 01\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-320","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"31 11 31 20 00 10 21\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], \"au?\" ~ r[k] } }"],"section":"unicode"}
+{"name":"unicode-321","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"01 41 10 21 01 20 00\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], match(\"au?\", r[k]) } }"],"section":"unicode"}
+{"name":"unicode-322","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"31 40 40 00 20 20 40\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], split(\"au?b\", q, r[k]) } }"],"section":"unicode"}
+{"name":"unicode-323","argv":["BEGIN { r[0] = \"\\\\u\"; r[1] = \"a\\\\u20ac\"; r[2] = \"\\\\q\"; r[3] = \"b\"; r[4] = \"\"; n = split(\"01 40 20 30 21 21 30\", t, \" \"); for (i = 1; i <= n; i++) { k = substr(t[i], 1, 1); IGNORECASE = substr(t[i], 2) + 0; print t[i], (\"au?\" ~ r[k]) (\"au?\" !~ r[k]) } }"],"section":"unicode"}
+{"name":"unicode-324","argv":["BEGIN { FS = \"x\"; print 0; FS = \"x\"; print 1; IGNORECASE = \"\\\\q\"; print 2; IGNORECASE = \"x\"; print 3; FS = \"b\"; print 4; RS = \" \"; print 5; }"],"section":"unicode"}
+{"name":"unicode-325","argv":["BEGIN { FS = \"\\\\q\"; print 0; FS = \"b\"; print 1; FS = \"b\"; print 2; RS = \"b\"; print 3; FS = \"\\\\u\"; print 4; IGNORECASE = \"\\\\u\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-326","argv":["BEGIN { RS = \"\\\\q\"; print 0; FS = \"b\"; print 1; IGNORECASE = \"\\\\u\"; print 2; FS = \"b\"; print 3; IGNORECASE = \"\\\\q\"; print 4; FS = \"a\\\\u20ac\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-327","argv":["BEGIN { FS = \" \"; print 0; RS = \" \"; print 1; FS = \"b\"; print 2; RS = \"x\"; print 3; FS = \"\\\\u\"; print 4; RS = \"\\\\u\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-328","argv":["BEGIN { RS = \"b\"; print 0; FS = \"\\\\u\"; print 1; FS = \"\\\\u\"; print 2; FS = \"\\\\u\"; print 3; FS = \"a\\\\u20ac\"; print 4; FS = \"a\\\\u20ac\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-329","argv":["BEGIN { FS = \"\\\\q\"; print 0; IGNORECASE = \"\\\\q\"; print 1; FS = \"b\"; print 2; FS = \"b\"; print 3; FS = \"\\\\q\"; print 4; FS = \"b\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-330","argv":["BEGIN { FS = \"\\\\u\"; print 0; FS = \"b\"; print 1; IGNORECASE = \"a\\\\u20ac\"; print 2; IGNORECASE = \"x\"; print 3; RS = \"b\"; print 4; FS = \"\\\\q\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-331","argv":["BEGIN { FS = \" \"; print 0; IGNORECASE = \"\\\\u\"; print 1; FS = \" \"; print 2; FS = \"x\"; print 3; FS = \"\\\\u\"; print 4; FS = \"\\\\u\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-332","argv":["BEGIN { RS = \" \"; print 0; RS = \"x\"; print 1; FS = \" \"; print 2; RS = \" \"; print 3; IGNORECASE = \"\\\\u\"; print 4; FS = \"b\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-333","argv":["BEGIN { IGNORECASE = \"\\\\q\"; print 0; RS = \" \"; print 1; FS = \"\\\\u\"; print 2; FS = \"a\\\\u20ac\"; print 3; RS = \"\\\\q\"; print 4; FS = \"\\\\u\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-334","argv":["BEGIN { IGNORECASE = \"b\"; print 0; IGNORECASE = \"a\\\\u20ac\"; print 1; IGNORECASE = \"\\\\u\"; print 2; IGNORECASE = \"\\\\q\"; print 3; IGNORECASE = \"x\"; print 4; IGNORECASE = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-335","argv":["BEGIN { IGNORECASE = \"b\"; print 0; IGNORECASE = \" \"; print 1; RS = \"b\"; print 2; FS = \" \"; print 3; RS = \"b\"; print 4; FS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-336","argv":["BEGIN { IGNORECASE = \"x\"; print 0; FS = \"a\\\\u20ac\"; print 1; FS = \" \"; print 2; FS = \"\\\\u\"; print 3; IGNORECASE = \"a\\\\u20ac\"; print 4; FS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-337","argv":["BEGIN { FS = \"a\\\\u20ac\"; print 0; RS = \"b\"; print 1; IGNORECASE = \"b\"; print 2; RS = \" \"; print 3; FS = \"\\\\q\"; print 4; IGNORECASE = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-338","argv":["BEGIN { RS = \"b\"; print 0; FS = \"x\"; print 1; RS = \"b\"; print 2; IGNORECASE = \"\\\\q\"; print 3; FS = \"\\\\u\"; print 4; RS = \"a\\\\u20ac\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-339","argv":["BEGIN { IGNORECASE = \"x\"; print 0; FS = \"\\\\q\"; print 1; RS = \" \"; print 2; IGNORECASE = \"x\"; print 3; IGNORECASE = \"a\\\\u20ac\"; print 4; FS = \"b\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-340","argv":["BEGIN { FS = \"\\\\q\"; print 0; RS = \"\\\\q\"; print 1; IGNORECASE = \"x\"; print 2; RS = \"b\"; print 3; IGNORECASE = \"a\\\\u20ac\"; print 4; FS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-341","argv":["BEGIN { IGNORECASE = \"\\\\q\"; print 0; RS = \"x\"; print 1; FS = \"x\"; print 2; FS = \"\\\\u\"; print 3; IGNORECASE = \"\\\\u\"; print 4; RS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-342","argv":["BEGIN { FS = \"x\"; print 0; RS = \" \"; print 1; FS = \"a\\\\u20ac\"; print 2; FS = \"x\"; print 3; RS = \"x\"; print 4; RS = \"\\\\u\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-343","argv":["BEGIN { FS = \" \"; print 0; FS = \"a\\\\u20ac\"; print 1; FS = \"\\\\u\"; print 2; IGNORECASE = \"a\\\\u20ac\"; print 3; FS = \"x\"; print 4; RS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-344","argv":["BEGIN { FS = \"x\"; print 0; FS = \"b\"; print 1; RS = \"x\"; print 2; FS = \" \"; print 3; FS = \" \"; print 4; FS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-345","argv":["BEGIN { IGNORECASE = \"b\"; print 0; RS = \"\\\\u\"; print 1; FS = \"b\"; print 2; FS = \"\\\\u\"; print 3; RS = \"x\"; print 4; FS = \"b\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-346","argv":["BEGIN { FS = \"x\"; print 0; RS = \"\\\\q\"; print 1; RS = \"b\"; print 2; FS = \"a\\\\u20ac\"; print 3; FS = \"a\\\\u20ac\"; print 4; FS = \"x\"; print 5; }"],"section":"unicode"}
+{"name":"unicode-347","argv":["BEGIN { FS = \"\\\\q\"; print 0; FS = \"\\\\q\"; print 1; IGNORECASE = \" \"; print 2; RS = \"b\"; print 3; IGNORECASE = \"x\"; print 4; IGNORECASE = \"b\"; print 5; }"],"section":"unicode"}
