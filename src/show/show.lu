@@ -293,6 +293,28 @@ fn statement(mut out: List[byte], p: parse.Program, at: int) {
         expression(mut out, p, child(p, at, 1))
         put(mut out, ") ")
         body(mut out, p, child(p, at, 2))
+    } else if p.nodes[at].kind == parse.SWITCH {
+        put(mut out, "switch (")
+        expression(mut out, p, child(p, at, 0))
+        put(mut out, ") {{")
+        for i in 1..p.nodes[at].count {
+            let part = child(p, at, i)
+            if p.nodes[part].kind == parse.CASE {
+                put(mut out, " case ")
+                let constant = child(p, part, 0)
+                if p.nodes[constant].kind == parse.UNARY {
+                    put(mut out, "-")
+                    expression(mut out, p, child(p, constant, 0))
+                } else {
+                    expression(mut out, p, constant)
+                }
+            } else {
+                put(mut out, " default")
+            }
+            put(mut out, ": ")
+            statement(mut out, p, child(p, part, p.nodes[part].count - 1))
+        }
+        put(mut out, " }}")
     } else if p.nodes[at].kind == parse.BREAK {
         put(mut out, "break;")
     } else if p.nodes[at].kind == parse.CONTINUE {

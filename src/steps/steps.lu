@@ -141,6 +141,9 @@ const HIDDEN: int = 22
 // `break` goes to `a` and `continue` to `b`.
 const LOOP: int = 23
 
+// What came is what the switch `at` is about: try its constants and run its parts.
+const CHOOSE: int = 24
+
 struct Maker {
     out: parse.Program,
     /// For each node as it was read, whether a call, or a place to cut, is it or under it.
@@ -210,6 +213,16 @@ fn made(mut k: Maker, at: int, kids: List[int]) -> int {
     }
     (mut k.out.nodes).push(node)
     (mut k.out.origins).push(at)
+    k.out.nodes.len - 1
+}
+
+// A new node, made of others.
+fn new_node(mut k: Maker, kind: int, value: int, line: int, kids: List[int]) -> int {
+    let first = k.out.children.len
+    for kid in kids { (mut k.out.children).push(kid) }
+    let node = parse.Node { kind: kind, value: value, first: first, count: kids.len, line: line }
+    (mut k.out.nodes).push(node)
+    (mut k.out.origins).push(-1)
     k.out.nodes.len - 1
 }
 
@@ -789,10 +802,49 @@ fn statement(mut k: Maker, at: int) {
         return repeat(mut k, at)
     }
     k.height = 0
+    if kind == parse.SWITCH {
+        return plan(mut k, [work(LOWER, child(k, at, 0), 0, 0), work(CHOOSE, at, 0, 0)])
+    }
     if kind == parse.EXPRESSION && kind_of(k, child(k, at, 0)) == parse.CALL {
         return call(mut k, child(k, at, 0), -1)
     }
     plan(mut k, [work(OVER, at, 0, 0), work(RUN, 0, 0, 0)])
+}
+
+// A switch is about `n`, which is kept while each constant is compared with it in turn, by
+// `==` or by `~`. Its parts come one after another, and each goes on into the next.
+fn choose(mut k: Maker, at: int, n: int) {
+    let (leave, again) = (k.leave, k.again)
+    let line = k.out.nodes[at].line
+    emit(mut k, SET, n, k.takes, 0)
+    uses(mut k, 0)
+    let end = label(mut k)
+    var otherwise = end
+    var all = List[Work]()
+    for i in 1..k.out.nodes[at].count {
+        let part = child(k, at, i)
+        let to = label(mut k)
+        if kind_of(k, part) == parse.DEFAULT {
+            otherwise = to
+        } else {
+            let constant = child(k, part, 0)
+            let own = hidden(mut k, 0, line)
+            let test = if kind_of(k, constant) == parse.REGEX {
+                new_node(mut k, parse.MATCH, 0, line, [own, constant])
+            } else {
+                new_node(mut k, parse.COMPARE, lex.EQUAL, line, [own, constant])
+            }
+            emit(mut k, WHEN, test, to, 0)
+        }
+        (mut all).push(work(HERE, to, 0, 0))
+        (mut all).push(work(STATEMENT, child(k, part, k.out.nodes[part].count - 1), 0, 0))
+    }
+    emit(mut k, JUMP, -1, otherwise, 0)
+    (mut all).push(work(HERE, end, 0, 0))
+    (mut all).push(work(LOOP, 0, leave, again))
+    k.leave = end
+    k.height = 0
+    plan(mut k, all)
 }
 
 // Do all there is to do.
@@ -858,6 +910,9 @@ fn finish(mut k: Maker) {
             k.height = at
         } else if what == STATEMENT {
             statement(mut k, at)
+        } else if what == CHOOSE {
+            let n = taken(mut k)
+            choose(mut k, at, n)
         } else if what == RUN {
             let n = taken(mut k)
             emit(mut k, DO, n, -1, -1)
@@ -904,7 +959,8 @@ pub fn lower_program(take program: parse.Program) -> parse.Program {
     }
     // A node is made after everything under it.
     for at in 0..k.out.nodes.len {
-        var some = k.out.nodes[at].kind == parse.CALL
+        // A switch is always steps, so there is one way to run it.
+        var some = k.out.nodes[at].kind == parse.CALL || k.out.nodes[at].kind == parse.SWITCH
         for i in 0..k.out.nodes[at].count { if k.holds[child(k, at, i)] { some = true } }
         (mut k.holds).push(some)
         var stirs = stirs_itself(k, at)

@@ -158,6 +158,15 @@ pub const BEGINFILE: int = 59
 /// The reserved word `ENDFILE`.
 pub const ENDFILE: int = 60
 
+/// The reserved word `switch`.
+pub const SWITCH: int = 61
+
+/// The reserved word `case`.
+pub const CASE: int = 62
+
+/// The reserved word `default`.
+pub const DEFAULT: int = 63
+
 /// The comparisons, as a COMPARE token's `value`.
 pub const LESS: int = 0
 
@@ -317,6 +326,9 @@ fn words() -> List[str] {
         "printf",
         "BEGINFILE",
         "ENDFILE",
+        "switch",
+        "case",
+        "default",
     ]
 }
 
@@ -392,6 +404,9 @@ fn standard() -> List[str] {
 fn added(text: List[byte], lo: int, hi: int) -> bool {
     spells(text, lo, hi, "BEGINFILE") ||
         spells(text, lo, hi, "ENDFILE") ||
+        spells(text, lo, hi, "switch") ||
+        spells(text, lo, hi, "case") ||
+        spells(text, lo, hi, "default") ||
         place(later(), text, lo, hi) >= 0 ||
         place(builtins(), text, lo, hi) >= 0 && place(standard(), text, lo, hi) < 0
 }
@@ -406,18 +421,7 @@ pub fn enter(mut s: Scan, parameters: List[int]) {
 
 // Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
 fn later() -> List[str] {
-    [
-        "bindtextdomain",
-        "case",
-        "dcgettext",
-        "dcngettext",
-        "default",
-        "isarray",
-        "mkbool",
-        "patsplit",
-        "switch",
-        "typeof",
-    ]
+    ["bindtextdomain", "dcgettext", "dcngettext", "isarray", "mkbool", "patsplit", "typeof"]
 }
 
 /// Whether a byte may start a name.

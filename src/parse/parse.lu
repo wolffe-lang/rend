@@ -12,7 +12,9 @@
 //! `||` and `?:`, and an assignment may stand wherever it wants an operand. So
 //! `a in m == b` is a program and `a in m + b` is not.
 
+use digits
 use lex
+use num
 
 /// Expressions. A constant's `value` is its index in Pools.raws.
 pub const NUMBER: int = 1
@@ -151,6 +153,15 @@ pub const DELETE: int = 45
 /// The kind of a node: empty.
 pub const EMPTY: int = 46
 
+/// What it is about, then a CASE or a DEFAULT for each of its parts.
+pub const SWITCH: int = 47
+
+/// The constant, which may be the UNARY of a number, and the statements as a BLOCK.
+pub const CASE: int = 48
+
+/// The statements as a BLOCK.
+pub const DEFAULT: int = 49
+
 /// Items. A rule's children are its patterns and then its action, EMPTY when it
 /// has none; `value` is how many patterns.
 pub const RULE: int = 50
@@ -230,6 +241,10 @@ struct Parser {
     /// BEGIN, END or 0 for the rule being read.
     section: int,
     loops: int,
+    /// How many switches are open, where `break` may be too; and whether the word that is
+    /// next has been told of already.
+    switches: int,
+    told: bool,
     /// The names of the functions defined, of those called, of every plain use
     /// of a name, and the current function's parameters.
     defined: List[int],
@@ -245,18 +260,25 @@ fn advance(mut p: Parser, text: List[byte]) -> () ! {halt} {
     lex.next(mut p.scan, text, mut p.out.pools)?
 }
 
+// Say so when the token is a `break` or a `continue` where none may be.
+fn misplaced(mut p: Parser, line: int) {
+    if p.told {
+        p.told = false
+        return
+    }
+    if p.scan.kind == lex.BREAK && p.loops == 0 && p.switches == 0 {
+        error(mut p, line, "`break' is not allowed outside a loop or switch")
+    } else if p.scan.kind == lex.CONTINUE && p.loops == 0 {
+        error(mut p, line, "`continue' is not allowed outside a loop")
+    }
+}
+
 fn fail(mut p: Parser, text: List[byte], fault: int) {
     let lo = p.scan.start
     let hi = p.scan.at
     let first = p.scan.fault == lex.FINE
     let line = p.scan.token_line
-    if first && fault == lex.SYNTAX && p.loops == 0 {
-        if p.scan.kind == lex.BREAK {
-            error(mut p, line, "`break' is not allowed outside a loop or switch")
-        } else if p.scan.kind == lex.CONTINUE {
-            error(mut p, line, "`continue' is not allowed outside a loop")
-        }
-    }
+    if first && fault == lex.SYNTAX { misplaced(mut p, line) }
     lex.stop(mut p.scan, text, fault, lo, hi)
     if first { p.scan.fault_kind = p.scan.kind }
 }
@@ -1102,6 +1124,118 @@ fn for_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     add(mut p, FOR, 0, line, kids)
 }
 
+// The constant of a `case`: a number, which may have a sign, a string or a pattern.
+fn case_constant(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    let sign = p.scan.value
+    let signed = p.scan.kind == lex.ARITHMETIC && (sign == 43 || sign == 45)
+    if signed { advance(mut p, text)? }
+    let slash = p.scan.value == 47 && (p.scan.kind == lex.ARITHMETIC || p.scan.kind == lex.ASSIGN)
+    if slash && !signed { lex.regex(mut p.scan, text, mut p.out.pools)? }
+    let kind = p.scan.kind
+    if kind != lex.NUMBER && (signed || kind != lex.STRING && kind != lex.REGEX) {
+        wrong(mut p, text)?
+    }
+    let node = leaf(mut p, kind - lex.NUMBER + NUMBER, p.scan.value)
+    advance(mut p, text)?
+    if signed && sign == 45 { return add(mut p, UNARY, 45, line, [node]) }
+    node
+}
+
+// What the constant of a `case` is as text, or false for a pattern.
+fn case_text(p: Parser, at: int, mut out: List[byte]) -> bool {
+    let value = p.out.nodes[at].value
+    let kind = kind_of(p, at)
+    if kind == REGEX { return false }
+    if kind == STRING {
+        for b in p.out.pools.strings[value] { (mut out).push(b) }
+        return true
+    }
+    let number = if kind == UNARY {
+        p.out.nodes[p.out.children[p.out.nodes[at].first]].value
+    } else {
+        value
+    }
+    let x = num.constant(p.out.pools.raws[number])
+    var work = digits.new()
+    let written = if kind == UNARY && x != 0.0 then -x else x
+    num.put(mut out, written, digits.format("%.6g".bytes()), mut work)
+    true
+}
+
+fn switch_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
+    let line = p.scan.token_line
+    advance(mut p, text)?
+    var kids = [test(mut p, text)?]
+    newlines(mut p, text)?
+    expect(mut p, text, lex.OPEN)?
+    newlines(mut p, text)?
+    p.switches += 1
+    var otherwise = -1
+    while p.scan.kind != lex.CLOSE {
+        let kind = p.scan.kind
+        let own = p.scan.token_line
+        if kind != lex.CASE && kind != lex.DEFAULT { wrong(mut p, text)? }
+        advance(mut p, text)?
+        var parts = List[int]()
+        if kind == lex.CASE { (mut parts).push(case_constant(mut p, text)?) }
+        expect(mut p, text, lex.COLON)?
+        if kind == lex.DEFAULT {
+            if otherwise >= 0 {
+                error(mut p, otherwise, "duplicate `default' detected in switch body")
+            } else {
+                otherwise = own
+            }
+        }
+        newlines(mut p, text)?
+        var inside = List[int]()
+        while p.scan.kind != lex.CLOSE && p.scan.kind != lex.CASE && p.scan.kind != lex.DEFAULT {
+            (mut inside).push(statement(mut p, text)?)
+        }
+        (mut parts).push(add(mut p, BLOCK, 0, own, inside))
+        (mut kids).push(add(mut p, if kind == lex.CASE then CASE else DEFAULT, 0, own, parts))
+    }
+    p.switches -= 1
+    advance(mut p, text)?
+    newlines(mut p, text)?
+    // gawk has read the next word when it looks at the constants.
+    let next = p.scan.token_line
+    let before = p.out.errors.len
+    misplaced(mut p, next)
+    p.told = p.out.errors.len > before
+    doubled(mut p, kids)
+    add(mut p, SWITCH, 0, line, kids)
+}
+
+// Tell of constants that are the same as text: the last first, once for each it has after it.
+fn doubled(mut p: Parser, kids: List[int]) {
+    var texts = List[List[byte]]()
+    var lines = List[int]()
+    for i in 1..kids.len {
+        if kind_of(p, kids[i]) != CASE { continue }
+        var written = List[byte]()
+        if case_text(p, p.out.children[p.out.nodes[kids[i]].first], mut written) {
+            (mut texts).push(written)
+            (mut lines).push(p.out.nodes[kids[i]].line)
+        }
+    }
+    var i = texts.len
+    while i > 0 {
+        i -= 1
+        for j in i + 1..texts.len {
+            if !same_text(texts[i], texts[j]) { continue }
+            let shown = str_from_utf8(texts[i]) else "?"
+            error(mut p, lines[i], "duplicate case values in switch body: {shown}")
+        }
+    }
+}
+
+fn same_text(a: List[byte], b: List[byte]) -> bool {
+    if a.len != b.len { return false }
+    for i in 0..a.len { if a[i] != b[i] { return false } }
+    true
+}
+
 // `exit` and `return` with their value, when one is there.
 fn leaving(mut p: Parser, text: List[byte], kind: int) -> int ! {halt} {
     let line = p.scan.token_line
@@ -1146,15 +1280,15 @@ fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         node
     } else if p.scan.kind == lex.FOR {
         for_statement(mut p, text)?
+    } else if p.scan.kind == lex.SWITCH {
+        switch_statement(mut p, text)?
     } else if p.scan.kind == lex.BREAK {
         let line = p.scan.token_line
-        if p.loops == 0 {
-            error(mut p, line, "`break' is not allowed outside a loop or switch")
-        }
+        misplaced(mut p, line)
         word(mut p, text, BREAK)?
     } else if p.scan.kind == lex.CONTINUE {
         let line = p.scan.token_line
-        if p.loops == 0 { error(mut p, line, "`continue' is not allowed outside a loop") }
+        misplaced(mut p, line)
         word(mut p, text, CONTINUE)?
     } else if p.scan.kind == lex.NEXT {
         if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 0) }
@@ -1469,6 +1603,8 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
         in_function: false,
         section: 0,
         loops: 0,
+        switches: 0,
+        told: false,
         defined: List[int](),
         called: List[int](),
         used: List[int](),
