@@ -44,6 +44,8 @@ with the first three.
 m10-ignorecase.jsonl: seeded patterns, texts and separators of both cases, with IGNORECASE on, off or
 changed as the program runs.
 
+m10-files.jsonl: seeded programs with BEGINFILE, ENDFILE, RT and ERRNO.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -688,6 +690,31 @@ def caseless():
         yield dict(name='m10-i-%04d' % k, argv=[program], stdin=dict(text='\n'.join(lines) + '\n'), section='m10-ignorecase')
 
 
+HOOKS_FLOOR = 500
+
+
+def hooks():
+    """Seeded programs with BEGINFILE, ENDFILE, RT and ERRNO, over files that are there, empty, unread or missing."""
+    rng = Seeded(0x686F6F6B)
+    show = ['FILENAME, FNR, NR', 'NF, "[" $0 "]"', '"[" RT "]"', '"(" ERRNO ")"', 'n++, $1', 'x']
+    say = lambda tag: 'print "%s", %s' % (tag, ', '.join(rng.of(show) for _ in range(1 + rng.below(3))))
+    before = ['if (ERRNO != "") nextfile', 'if (ERRNO) { print "no", FILENAME; nextfile }', '$0 = "p q"', 'if (n > 3) nextfile', 'getline x < "a"', 'NR = 10', 'if (n > 6) exit 3', 'x = f(3)', '']
+    after = ['$0 = "z"', 'if (n > 5) exit 4', 'getline x < "b"', 'x = f(2)', 'FNR = 7', '', '']
+    body = ['if (FNR == 2) nextfile', 'getline', 'getline x', 'while ((getline x) > 0) n++', 'if (n > 7) exit', 'r = (getline); print r', 'print (getline x) $0 (getline x) x', 'next', '', '']
+    helper = 'function f(k) { return k < 1 ? "f" : f(k - 1) }'
+    files = dict(a='a1 x\n\na2 y\nb\n', b='b1xb2x\nb3', e='', c='c1\n\n\nc2\n\n')
+    for k in range(1, HOOKS_FLOOR + 1):
+        first = rng.of(['if (ERRNO != "") nextfile; ', '']) if rng.below(4) else ''
+        items = [helper, 'BEGINFILE { %s%s; %s }' % (first, say('bf'), rng.of(before))] if rng.below(5) else [helper]
+        if rng.below(4): items.append('ENDFILE { %s; %s }' % (say('ef'), rng.of(after)))
+        if rng.below(6): items.append('{ %s; %s }' % (say('r'), rng.of(body)))
+        if rng.below(2): items.append('END { %s }' % say('E'))
+        if rng.below(4) == 0: items.append('BEGINFILE { print "second" }')
+        begin = rng.of(['', '', 'BEGIN { RS = "x" }', 'BEGIN { RS = "" }', 'BEGIN { RS = "[x\\n]+" }', 'BEGIN { while ((getline) > 0 && n++ < 3) print "g", $0 }', 'BEGIN { getline x; print x, RT }'])
+        names = [rng.of(['a', 'b', 'c', 'e', 'a', 'b', 'none', 'd', 'x=1', '-']) for _ in range(rng.below(5))]
+        yield dict(name='m10-n-%04d' % k, argv=['\n'.join([begin] * bool(begin) + items)] + names, stdin=dict(text='in1 1\nin2 2\n'), files={**{n: dict(text=v) for n, v in files.items()}, 'd': dict(kind='dir')}, section='m10-files')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -707,6 +734,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
           (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
           (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR), (CASES / 'm10-ignorecase.jsonl', caseless, CASELESS_FLOOR),
+              (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
