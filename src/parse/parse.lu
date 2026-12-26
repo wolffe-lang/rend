@@ -1283,6 +1283,7 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     }
     (mut p.defined).push(name)
     advance(mut p, text)?
+    p.scan.listing = p.scan.kind == lex.LEFT
     expect(mut p, text, lex.LEFT)?
     var kids = List[int]()
     p.parameters = List[int]()
@@ -1298,6 +1299,7 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
         advance(mut p, text)?
     }
     odd_parameters(mut p, name)
+    lex.enter(mut p.scan, p.parameters)
     advance(mut p, text)?
     newlines(mut p, text)?
     p.in_function = true

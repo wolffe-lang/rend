@@ -226,6 +226,12 @@ pub struct Scan {
     last_kind: int,
     /// Where the last comment starts, or -1.
     remark: int,
+    /// Whether this is a function's parameter list, where the words gawk adds to POSIX are
+    /// names; and the parameters that are such names until the function's last brace, with
+    /// how many are open.
+    listing: bool,
+    own: List[int],
+    braces: int,
 }
 
 /// The kind of a fault that is about a place, not about the token there.
@@ -277,6 +283,9 @@ pub fn scan_new() -> Scan {
         last: 0,
         last_kind: NEWLINE,
         remark: -1,
+        listing: false,
+        own: List[int](),
+        braces: 0,
     }
 }
 
@@ -346,6 +355,48 @@ pub fn builtins() -> List[str] {
         "toupper",
         "xor",
     ]
+}
+
+// The built-in functions POSIX has. gawk's others may be parameters, and so may its words.
+fn standard() -> List[str] {
+    [
+        "atan2",
+        "close",
+        "cos",
+        "exp",
+        "fflush",
+        "gsub",
+        "index",
+        "int",
+        "length",
+        "log",
+        "match",
+        "rand",
+        "sin",
+        "split",
+        "sprintf",
+        "sqrt",
+        "srand",
+        "sub",
+        "substr",
+        "system",
+        "tolower",
+        "toupper",
+    ]
+}
+
+fn added(text: List[byte], lo: int, hi: int) -> bool {
+    spells(text, lo, hi, "BEGINFILE") ||
+        spells(text, lo, hi, "ENDFILE") ||
+        place(later(), text, lo, hi) >= 0 ||
+        place(builtins(), text, lo, hi) >= 0 && place(standard(), text, lo, hi) < 0
+}
+
+/// Give the scan the names that are parameters until the braces that come next are closed.
+pub fn enter(mut s: Scan, parameters: List[int]) {
+    s.listing = false
+    s.own = copy parameters
+    s.braces = 0
 }
 
 // Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
@@ -693,6 +744,15 @@ fn word(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     let lo = s.start
     var hi = lo + 1
     while hi < text.len && (is_letter(text[hi]) || is_digit(text[hi])) { hi += 1 }
+    if (s.listing || s.own.len > 0) && added(text, lo, hi) {
+        let index = name_index(mut p, text, lo, hi)
+        var is_own = s.listing
+        for own in s.own { if own == index { is_own = true } }
+        if is_own {
+            set(mut s, if byte_at(text, hi) == 40 then CALLED else NAME, index, hi)
+            return
+        }
+    }
     let reserved = place(words(), text, lo, hi)
     if reserved >= 0 {
         set(mut s, WORDS + reserved, 0, hi)
@@ -723,8 +783,16 @@ fn operator(mut s: Scan, text: List[byte]) -> () ! {halt} {
     let d = byte_at(text, at + 1)
     match c {
         59 => set(mut s, SEMICOLON, 0, at + 1),
-        123 => set(mut s, OPEN, 0, at + 1),
-        125 => set(mut s, CLOSE, 0, at + 1),
+        123 => {
+            set(mut s, OPEN, 0, at + 1)
+            s.braces += 1
+        },
+        125 => {
+            set(mut s, CLOSE, 0, at + 1)
+            s.braces -= 1
+            // The function is over, and its parameters with it.
+            if s.braces == 0 { (mut s.own).reset() }
+        },
         44 => set(mut s, COMMA, 0, at + 1),
         40 => set(mut s, LEFT, 0, at + 1),
         41 => set(mut s, RIGHT, 0, at + 1),
