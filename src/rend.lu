@@ -98,10 +98,8 @@ fn main() -> int {
         return 2
     }
     if program.fault != lex.FINE {
-        // What is odd in the strings and patterns before the fault is said first, and a
-        // pattern that is wrong is all there is to say.
-        let words = fault.told(program, whole, name)
-        let status = fault.status(program, whole)
+        // What is odd in the strings and patterns is said among the errors, in the order
+        // of the text, and a pattern that is wrong is the last there is to say.
         let read = steps.lower_program(take program)
         var machine = run.new(read, name)
         machine.sources = copy sources
@@ -110,7 +108,8 @@ fn main() -> int {
             eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
             return wrong
         }
-        fs_write_chunk(2, words) else |_| {}
+        let status = fault.status(read, whole)
+        fs_write_chunk(2, fault.told(read, whole, name, machine.errors_said)) else |_| {}
         return status
     }
     if o.action == "parse" {

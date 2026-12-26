@@ -145,11 +145,12 @@ fn looks_on(token: List[byte]) -> bool {
     false
 }
 
-/// All that is said of a program that could not be read, by a program called `name`.
-pub fn told(p: parse.Program, sources: List[Source], name: str) -> List[byte] {
+/// All that is said of a program that could not be read, by a program called `name`, but for
+/// the first `said` of its errors.
+pub fn told(p: parse.Program, sources: List[Source], name: str, said: int) -> List[byte] {
     var out = List[byte]()
     let head = "{name}: "
-    for i in 0..p.errors.len {
+    for i in said..p.errors.len {
         let line = p.error_lines[i]
         let from = sources[line / lex.SOURCE].name
         put(mut out, "{head}{from}:{line % lex.SOURCE}: {p.errors[i]}\n")

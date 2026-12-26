@@ -311,8 +311,12 @@ fn statement(mut out: List[byte], p: parse.Program, at: int) {
             } else {
                 put(mut out, " default")
             }
-            put(mut out, ": ")
-            statement(mut out, p, child(p, part, p.nodes[part].count - 1))
+            put(mut out, ":")
+            let block = child(p, part, p.nodes[part].count - 1)
+            for j in 0..p.nodes[block].count {
+                put(mut out, " ")
+                statement(mut out, p, child(p, block, j))
+            }
         }
         put(mut out, " }}")
     } else if p.nodes[at].kind == parse.BREAK {

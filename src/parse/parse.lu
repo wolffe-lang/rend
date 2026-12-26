@@ -227,6 +227,8 @@ pub struct Program {
     remark: int,
     /// What else is wrong, each with its line, in the order gawk says it.
     error_lines: List[int],
+    /// How many constants had been read before each of them.
+    error_raws: List[int],
     errors: List[str],
 }
 
@@ -306,6 +308,7 @@ fn error(mut p: Parser, line: int, what: str) {
 
 fn remark(mut p: Parser, line: int, what: str) {
     (mut p.out.error_lines).push(line)
+    (mut p.out.error_raws).push(p.out.pools.raws.len)
     (mut p.out.errors).push(what)
 }
 
@@ -1596,6 +1599,7 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
             last_kind: lex.NEWLINE,
             remark: -1,
             error_lines: List[int](),
+            error_raws: List[int](),
             errors: List[str](),
         },
         printing: false,

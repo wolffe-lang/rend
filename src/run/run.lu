@@ -123,6 +123,8 @@ pub struct Machine {
     pattern_of: List[int],
     /// The same patterns for when a letter is either of its cases, or -1; and whether it is.
     folded_of: List[int],
+    /// How many of the program's errors are told of.
+    errors_said: int,
     folds: bool,
     /// Whether each node is an assignment that adds to the end of its own variable,
     /// or of its own element.
@@ -693,6 +695,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         patterns: List[pattern.Pattern](),
         pattern_of: List[int](),
         folded_of: List[int](),
+        errors_said: 0,
         folds: false,
         grows: List[bool](),
         late: List[bool](),
@@ -1011,6 +1014,11 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     var said = List[byte]()
     var odd = 0
     for raw in 0..used.len {
+        while m.errors_said < program.errors.len && program.error_raws[m.errors_said] <= raw {
+            let line = program.error_lines[m.errors_said]
+            eprint("{m.name}: {source(m, line)}{program.errors[m.errors_said]}")
+            m.errors_said += 1
+        }
         odd = odd_escapes(program, mut said, m, raw, odd)
         if used[raw] < 0 { continue }
         let node = copy program.nodes[used[raw]]

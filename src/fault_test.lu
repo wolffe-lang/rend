@@ -16,7 +16,7 @@ fn said(text: str, file: bool) -> str {
         file: file,
         ended: ended || !file,
     }
-    str_from_utf8(fault.told(program, [source], "awk")) else "?"
+    str_from_utf8(fault.told(program, [source], "awk", 0)) else "?"
 }
 
 fn status(text: str) -> int {
