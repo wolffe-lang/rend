@@ -72,7 +72,7 @@ refused by name, never ignored.
   like); and gawk's own: `gensub()`, `match()`
   with an array, `asort()`, `asorti()`, `PROCINFO["sorted_in"]`, `IGNORECASE`,
   `RT`, `BEGINFILE`, `ENDFILE`, `switch`, the bit functions, `strtonum()`, and
-  `--posix` as an option. Its operators `\y \B \< \> \w \W \s \S` came with M4,
+  `--posix` as an option (`-P`, `POSIXLY_CORRECT`). Its operators `\y \B \< \> \w \W \s \S` came with M4,
   since the engine has them.
 - **Not planned**: loadable extensions, namespaces, arbitrary precision, the
   debugger and profiler, coprocesses and network files, arrays of arrays.
@@ -472,6 +472,36 @@ text, up to the first pattern that is wrong.
 
 Cases: 258 by hand and 600 generated from a seed, written before the code, and 29 on that
 order.
+
+Then `--posix`, also `-P`, and `POSIXLY_CORRECT` in the environment, whatever it holds. It is
+gawk's reading of POSIX, not POSIX awk itself, and this is what gawk 5.4.2 does with it:
+
+- The words and functions gawk adds are plain names, and so are its variables: `RT`,
+  `IGNORECASE` and the rest are unset and do nothing. There is no `**`, no array in an array,
+  no third argument of `match`, no second one of `close`, and no fourth of `split`, which is
+  told of when it runs. `delete a`, `nextfile`, `fflush` and `length` of an array stay.
+- No newline after `?`, or beside `:`; no newline in a string, after a backslash or in what
+  `-v` sets; and no parameter with the name of a function. When several functions have one,
+  gawk tells of them in the order of a table of its own, and rend in the program's.
+- A constant is decimal: `011` is 11, and `0x11` is 0 beside the variable `x11`. But input and
+  strings are read as C's library reads a number: `0x1F`, `0x1p4`, `inf`, `nan` and `nan(1)`.
+- `\x` and `\u` are the letters `x` and `u`. In a pattern `\y \B \< \> \w \W \s \S` and
+  `` \` `` and `\'` are plain, with a warning. The shortest-match repeats stay.
+- In the text `sub` and `gsub` put in, a backslash makes a backslash or an ampersand after it
+  plain, wherever they stand.
+- `RS` is its first byte. An empty `FS` leaves a record one field, where `split` with an empty
+  separator still gives each byte; with an empty `RS` a newline still ends a field.
+- `printf` alone writes nothing. A format with `h`, `l`, `L`, `j`, `z`, `t` or `$` is fatal.
+- `system` gives the status as the host has it, 768 for `exit 3`, and `close` of a command 0.
+  Changes to `ENVIRON` do not reach commands. A directory among the operands is fatal.
+- `/dev/stdout`, `/dev/stderr` and `/dev/fd/1` are files like any other, opened by name and
+  with a buffer of their own.
+
+A call by a name, `@f()`, is refused as it is elsewhere; gawk says it is an extension.
+
+Cases: 589 by hand, 268 of them rows of the other tables with `--posix` before them, and 1,500
+of the generated rows, chosen by a seed. They were written before the code, but for 136 by
+hand, which came after its first run.
 
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
