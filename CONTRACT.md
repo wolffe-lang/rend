@@ -421,6 +421,27 @@ Then `IGNORECASE`.
 Cases: 72 by hand and 800 generated from a seed, written before the code. After it those that
 asked for an order gawk leaves open were changed.
 
+Then `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
+
+- `RT` is what ended the last record read, by the main input or by a `getline`: the byte `RS`
+  is, what its pattern matched, all the newlines after a paragraph, or nothing at the end of
+  the input. When there is no record it stays as it was.
+- `ERRNO` is the host's message for a file or a command that could not be opened or read, and
+  gawk's own for `close` of what is not open. It is emptied before each file of the command
+  line. `PROCINFO["errno"]` is not kept.
+- A file's rules run wherever its first or its last record is wanted: between two records, or
+  in the middle of an expression with a `getline` in it. What they print comes before the line
+  that was being printed. An `exit` in them leaves everything that was going on, and `END`
+  still runs.
+- `$0` is empty before each `BEGINFILE` rule, not only before the first. An `ENDFILE` rule finds
+  the last record.
+- `BEGINFILE` runs for a file that cannot be opened, and for a directory. `nextfile` there goes
+  on without a word and without `ENDFILE`.
+- A message about a file has the line of the last rule looked at, as gawk's has.
+
+Cases: 166 by hand and 500 generated from a seed. They were written before the code, but for
+37 about lines and `$0`, which came after its first run.
+
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.

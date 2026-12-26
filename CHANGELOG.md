@@ -33,3 +33,5 @@
 - `gensub`, and `match` with an array: what each group of a match matched.
 - `asort` and `asorti`, loops in the order `PROCINFO["sorted_in"]` names, `and`, `or`, `xor`,
   `compl`, `lshift`, `rshift` and `strtonum`.
+- `IGNORECASE`, for patterns, comparisons, `index`, sorts, `FS` and `RS`.
+- `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
