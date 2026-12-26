@@ -1,0 +1,61 @@
+//! member: false
+//! Times and dates, against what gawk 5.4.2 gives with glibc 2.39.
+
+use clock
+
+const EAST: str = "EST5EDT,M3.2.0,M11.1.0"
+
+const SOUTH: str = "AEST-10AEDT,M10.1.0,M4.1.0/3"
+
+fn at(format: str, seconds: f64, zone: str) -> str {
+    var out = List[byte]()
+    clock.put(mut out, format.bytes(), seconds, clock.Place { set: true, zone: zone }, false)
+    str_from_utf8(out) else "?"
+}
+
+fn read(date: str, zone: str) -> int {
+    clock.read(date.bytes(), clock.Place { set: true, zone: zone }, false)
+}
+
+fn main() {
+    assert(at("%F %T %Z %z", 1772953199.0, EAST) == "2026-03-08 01:59:59 EST -0500")
+    assert(at("%F %T %Z %z", 1772953200.0, EAST) == "2026-03-08 03:00:00 EDT -0400")
+    assert(at("%G-%V-%u %j %U %W", 0.0, "UTC0") == "1970-01-4 001 00 00")
+    // Flags, widths, and what is no conversion.
+    assert(at("[%5d%-5d%05e%_H%-H%1H]", 1772953205.0, EAST) == "[00008    800008 3303]")
+    assert(
+        at("[%^a%#a%#Z%#p%^P%^c]", 1772953205.0, EAST) == "[SUNSUNedtamamSUN MAR  8 03:00:05 2026]",
+    )
+    assert(at("[%5z%_z%-z]", 1772953205.0, EAST) == "[    -00400- 400-400]")
+    assert(at("[%5v%+d%Ed%Od%EY%OY]", 1772953205.0, EAST) == "[  %5v%+d%Ed082026%OY]")
+    assert(at("%5", 0.0, "UTC0") == "   %5" && at("a\0%Y", 0.0, "UTC0") == "a")
+    assert(at("%C|%Y|%6s", -62135596800.0, "UTC0") == "0|1|-62135596800")
+    // Too wide, too far, and no time at all.
+    assert(at("a%2147483647d", 0.0, "UTC0") == "" && at("%5000d", 0.0, "UTC0").len == 5000)
+    assert(at("a%Y", 1e30, "UTC0") == "" && at("a%Y", 0.0 / 0.0 * 0.0, "UTC0") == "")
+    // A zone that is written out has no rules before 1970: it stays as it is at 0.
+    assert(at("%z", -15000000.0, EAST) == "-0500" && at("%z", -15000000.0, SOUTH) == "+1100")
+    // Rules that are left out are America's. Zones that are files are for the output rows.
+    assert(at("%Z", 1782864000.0, "EST5EDT,M3.2.0") == "EDT")
+    assert(
+        read("2026 7 1 0 0 0", EAST) == 1782878400 && read("2026 7 1 0 0 0 0", EAST) == 1782882000,
+    )
+    // An hour there is not goes on from the one before; one there is twice has a flag to ask by.
+    assert(
+        read("2026 3 8 2 30 0", EAST) == 1772955000 &&
+            read("2026 3 8 2 30 0 1", EAST) == 1772951400,
+    )
+    assert(
+        read("2026 11 1 1 30 0 1", EAST) == 1793511000 &&
+            read("2026 11 1 1 30 0 0", EAST) == 1793514600,
+    )
+    // C keeps 32 bits of a field, but of the year all.
+    assert(read("2026 1 1 0 0 4294967296", "UTC0") == 1767225600)
+    assert(read("2026 99999999999999999999 1 0 0 0", "UTC0") == 1761955200)
+    assert(
+        read("99999999999 1 1 0 0 0", "UTC0") == -1 &&
+            read("2026 2147483648 1 0 0 0", "UTC0") == -1,
+    )
+    assert(read("2026 1 1 1 1", "UTC0") == -1 && read("2026 1 1 1 1 1 1 9", "UTC0") == 1767225661)
+    print("clock: ok")
+}
