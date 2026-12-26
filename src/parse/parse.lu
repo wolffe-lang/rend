@@ -164,6 +164,12 @@ pub const END: int = 52
 /// `value` is the name; the children are a NAME for each parameter, then the body.
 pub const FUNCTION: int = 53
 
+/// The kind of a node: beginfile.
+pub const BEGINFILE: int = 54
+
+/// The kind of a node: endfile.
+pub const ENDFILE: int = 55
+
 /// One node: `value` is its payload; its children are
 /// Program.children[first..first + count].
 pub struct Node {
@@ -755,8 +761,10 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
                 later(mut todo, PRODUCTS, 0, 0, 0, 0)
                 later(mut todo, SIGNED, 0, 0, 0, 0)
             } else if a == 1 {
+                unnamed(mut p, from)
                 node = add(mut p, GETLINE, VARIABLE, from, [node])
             } else {
+                unnamed(mut p, from)
                 node = add(mut p, GETLINE, 0, from, List[int]())
             }
         } else {
@@ -1152,7 +1160,9 @@ fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 0) }
         word(mut p, text, NEXT)?
     } else if p.scan.kind == lex.NEXTFILE {
-        if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 1) }
+        if p.section != 0 && p.section != BEGINFILE {
+            (mut p.out_of_place).push(p.scan.token_line * 2 + 1)
+        }
         word(mut p, text, NEXTFILE)?
     } else if p.scan.kind == lex.EXIT {
         leaving(mut p, text, EXIT)?
@@ -1310,14 +1320,40 @@ fn reached(p: Parser, text: List[byte]) -> int {
     lex.line_of(p.scan, text, if end then at - 1 else at)
 }
 
+/// The word a rule of that kind begins with, or nothing.
+pub fn section_word(kind: int) -> str {
+    if kind == BEGIN { return "BEGIN" }
+    if kind == END { return "END" }
+    if kind == BEGINFILE { return "BEGINFILE" }
+    if kind == ENDFILE then "ENDFILE" else ""
+}
+
+// Inside a rule of a file only a file or a command that is named may be read.
+fn unnamed(mut p: Parser, line: int) {
+    if p.section != BEGINFILE && p.section != ENDFILE { return }
+    let word = section_word(p.section)
+    error(mut p, line, "non-redirected `getline' invalid inside `{word}' rule")
+}
+
 fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
     let line = p.scan.token_line
     let kind = p.scan.kind
-    if kind == lex.BEGIN || kind == lex.END {
-        p.section = if kind == lex.BEGIN then BEGIN else END
+    let special = if kind == lex.BEGIN {
+        BEGIN
+    } else if kind == lex.END {
+        END
+    } else if kind == lex.BEGINFILE {
+        BEGINFILE
+    } else if kind == lex.ENDFILE {
+        ENDFILE
+    } else {
+        0
+    }
+    if special != 0 {
+        p.section = special
         advance(mut p, text)?
         let section = p.section
-        let word = if section == BEGIN then "BEGIN" else "END"
+        let word = section_word(section)
         if p.scan.kind == lex.NEWLINE ||
             p.scan.kind == lex.SEMICOLON ||
             p.scan.kind == lex.END_OF_TEXT {

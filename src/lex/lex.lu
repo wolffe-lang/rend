@@ -152,6 +152,12 @@ pub const PRINT: int = 57
 /// The reserved word `printf`.
 pub const PRINTF: int = 58
 
+/// The reserved word `BEGINFILE`.
+pub const BEGINFILE: int = 59
+
+/// The reserved word `ENDFILE`.
+pub const ENDFILE: int = 60
+
 /// The comparisons, as a COMPARE token's `value`.
 pub const LESS: int = 0
 
@@ -296,6 +302,8 @@ fn words() -> List[str] {
         "getline",
         "print",
         "printf",
+        "BEGINFILE",
+        "ENDFILE",
     ]
 }
 
@@ -343,8 +351,6 @@ pub fn builtins() -> List[str] {
 // Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
 fn later() -> List[str] {
     [
-        "BEGINFILE",
-        "ENDFILE",
         "bindtextdomain",
         "case",
         "dcgettext",

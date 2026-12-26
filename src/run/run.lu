@@ -182,6 +182,13 @@ pub struct Machine {
     argc_at: int,
     argv_at: int,
     environ_at: int,
+    /// RT and ERRNO, or -1.
+    rt_at: int,
+    errno_at: int,
+    /// Whether a file of the command line's is being read, whose ENDFILE is to come; and
+    /// whether `exit` was met in a rule that was run while something was read.
+    reading: bool,
+    leaving: bool,
     /// And PROCINFO, or -1.
     procinfo_at: int,
     file_at: int,
@@ -220,14 +227,12 @@ fn unkept(name: List[byte]) -> bool {
     for word in [
         "ARGIND",
         "BINMODE",
-        "ERRNO",
         "FIELDWIDTHS",
         "FPAT",
         "FUNCTAB",
         "LINT",
         "PREC",
         "ROUNDMODE",
-        "RT",
         "SYMTAB",
         "TEXTDOMAIN",
     ] {
@@ -722,6 +727,10 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         argc_at: -1,
         argv_at: -1,
         environ_at: -1,
+        rt_at: -1,
+        errno_at: -1,
+        reading: false,
+        leaving: false,
         procinfo_at: -1,
         file_at: -1,
         told: List[str](),
@@ -787,6 +796,8 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         if lex.spells(own, 0, own.len, "ARGV") { m.argv_at = i }
         if lex.spells(own, 0, own.len, "FILENAME") { m.file_at = i }
         if lex.spells(own, 0, own.len, "PROCINFO") { m.procinfo_at = i }
+        if lex.spells(own, 0, own.len, "RT") { m.rt_at = i }
+        if lex.spells(own, 0, own.len, "ERRNO") { m.errno_at = i }
         if lex.spells(own, 0, own.len, "ENVIRON") {
             m.environ_at = i
             m.tells = i < program.known
@@ -820,7 +831,9 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         (mut m.texts).push(if role == SUBSEP then [28 as byte] else first.bytes())
         (mut m.numbers).push(0.0)
         (mut m.kinds).push(
-            if role == PLAIN && !measured {
+            if i == m.rt_at || i == m.errno_at {
+                record.TEXT
+            } else if role == PLAIN && !measured {
                 record.UNSET
             } else if role <= FNR || role == IGNORECASE {
                 record.NUMBER
@@ -1348,9 +1361,11 @@ fn follow(
             } else if code == CONTINUE {
                 m.at = c
             } else if code != RETURN {
-                if (code == NEXT || code == NEXTFILE) && m.section != parse.RULE {
+                let allowed = m.section == parse.RULE ||
+                    code == NEXTFILE && m.section == parse.BEGINFILE
+                if (code == NEXT || code == NEXTFILE) && !allowed {
                     let word = if code == NEXT then "next" else "nextfile"
-                    let rule = if m.section == parse.BEGIN then "BEGIN" else "END"
+                    let rule = parse.section_word(m.section)
                     fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
                 }
                 return code
@@ -1498,9 +1513,15 @@ fn stepwise(
     start: int,
     mut out: List[byte],
 ) -> int ! {halt} {
+    // A rule of a file may run while another is in the middle of something.
+    let before = (m.at, m.frame, m.deep, m.next.len)
     let base = m.top
     m.frame = base
     hide(mut m, program.hidden[k])
+    // Its own calls end where they begin here.
+    m.deep = 0
+    var calls = List[int]()
+    for i in 0..before.2 { (mut calls).push(m.calls[i]) }
     m.at = start
     var code = follow(program, mut m, mut s, mut out)?
     while code == MORE {
@@ -1510,10 +1531,12 @@ fn stepwise(
             sound(mut m, inner.others.stuck)?
         }
     }
-    m.deep = 0
-    while m.next.len > 0 { forget(mut m) }
+    while m.next.len > before.3 { forget(mut m) }
     unwind(mut m, base)
-    m.frame = 0
+    for i in 0..calls.len { m.calls[i] = calls[i] }
+    m.at = before.0
+    m.frame = before.1
+    m.deep = before.2
     code
 }
 
@@ -3823,7 +3846,11 @@ fn line_read(
     }
     var got = List[byte]()
     if !named {
-        let more = read_main(program, mut m, mut s, kept, mut got) else |e| match e {
+        if m.section == parse.BEGINFILE || m.section == parse.ENDFILE {
+            let word = parse.section_word(m.section)
+            fatal(mut m, line, "non-redirected `getline' invalid inside `{word}' rule")?
+        }
+        let more = read_main(program, mut m, mut output, mut s, kept, mut got) else |e| match e {
             io => return -1.0,
             halt => return halt,
         }
@@ -3836,19 +3863,27 @@ fn line_read(
                 fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
             }
             if command { tell(mut m) }
-            k = stream.open_in(mut m.streams, name, command) else |_| { return -1.0 }
+            k = stream.open_in(mut m.streams, name, command) else |_| {
+                went_wrong(mut m, os_error_text(os_error()))
+                return -1.0
+            }
         }
         let more = stream.next(
             mut m.streams,
             k,
+            m.rt_at >= 0,
             m.record.record_mode,
             m.record.record_byte,
             m.record.record_pattern,
             m.record.patterns,
             mut s,
             mut got,
-        ) else |_| { return -1.0 }
+        ) else |_| {
+            went_wrong(mut m, os_error_text(os_error()))
+            return -1.0
+        }
         if !more { return 0.0 }
+        if m.rt_at >= 0 { ended_by(mut m, copy m.streams.ins[k].source.ender) }
     }
     s.bytes += got.len
     if kept {
@@ -3858,6 +3893,19 @@ fn line_read(
         record.set_whole(mut m.record, got, record.INPUT, 0.0)
     }
     1.0
+}
+
+// Tell the program what went wrong, in the host's words.
+fn went_wrong(mut m: Machine, why: str) {
+    if m.errno_at < 0 { return }
+    m.kinds[m.errno_at] = record.TEXT
+    table.keep(mut m.texts[m.errno_at], why.bytes())
+}
+
+// Set RT to what ended a record.
+fn ended_by(mut m: Machine, text: List[byte]) {
+    m.kinds[m.rt_at] = record.TEXT
+    table.keep(mut m.texts[m.rt_at], text)
 }
 
 // system, close and fflush.
@@ -3881,7 +3929,12 @@ fn stream_function(
         }
         return status as f64
     }
-    if function == CLOSE { return stream.close(mut m.streams, mut output, name) as f64 }
+    if function == CLOSE {
+        if stream.newest(m.streams.outs, m.streams.ins, name, false) == -stream.NOWHERE {
+            went_wrong(mut m, "close of redirection that was never opened")
+        }
+        return stream.close(mut m.streams, mut output, name) as f64
+    }
     if name.len == 0 {
         return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
     }
@@ -4305,7 +4358,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
             var left = TURN
             while more && left > 0 && s.bytes < TURN_BYTES {
                 left -= 1
-                more = read_main(program, mut m, mut s, false, mut none) else |e| match e {
+                more = read_main(program, mut m, mut out, mut s, false, mut none) else |e| match e {
                     io => {
                         let name = str_from_utf8(m.texts[m.file_at]) else "?"
                         stop(mut m, "{name} cannot be read")?
@@ -4475,30 +4528,71 @@ fn set_from(
     if role != PLAIN { assign_special(mut m, mut s, role, v, 0)? }
 }
 
-// Go on to the next file the command line names, doing the assignments on the way; false
-// when there is none left. Without any, standard input is the one.
-fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> bool ! {halt} {
+// Run the rules of a file, BEGINFILE's or ENDFILE's, wherever it is that a record was wanted:
+// what one of them leaves to do. `exit` leaves everything that is going on.
+fn hook(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+    kind: int,
+) -> int ! {halt} {
+    if !has_item(program, kind) { return GO }
+    let section = m.section
+    let line = m.line
+    let code = items(program, mut m, mut s, kind, mut out)?
+    m.section = section
+    m.line = line
+    if code == EXIT {
+        m.leaving = true
+        return halt
+    }
+    code
+}
+
+// A file is about to be read, or cannot be: its name and FNR, and what BEGINFILE does.
+fn greet(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+    name: List[byte],
+) -> int ! {halt} {
+    if !has_item(program, parse.BEGINFILE) { return GO }
+    begin_file(mut m, name)
+    record.set_whole(mut m.record, List[byte](), record.TEXT, 0.0)
+    hook(program, mut m, mut out, mut s, parse.BEGINFILE)?
+}
+
+// Open the next file of the command line, or the standard input when it names none; false
+// when there is no more.
+fn open_next(
+    program: parse.Program,
+    mut m: Machine,
+    mut out: List[byte],
+    mut s: pattern.Spaces,
+) -> bool ! {halt} {
     record.set_aside(mut m.record)
     if m.record.fd > 2 { fs_close(m.record.fd) else |_| {} }
     m.record.fd = 0
     while true {
+        var name = List[byte]()
         if m.argument as f64 >= plain_number(m, m.argc_at) {
             if m.opened { return false }
-            begin_file(mut m, "-".bytes(), 0)
-            return true
-        }
-        var key = List[byte]()
-        num.put_int(mut key, m.argument)
-        m.argument += 1
-        let k = m.table_of[m.argv_at]
-        let e = table.find(mut m.tables[k], key)
-        if e < 0 { continue }
-        var name = List[byte]()
-        append_element(mut m, ELEMENT + k * PER_TABLE + e, mut name, false)?
-        if name.len == 0 { continue }
-        if assigns(name) >= 0 {
-            set_from(program, mut m, mut s, name)?
-            continue
+            append_bytes(mut name, "-".bytes())
+        } else {
+            var key = List[byte]()
+            num.put_int(mut key, m.argument)
+            m.argument += 1
+            let k = m.table_of[m.argv_at]
+            let e = table.find(mut m.tables[k], key)
+            if e < 0 { continue }
+            append_element(mut m, ELEMENT + k * PER_TABLE + e, mut name, false)?
+            if name.len == 0 { continue }
+            if assigns(name) >= 0 {
+                set_from(program, mut m, mut s, name)?
+                continue
+            }
         }
         m.opened = true
         m.fnr = 0.0
@@ -4506,7 +4600,10 @@ fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> b
             stop(mut m, "this build does not open a file whose name is not UTF-8")?
             return halt
         }
+        went_wrong(mut m, "")
         if fs_is_dir(shown) {
+            went_wrong(mut m, "Is a directory")
+            if greet(program, mut m, mut out, mut s, name)? == NEXTFILE { continue }
             let where = place(m, m.line)
             eprint(
                 "{m.name}: {where}warning: command line argument `{shown}' is a directory: skipped",
@@ -4515,16 +4612,23 @@ fn open_next(program: parse.Program, mut m: Machine, mut s: pattern.Spaces) -> b
         }
         let fd = stream.open_named(name) else |_| {
             let why = os_error_text(os_error())
+            went_wrong(mut m, why)
+            if greet(program, mut m, mut out, mut s, name)? == NEXTFILE { continue }
             fatal(mut m, m.line, "cannot open file `{shown}' for reading: {why}")?
             return halt
         }
-        begin_file(mut m, name, fd)
+        begin_file(mut m, name)
+        record.read_from(mut m.record, fd)
+        m.reading = true
+        if greet(program, mut m, mut out, mut s, name)? == NEXTFILE {
+            record.finish(mut m.record)
+        }
         return true
     }
     false
 }
 
-fn begin_file(mut m: Machine, name: List[byte], fd: int) {
+fn begin_file(mut m: Machine, name: List[byte]) {
     m.opened = true
     m.fnr = 0.0
     if m.fnr_at >= 0 {
@@ -4533,7 +4637,6 @@ fn begin_file(mut m: Machine, name: List[byte], fd: int) {
     }
     m.kinds[m.file_at] = record.TEXT
     table.keep(mut m.texts[m.file_at], name)
-    record.read_from(mut m.record, fd)
 }
 
 // Read the main input's next record, of this file or of one after it: the current record,
@@ -4541,6 +4644,7 @@ fn begin_file(mut m: Machine, name: List[byte], fd: int) {
 fn read_main(
     program: parse.Program,
     mut m: Machine,
+    mut out: List[byte],
     mut s: pattern.Spaces,
     beside: bool,
     mut got: List[byte],
@@ -4553,9 +4657,14 @@ fn read_main(
         }
         if more {
             count_record(mut m)
+            if m.rt_at >= 0 { ended_by(mut m, copy m.record.ender) }
             return true
         }
-        if !open_next(program, mut m, mut s)? { return false }
+        if m.reading {
+            m.reading = false
+            let _code = hook(program, mut m, mut out, mut s, parse.ENDFILE)?
+        }
+        if !open_next(program, mut m, mut out, mut s)? { return false }
     }
     false
 }
@@ -4564,13 +4673,28 @@ fn read_main(
 /// it halts, `problem` says why; what was printed is still to be flushed.
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
-    let code = items(program, mut m, mut s, parse.BEGIN, mut out)?
+    m.record.tells = m.rt_at >= 0
+    let floor = m.top
+    var code = items(program, mut m, mut s, parse.BEGIN, mut out) else |_| { left(mut m, floor)? }
     sound(mut m, s.others.stuck)?
-    if !has_item(program, parse.RULE) && !has_item(program, parse.END) { return }
-    // `exit` in BEGIN leaves the input unread; END still runs.
-    if code != EXIT {
-        let _code = records(program, mut m, mut out)?
+    var reads = false
+    for kind in [parse.RULE, parse.END, parse.BEGINFILE, parse.ENDFILE] {
+        if has_item(program, kind) { reads = true }
     }
-    let _last = items(program, mut m, mut s, parse.END, mut out)?
+    if !reads { return }
+    // `exit` in BEGIN leaves the input unread; END still runs.
+    if code != EXIT { code = records(program, mut m, mut out) else |_| { left(mut m, floor)? } }
+    code = items(program, mut m, mut s, parse.END, mut out) else |_| { left(mut m, floor)? }
     sound(mut m, s.others.stuck)?
+}
+
+// A run that halted because of an `exit` in a rule of a file: nothing is going on any more.
+fn left(mut m: Machine, floor: int) -> int ! {halt} {
+    if !m.leaving { return halt }
+    m.leaving = false
+    m.deep = 0
+    m.frame = 0
+    while m.next.len > 0 { forget(mut m) }
+    unwind(mut m, floor)
+    EXIT
 }

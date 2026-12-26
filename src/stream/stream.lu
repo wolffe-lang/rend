@@ -328,6 +328,7 @@ pub fn open_in(mut t: Streams, name: List[byte], command: bool) -> int ! {failed
 pub fn next(
     mut t: Streams,
     k: int,
+    tells: bool,
     mode: int,
     by: byte,
     which: int,
@@ -335,7 +336,7 @@ pub fn next(
     mut s: pattern.Spaces,
     mut got: List[byte],
 ) -> bool ! {io} {
-    record.follow(mut t.ins[k].source, mode, by, which, patterns)
+    record.follow(mut t.ins[k].source, tells, mode, by, which, patterns)
     if !record.next(mut t.ins[k].source, mut s)? { return false }
     record.put_whole(t.ins[k].source, mut got)
     true

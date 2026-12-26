@@ -97,6 +97,9 @@ pub struct Record {
     /// Whether the last record was a paragraph: the empty lines after it are its
     /// own, whatever RS has become.
     after_paragraph: bool,
+    /// What ended the last record, kept when `tells`.
+    ender: List[byte],
+    tells: bool,
 }
 
 /// An empty record, with awk's first separators.
@@ -133,6 +136,8 @@ pub fn new() -> Record {
         previous: -1,
         nul: -1,
         after_paragraph: false,
+        ender: List[byte](),
+        tells: false,
     }
 }
 
@@ -617,6 +622,7 @@ fn next_ended(mut r: Record) -> bool ! {io} {
         if end < r.filled {
             r.at = end + 1
             r.previous = r.record_byte as int
+            if r.tells { (mut r.ender).push(r.record_byte) }
             if carried {
                 copy_range(mut r.text, r.chunk, from, end)
                 let hi = r.text.len
@@ -646,6 +652,18 @@ fn next_ended(mut r: Record) -> bool ! {io} {
     false
 }
 
+// All the newlines a paragraph ends with, two of which are read.
+fn end_paragraph(mut r: Record) -> () ! {io} {
+    (mut r.ender).push(10 as byte)
+    (mut r.ender).push(10 as byte)
+    while r.at < r.filled || refill(mut r)? {
+        if r.chunk[r.at] as int != 10 { break }
+        (mut r.ender).push(10 as byte)
+        r.at += 1
+    }
+    r.after_paragraph = false
+}
+
 // Read a paragraph: lines up to an empty one, after any empty ones.
 fn next_paragraph(mut r: Record) -> bool ! {io} {
     var started = false
@@ -660,6 +678,7 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
                     r.previous = 10
                     let hi = r.text.len
                     begin(mut r, true, 0, hi)
+                    if r.tells { end_paragraph(mut r)? }
                     return true
                 }
                 pending = started
@@ -679,6 +698,7 @@ fn next_paragraph(mut r: Record) -> bool ! {io} {
             if started {
                 let hi = r.text.len
                 begin(mut r, true, 0, hi)
+                if r.tells && pending { (mut r.ender).push(10 as byte) }
             }
             return started
         }
@@ -730,6 +750,7 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
         if span.lo >= 0 && span.hi < r.filled {
             r.at = span.hi
             r.previous = r.chunk[span.hi - 1] as int
+            if r.tells { copy_range(mut r.ender, r.chunk, span.lo, span.hi) }
             begin(mut r, false, from, span.lo)
             return true
         }
@@ -773,6 +794,7 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
             // What follows it is still in the last chunk, or is kept.
             let rest = r.text.len - found.hi
             r.previous = r.text[found.hi - 1] as int
+            if r.tells { copy_range(mut r.ender, r.text, found.lo, found.hi) }
             if rest <= r.filled {
                 r.at = r.filled - rest
             } else {
@@ -833,8 +855,17 @@ pub fn read_from(mut r: Record, fd: int) {
     r.after_paragraph = false
 }
 
-/// Read as another record does now: its RS, and its patterns at the same places.
-pub fn follow(mut r: Record, mode: int, by: byte, which: int, patterns: List[pattern.Pattern]) {
+/// Read as another record does now: its RS, its patterns at the same places, and whether
+/// what ends a record is kept.
+pub fn follow(
+    mut r: Record,
+    tells: bool,
+    mode: int,
+    by: byte,
+    which: int,
+    patterns: List[pattern.Pattern],
+) {
+    r.tells = tells
     r.record_mode = mode
     r.record_byte = by
     r.record_pattern = which
@@ -909,6 +940,7 @@ pub fn next_beside(mut r: Record, mut s: pattern.Spaces, mut got: List[byte]) ->
 /// Read the next record; false at the end of the input, with the last record
 /// left as it is.
 pub fn next(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
+    (mut r.ender).reset()
     while r.after_paragraph {
         while r.at < r.filled && r.chunk[r.at] as int == 10 { r.at += 1 }
         if r.at < r.filled || !refill(mut r)? { r.after_paragraph = false }

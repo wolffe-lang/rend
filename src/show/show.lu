@@ -320,10 +320,11 @@ fn item(mut out: List[byte], p: parse.Program, at: int) {
         put(mut out, "(")
         list(mut out, p, at, 0, count - 1)
         put(mut out, ") ")
-    } else if kind == parse.BEGIN {
-        put(mut out, "BEGIN ")
-    } else if kind == parse.END {
-        put(mut out, "END ")
+    } else if kind == parse.BEGIN ||
+        kind == parse.END ||
+        kind == parse.BEGINFILE ||
+        kind == parse.ENDFILE {
+        put(mut out, "{parse.section_word(kind)} ")
     } else {
         list(mut out, p, at, 0, count - 1)
         if count > 1 && p.nodes[child(p, at, count - 1)].kind != parse.EMPTY { put(mut out, " ") }

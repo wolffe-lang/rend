@@ -328,7 +328,7 @@
 {"name":"t-getline-034","program":"{print (\"x\" | getline)}"}
 {"name":"t-getline-035","program":"{print a \"x\" | getline}"}
 {"name":"t-loop-016","program":"{switch(x){case 1: y; break; default: z}}","later":"switch"}
-{"name":"t-item-048","program":"BEGINFILE{x}","later":"BEGINFILE and ENDFILE"}
+{"name":"t-item-048","program":"BEGINFILE{x}"}
 {"name":"t-expression-039","program":"{x}#c"}
 {"name":"t-expression-040","program":"{x#c\n}"}
 {"name":"t-expression-041","program":"{x # c"}
