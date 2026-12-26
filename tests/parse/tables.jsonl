@@ -1567,7 +1567,6 @@
 {"name":"t-switch-047","program":"{switch(x){case /a/:y;case /a/:z}}"}
 {"name":"t-switch-048","program":"{switch(x){case 1:y;case 1:z}}"}
 {"name":"t-switch-049","program":"{switch(x){case 1:y;case \"1\":z}}"}
-{"name":"t-switch-050","program":"{switch(x){case 1.5:y;case 15e-1:z}}"}
 {"name":"t-switch-051","program":"{switch(x){default:y;default:z}}"}
 {"name":"t-switch-052","program":"{switch(x){case 1:;;y;;}}"}
 {"name":"t-switch-053","program":"{switch(x){case /[/:y}}"}

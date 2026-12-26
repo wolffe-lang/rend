@@ -747,3 +747,21 @@
 {"name":"y-order-09","argv":["BEGIN { next; /*/ }"],"section":"syntax"}
 {"name":"y-order-10","argv":["BEGIN { next }\nBEGIN { \"\\q\" }\n/(/"],"section":"syntax"}
 {"name":"y-order-11","argv":["function f(a, a) { /a\\zb/; break } { /*/ }"],"section":"syntax"}
+{"name":"y-next-01","argv":["BEGIN { next; /*/ }"],"section":"syntax"}
+{"name":"y-next-02","argv":["BEGIN { next\n/*/ }"],"section":"syntax"}
+{"name":"y-next-03","argv":["BEGIN { next; break }"],"section":"syntax"}
+{"name":"y-next-04","argv":["BEGIN { next\nbreak }"],"section":"syntax"}
+{"name":"y-next-05","argv":["BEGIN { break; next }"],"section":"syntax"}
+{"name":"y-next-06","argv":["BEGIN { next; x = \"\\q\" }"],"section":"syntax"}
+{"name":"y-next-07","argv":["BEGIN { next; next; break; nextfile; continue }"],"section":"syntax"}
+{"name":"y-next-08","argv":["BEGIN { next; x; x = \"\\q\" }"],"section":"syntax"}
+{"name":"y-next-09","argv":["BEGIN { next } BEGIN { break }"],"section":"syntax"}
+{"name":"y-next-10","argv":["BEGIN { if (1) next; else x; break }"],"section":"syntax"}
+{"name":"y-next-11","argv":["BEGIN { next; x = = 1 }"],"section":"syntax"}
+{"name":"y-next-12","argv":["BEGIN { next; x; /*/ }"],"section":"syntax"}
+{"name":"y-next-13","argv":["BEGIN { next } /*/"],"section":"syntax"}
+{"name":"y-next-14","argv":["BEGIN { { next } x = \"\\q\"; break }"],"section":"syntax"}
+{"name":"y-next-15","argv":["BEGIN { { next; } break }"],"section":"syntax"}
+{"name":"y-next-16","argv":["BEGIN { next; { x } break; next }"],"section":"syntax"}
+{"name":"y-next-17","argv":["BEGINFILE { nextfile; next; getline; break; getline x }"],"section":"syntax"}
+{"name":"y-next-18","argv":["BEGIN { while (1) { next; x = \"\\q\" } y = \"\\z\" }"],"section":"syntax"}
