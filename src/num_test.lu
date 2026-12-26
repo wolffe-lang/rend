@@ -23,6 +23,14 @@ fn written(x: f64, spec: str, want: str) -> bool {
     ok
 }
 
+fn strict(text: str) -> f64 {
+    num.parse(text.bytes(), 0, text.len, true)
+}
+
+fn is_strict(text: str) -> bool {
+    num.looks(text.bytes(), 0, text.len, true)
+}
+
 fn main() {
     // What a text is worth.
     assert(worth(" 12abc") == 12.0 && worth("abc") == 0.0 && worth(".") == 0.0)
@@ -134,5 +142,17 @@ fn main() {
     assert(num.from_word(num.word(1e30)) == 0.0 && num.word(0.9).low == 0)
     assert(num.from_word(num.word(18446744073709551616.0)) == 0.0)
     assert(num.from_word(num.word(18446744073709549568.0)) == 18446744073709549568.0)
+    // As C's library reads a number, which is how POSIX has it.
+    assert(strict("0x10") == 16.0 && strict(" -0X.8p+2z") == -2.0 && strict("0x1p") == 1.0)
+    assert(strict("0x") == 0.0 && strict("0x.p1") == 0.0 && strict("00x1") == 0.0)
+    assert(strict("1e5x") == 100000.0 && strict(".5.") == 0.5 && strict("") == 0.0)
+    assert(strict("infinite") == num.infinity() && strict("-Infinity") == -num.infinity())
+    // Past 53 bits it is rounded once, to the nearest, by all the digits there are.
+    assert(strict("0x20000000000001") == 9007199254740992.0)
+    assert(strict("0x200000000000010000000001") == 9903520314283044398216249344.0)
+    assert(is_strict("nan(1) ") && is_strict("inf") && is_strict("+0x1p-3") && is_strict(" 1 "))
+    assert(!is_strict("nan(") && !is_strict("0xg") && !is_strict("") && !is_strict("infi"))
+    let odd = strict("nan(z_9)")
+    assert(odd != odd && num.constant("011".bytes(), true) == 11.0)
     print("num: ok")
 }

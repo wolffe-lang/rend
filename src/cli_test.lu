@@ -40,6 +40,14 @@ fn main() {
     assert(cli.parse(args(["-F"])).problem == "option requires an argument -- F")
     assert(cli.parse(args(["-v", "x", "p"])).action == "usage")
     assert(action(["-z", "p"]) == "usage" && action(["--files", "p"]) == "usage")
+    // `--posix` by each of its names, and with more after its letter.
+    for way in ["-P", "--posix", "--pos", "--po"] {
+        let o = cli.parse(args([way, "p", "a"]))
+        assert(o.strict && o.action == "run" && shown(o.rest) == "[a]", way)
+    }
+    let joined = cli.parse(args(["-PF:", "-Pvx=1", "p"]))
+    assert(joined.strict && shown(joined.before) == "[FS=:][x=1]")
+    assert(!cli.parse(args(["p", "--posix"])).strict && action(["--posix=1", "p"]) == "usage")
     // What gawk has and this does not is refused, never ignored.
     assert(action(["-M", "p"]) == "refused" && action(["--lint=fatal", "p"]) == "refused")
 }

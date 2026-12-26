@@ -59,7 +59,18 @@ fn strange(text: str) -> str {
     str_from_utf8(n.letters) else "?"
 }
 
+// How it is spelled for the engine when only what POSIX has is known.
+fn strict(text: str) -> str {
+    var n = pattern.notes(true)
+    let p = pattern.compile(text.bytes(), false, mut n) else |_| { return "?" }
+    let letters = str_from_utf8(n.letters) else "?"
+    let spelled = str_from_utf8(p.spelled) else "?"
+    "{spelled} {letters}"
+}
+
 fn main() {
+    // The operators gawk adds are plain letters, and told of; so are `x` and `u`, and not.
+    assert(strict("\\y\\Ba") == "yBa yB" && strict("\\x41\\u") == "x41u " && strict("a*?") != "?")
     // All of them are, though what comes before is wrong.
     assert(strange("\\qa\\.\\z") == "qz" && strange("+\\q[\\z]") == "qz" && strange("+\\y\\") == "")
     // Longest of the leftmost, across a newline too.

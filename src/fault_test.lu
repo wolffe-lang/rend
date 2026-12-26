@@ -5,10 +5,14 @@ use lex
 use parse
 
 fn said(text: str, file: bool) -> str {
+    said_as(text, file, false)
+}
+
+fn said_as(text: str, file: bool, strict: bool) -> str {
     var whole = text.bytes()
     let ended = whole.len > 0 && whole[whole.len - 1] as int == 10
     if !ended { (mut whole).push(10 as byte) }
-    let program = parse.program_of([copy whole], List[List[byte]](), false)
+    let program = parse.program_of([copy whole], List[List[byte]](), strict)
     if program.fault == lex.FINE { return "" }
     let source = fault.Source {
         name: if file then "p" else "cmd. line",
@@ -74,6 +78,32 @@ fn main() -> int {
     if status("{{ x = ) }}\n") != 1 { bad += 1 }
     if status("{{ index(\"a\", /b/) }}\n") != 2 { bad += 1 }
     if status("{{ \u{1} }}\n") != 2 { bad += 1 }
+    // What POSIX does not have is a name, or wrong.
+    if said_as(
+        "func f(a) {{ }}\nBEGIN {{ switch = case(default); RT = 011 0x1; gensub() }}",
+        false,
+        true,
+    ) !=
+        "" {
+        bad += 1
+    }
+    if said_as("BEGIN {{ x = 1 ?\n 2 : 3 }}", false, true) !=
+        "awk: cmd. line:2: BEGIN {{ x = 1 ?\nawk: cmd. line:2:                ^ unexpected newline or end of string\n" {
+        bad += 1
+    }
+    if said_as("{{ a[1][2] }}", false, true) !=
+        "awk: cmd. line:1: fatal: multidimensional arrays are a gawk extension\n" {
+        bad += 1
+    }
+    if said_as("{{ x = 2 ** 3 }}", false, true) !=
+        "awk: cmd. line:1: {{ x = 2 ** 3 }}\nawk: cmd. line:1:          ^ syntax error\n" {
+        bad += 1
+    }
+    // A function's name may be no parameter, and which are is told of without a line.
+    if said_as("function f(a) {{ }}\nfunction h(f, g) {{ }}\nfunction g(f) {{ }}", false, true) !=
+        "awk: error: function `h': cannot use function `f' as a parameter name\nawk: error: function `h': cannot use function `g' as a parameter name\nawk: error: function `g': cannot use function `f' as a parameter name\n" {
+        bad += 1
+    }
     if bad > 0 { print("fault_test: {bad} wrong") }
     bad
 }
