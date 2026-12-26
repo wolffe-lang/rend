@@ -838,6 +838,7 @@ fn choose(mut k: Maker, at: int, n: int) {
         }
         (mut all).push(work(HERE, to, 0, 0))
         (mut all).push(work(STATEMENT, child(k, part, k.out.nodes[part].count - 1), 0, 0))
+        (mut all).push(work(STEP, JUMP, -1, end))
     }
     emit(mut k, JUMP, -1, otherwise, 0)
     (mut all).push(work(HERE, end, 0, 0))
