@@ -36,3 +36,5 @@
 - `IGNORECASE`, for patterns, comparisons, `index`, sorts, `FS` and `RS`.
 - `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
 - `switch`; and several errors in one program are told of in their order.
+- A run that is stopped says why before its commands are closed, and a call of a function
+  that is not there is told of as that when it is given an array.

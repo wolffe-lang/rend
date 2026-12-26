@@ -329,6 +329,9 @@ What was measured, for the manual does not say it:
 - An operand that is not there is fatal, with status 2, at the time it is reached; a
   directory is a warning, and passed over. Changes to `ENVIRON` reach the commands a
   program runs.
+- A run that is stopped writes what it printed, then says why, and only then closes its
+  files and commands. That a function is not there is told of when it is called, after its
+  arguments are worked out, and whether one of them is an array does not matter.
 - A message names its source: `cmd. line`, or the file `-f` names, each with lines of its
   own. A rule or a function is whole in one source.
 - Reading stops at the first syntax error, with the line and a caret under the token that
