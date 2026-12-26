@@ -799,11 +799,7 @@ fn read(mut p: Parser, text: List[byte], start: int) -> int ! {halt} {
                 for i in 0..some.len {
                     if kind_of(p, some[i]) != REGEX { continue }
                     let where = p.out.nodes[some[i]].line
-                    warn(
-                        mut p,
-                        where,
-                        "regexp constant for parameter #{i + 1} yields boolean value",
-                    )
+                    warn(mut p, where, "regexp constant for parameter #{i} yields boolean value")
                 }
                 add(mut p, CALL, a, from, some)
             } else {
