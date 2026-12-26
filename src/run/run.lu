@@ -46,6 +46,8 @@ const CONVFMT: int = 9
 
 const SUBSEP: int = 10
 
+const IGNORECASE: int = 11
+
 // What a variable is when it is an array, beside record's kinds.
 const ARRAY: int = 4
 
@@ -119,6 +121,9 @@ pub struct Machine {
     /// The patterns written in the program, and which of them each constant is.
     patterns: List[pattern.Pattern],
     pattern_of: List[int],
+    /// The same patterns for when a letter is either of its cases, or -1; and whether it is.
+    folded_of: List[int],
+    folds: bool,
     /// Whether each node is an assignment that adds to the end of its own variable,
     /// or of its own element.
     grows: List[bool],
@@ -190,7 +195,19 @@ fn child(program: parse.Program, at: int, i: int) -> int {
 
 // The roles and names of the variables this build keeps.
 fn role_of(name: List[byte]) -> int {
-    let known = ["NF", "NR", "FNR", "FS", "RS", "OFS", "ORS", "OFMT", "CONVFMT", "SUBSEP"]
+    let known = [
+        "NF",
+        "NR",
+        "FNR",
+        "FS",
+        "RS",
+        "OFS",
+        "ORS",
+        "OFMT",
+        "CONVFMT",
+        "SUBSEP",
+        "IGNORECASE",
+    ]
     for i in 0..known.len {
         if lex.spells(name, 0, name.len, known[i]) { return i + 1 }
     }
@@ -207,7 +224,6 @@ fn unkept(name: List[byte]) -> bool {
         "FIELDWIDTHS",
         "FPAT",
         "FUNCTAB",
-        "IGNORECASE",
         "LINT",
         "PREC",
         "ROUNDMODE",
@@ -670,6 +686,8 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         rlength_at: -1,
         patterns: List[pattern.Pattern](),
         pattern_of: List[int](),
+        folded_of: List[int](),
+        folds: false,
         grows: List[bool](),
         late: List[bool](),
         open: List[bool](),
@@ -804,7 +822,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         (mut m.kinds).push(
             if role == PLAIN && !measured {
                 record.UNSET
-            } else if role <= FNR {
+            } else if role <= FNR || role == IGNORECASE {
                 record.NUMBER
             } else {
                 record.TEXT
@@ -970,6 +988,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     var used = List[int]()
     for _ in program.pools.raws {
         (mut m.pattern_of).push(-1)
+        (mut m.folded_of).push(-1)
         (mut used).push(-1)
     }
     for at in 0..program.nodes.len {
@@ -983,7 +1002,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         let node = copy program.nodes[used[raw]]
         let text = copy program.pools.raws[raw]
         var n = pattern.notes()
-        let p = pattern.compile(text, mut n) else |_| {
+        let p = pattern.compile(text, false, mut n) else |_| {
             escapes(mut m, n, text, node.line)
             if n.later {
                 stop(
@@ -1923,7 +1942,19 @@ fn wanted(
     at: int,
 ) -> int ! {halt} {
     if program.nodes[at].kind == parse.REGEX {
-        let k = m.pattern_of[program.nodes[at].value]
+        let raw = program.nodes[at].value
+        if m.folds && m.folded_of[raw] < 0 {
+            // What compiling has to say it has said.
+            var n = pattern.notes()
+            let p = pattern.compile(program.pools.raws[raw], true, mut n) else |_| {
+                refused(mut m, n, program.pools.raws[raw], program.nodes[at].line)?
+                return halt
+            }
+            m.folded_of[raw] = m.patterns.len
+            // It outlasts the turn it was made in.
+            (mut m.patterns).push(copy p)
+        }
+        let k = if m.folds then m.folded_of[raw] else m.pattern_of[raw]
         pattern.ready(mut s.constants, m.patterns, k)
         return k
     }
@@ -1935,10 +1966,10 @@ fn wanted(
 // The pattern a text spells, as `wanted` gives it.
 fn made(mut m: Machine, mut s: pattern.Spaces, text: List[byte], line: int) -> int ! {halt} {
     for i in 0..s.made.len {
-        if order(s.made[i].text, text) == 0 { return -1 - i }
+        if s.made[i].folds == m.folds && order(s.made[i].text, text) == 0 { return -1 - i }
     }
     var n = pattern.notes()
-    let p = pattern.compile(text, mut n) else |_| {
+    let p = pattern.compile(text, m.folds, mut n) else |_| {
         escapes(mut m, n, text, line)
         refused(mut m, n, text, line)?
         return halt
@@ -2214,6 +2245,7 @@ fn number_function(
     if function == INDEX {
         let text = argument_text(program, mut m, mut output, mut s, at, 0)?
         let part = argument_text(program, mut m, mut output, mut s, at, 1)?
+        if m.folds { return (first_place(lowered(text), lowered(part)) + 1) as f64 }
         return (first_place(text, part) + 1) as f64
     }
     if function == RAND { return random(mut m) }
@@ -2682,7 +2714,7 @@ fn ranked(
                     let c = if item >= 0 {
                         ask(program, mut m, mut out, item, items, from[a], from[b], line)?
                     } else {
-                        ranks(items, way / 2, from[a], from[b])
+                        ranks(items, way / 2, m.folds, from[a], from[b])
                     }
                     first = if item < 0 && way % 2 == 1 then c >= 0.0 else c <= 0.0
                 }
@@ -2709,6 +2741,13 @@ fn differ(x: f64, y: f64) -> f64 {
     if x < y then -1.0 else if x > y then 1.0 else 0.0
 }
 
+// As `order`, but with `folds` two texts are the same but for their letters' case only when
+// nothing else is left to tell them apart.
+fn order_as(folds: bool, a: List[byte], b: List[byte]) -> f64 {
+    let c = if folds then order_folded(a, b) else 0
+    (if c != 0 then c else order(a, b)) as f64
+}
+
 fn is_number(v: form.Value) -> bool {
     v.kind == record.NUMBER ||
         v.kind == record.UNSET ||
@@ -2717,7 +2756,7 @@ fn is_number(v: form.Value) -> bool {
 
 // Below 0, 0 or above it, as item `a` goes before, with or after item `b`. What is the
 // same goes by the next thing: a number by its text, a text by its key.
-fn ranks(items: Items, way: int, a: int, b: int) -> f64 {
+fn ranks(items: Items, way: int, folds: bool, a: int, b: int) -> f64 {
     var c = 0.0
     if way == BY_KEY_NUMBER { c = differ(items.indexes[a], items.indexes[b]) }
     if way == BY_NUMBER { c = differ(items.numbers[a], items.numbers[b]) }
@@ -2728,13 +2767,13 @@ fn ranks(items: Items, way: int, a: int, b: int) -> f64 {
         c = if x {
             differ(items.numbers[a], items.numbers[b])
         } else {
-            order(items.texts[a], items.texts[b]) as f64
+            order_as(folds, items.texts[a], items.texts[b])
         }
     }
     if c == 0.0 && (way == BY_NUMBER || way == BY_TEXT) {
-        c = order(items.texts[a], items.texts[b]) as f64
+        c = order_as(folds, items.texts[a], items.texts[b])
     }
-    if c == 0.0 { c = order(items.keys[a], items.keys[b]) as f64 }
+    if c == 0.0 { c = order_as(folds, items.keys[a], items.keys[b]) }
     c
 }
 
@@ -3078,6 +3117,28 @@ fn order(a: List[byte], b: List[byte]) -> int {
     a.len - b.len
 }
 
+fn lower(b: byte) -> int {
+    let c = b as int
+    if c >= 65 && c <= 90 then c + 32 else c
+}
+
+fn lowered(text: List[byte]) -> List[byte] {
+    var out = List[byte]()
+    for b in text { (mut out).push(lower(b) as byte) }
+    out
+}
+
+// The same as if both were in small letters.
+fn order_folded(a: List[byte], b: List[byte]) -> int {
+    var i = 0
+    while i < a.len && i < b.len {
+        let c = lower(a[i]) - lower(b[i])
+        if c != 0 { return c }
+        i += 1
+    }
+    a.len - b.len
+}
+
 fn numbers_compare(op: int, x: f64, y: f64) -> bool {
     if op == lex.LESS { return x < y }
     if op == lex.LESS_EQUAL { return x <= y }
@@ -3111,7 +3172,7 @@ fn compare(
     }
     let one = text_of(mut m, a)?
     let two = text_of(mut m, b)?
-    let c = order(one, two)
+    let c = if m.folds then order_folded(one, two) else order(one, two)
     if op == lex.LESS { return c < 0 }
     if op == lex.LESS_EQUAL { return c <= 0 }
     if op == lex.EQUAL { return c == 0 }
@@ -3538,6 +3599,23 @@ fn assign_special(
     } else if role == OFMT || role == CONVFMT {
         let text = text_of(mut m, v)?
         set_format(mut m, role, text, line)
+    } else if role == IGNORECASE {
+        let folds = true_value(v)
+        if folds == m.folds { return }
+        m.folds = folds
+        // Separators of one letter keep to its case; the others are taken again.
+        record.split_all(mut m.record, mut s)
+        for which in [FS, RS] {
+            let mode = if which == FS then m.record.field_mode else m.record.record_mode
+            if mode != record.PATTERN { continue }
+            let old = if which == FS then m.record.field_pattern else m.record.record_pattern
+            let text = copy m.record.patterns[old].text
+            var n = pattern.notes()
+            let k = record.separator(mut m.record, text, folds, mut n) else |_| {
+                return refused(mut m, n, text, line)?
+            }
+            if which == FS { m.record.field_pattern = k } else { m.record.record_pattern = k }
+        }
     } else {
         let text = text_of(mut m, v)?
         // The current record is split as the separators were when it was read.
@@ -3545,7 +3623,7 @@ fn assign_special(
         var k = 0
         if text.len > 1 {
             var n = pattern.notes()
-            k = record.separator(mut m.record, text, mut n) else |_| {
+            k = record.separator(mut m.record, text, m.folds, mut n) else |_| {
                 escapes(mut m, n, text, line)
                 return refused(mut m, n, text, line)?
             }

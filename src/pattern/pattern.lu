@@ -19,6 +19,8 @@ const LIMIT: int = 100000
 pub struct Pattern {
     /// As the program wrote it.
     text: List[byte],
+    /// Whether it takes a letter for either of its cases.
+    folds: bool,
     regex: re.Regex,
     /// The contexts, as bits, in which it matches the empty string.
     empties: int,
@@ -65,6 +67,7 @@ pub struct Spaces {
 /// seldom alone.
 pub struct Others {
     spelled: List[List[byte]],
+    folds: List[bool],
     stops: List[byte],
     regexes: List[re.Regex],
     spaces: List[re.Workspace],
@@ -90,6 +93,7 @@ pub fn spaces() -> Spaces {
 pub fn others() -> Others {
     Others {
         spelled: List[List[byte]](),
+        folds: List[bool](),
         stops: List[byte](),
         regexes: List[re.Regex](),
         spaces: List[re.Workspace](),
@@ -545,10 +549,10 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
 }
 
 // The engine's program for a pattern that no match of crosses `terminator`.
-fn build(spelled: List[byte], terminator: byte) -> re.Regex ! {invalid} {
+fn build(spelled: List[byte], terminator: byte, folds: bool) -> re.Regex ! {invalid} {
     let options = re.Options {
         extended: true,
-        icase: false,
+        icase: folds,
         word: false,
         whole: false,
         terminator: terminator,
@@ -565,8 +569,13 @@ fn holds(text: List[byte], b: byte) -> bool {
     true
 }
 
-/// Compile a pattern; `invalid` leaves the reason in `n`.
-pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
+fn is_letter(c: int) -> bool {
+    c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+/// Compile a pattern; `invalid` leaves the reason in `n`. With `folds` it takes a letter for
+/// either of its cases.
+pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invalid} {
     var r = Reader {
         out: List[byte](),
         levels: List[Level](),
@@ -582,20 +591,23 @@ pub fn compile(text: List[byte], mut n: Notes) -> Pattern ! {invalid} {
     (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
     let empties = translate(text, mut r, mut n)?
     var terminator = 0
-    while terminator < 255 && holds(r.out, terminator as byte) { terminator += 1 }
-    let regex = build(r.out, terminator as byte) else |_| {
+    while terminator < 255 && (folds && is_letter(terminator) || holds(r.out, terminator as byte)) {
+        terminator += 1
+    }
+    let regex = build(r.out, terminator as byte, folds) else |_| {
         n.later = true
         n.problem = "this pattern"
         return invalid
     }
     let shortest = r.shorts.len > 0
-    let ends = if shortest then short.compile(r.out, r.shorts) else short.none_of_them()
+    let ends = if shortest then short.compile(r.out, r.shorts, folds) else short.none_of_them()
     Pattern {
         shortest: shortest,
         ends: ends,
         shorts: r.shorts,
         opens: r.opens,
         text: copy text,
+        folds: folds,
         regex: regex,
         empties: empties,
         spelled: r.out,
@@ -670,25 +682,30 @@ const NONE: int = -2
 pub fn stand_in(mut o: Others, p: Pattern, text: List[byte], lo: int, hi: int, cross: bool) -> int {
     if !cross { return ITSELF }
     for i in 0..o.stops.len {
-        if equal(o.spelled[i], p.spelled) && !holds_in(text, o.stops[i], lo, hi) { return i }
+        if o.folds[i] == p.folds &&
+            equal(o.spelled[i], p.spelled) &&
+            !holds_in(text, o.stops[i], lo, hi) {
+            return i
+        }
     }
     var seen = List[bool]()
     for _ in 0..256 { (mut seen).push(false) }
     for i in lo..hi { seen[text[i] as int] = true }
     for b in p.spelled { seen[b as int] = true }
     var stop = 0
-    while stop < 256 && seen[stop] { stop += 1 }
+    while stop < 256 && (seen[stop] || p.folds && is_letter(stop)) { stop += 1 }
     if stop == 256 {
         o.stuck = true
         return NONE
     }
-    let regex = build(p.spelled, stop as byte) else {
+    let regex = build(p.spelled, stop as byte, p.folds) else {
         o.stuck = true
         return NONE
     }
     (mut o.spaces).push(re.workspace_new(regex))
     (mut o.regexes).push(regex)
     (mut o.spelled).push(copy p.spelled)
+    (mut o.folds).push(p.folds)
     (mut o.stops).push(stop as byte)
     o.stops.len - 1
 }
@@ -823,7 +840,7 @@ pub fn take_apart(
     k: int,
 ) -> int {
     for i in 0..apart_of.len { if apart_of[i] == k { return i } }
-    (mut apart).push(short.groups_of(p.spelled, p.shorts, p.opens))
+    (mut apart).push(short.groups_of(p.spelled, p.shorts, p.opens, p.folds))
     (mut apart_of).push(k)
     apart.len - 1
 }

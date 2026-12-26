@@ -70,6 +70,13 @@ struct Maker {
     nodes: List[Node],
     sets: List[bool],
     states: List[State],
+    /// Whether a letter stands for both its cases.
+    folds: bool,
+}
+
+// The other case of a letter, or the byte itself.
+fn sibling(c: int) -> int {
+    if c >= 65 && c <= 90 || c >= 97 && c <= 122 then c ^ 32 else c
 }
 
 fn node(mut m: Maker, kind: int, a: int, b: int, what: int) -> int {
@@ -95,7 +102,7 @@ fn set_of(mut m: Maker, letter: int, one: bool) -> int {
     for c in 0..256 {
         (mut m.sets).push(
             if one {
-                c == letter
+                c == letter || m.folds && sibling(c) == letter
             } else if letter == 119 {
                 is_word(c)
             } else if letter == 87 {
@@ -223,6 +230,7 @@ fn read(mut m: Maker, text: List[byte], shorts: List[int], opens: List[int]) -> 
                 let from = i
                 while text[i] as int != 93 || i == from {
                     m.sets[first + text[i] as int] = !negated
+                    if m.folds { m.sets[first + sibling(text[i] as int)] = !negated }
                     i += 1
                 }
                 i += 1
@@ -365,9 +373,9 @@ fn build(mut m: Maker, root: int, back: bool) -> int {
 }
 
 /// The program of a pattern in the engine's spelling, whose repeats that end at `shorts`
-/// are to be as short as may be.
-pub fn compile(spelled: List[byte], shorts: List[int]) -> Program {
-    var m = Maker { nodes: List[Node](), sets: List[bool](), states: List[State]() }
+/// are to be as short as may be. With `folds` a letter is either of its cases.
+pub fn compile(spelled: List[byte], shorts: List[int], folds: bool) -> Program {
+    var m = Maker { nodes: List[Node](), sets: List[bool](), states: List[State](), folds: folds }
     let root = read(mut m, spelled, shorts, List[int]())
     let start = build(mut m, root, false)
     let Maker { states, sets, .. } = m
@@ -502,8 +510,8 @@ fn no_way() -> Way {
 
 /// Take a pattern apart: `opens` are the places in the engine's spelling where the
 /// pattern's own groups begin.
-pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int]) -> Groups {
-    var m = Maker { nodes: List[Node](), sets: List[bool](), states: List[State]() }
+pub fn groups_of(spelled: List[byte], shorts: List[int], opens: List[int], folds: bool) -> Groups {
+    var m = Maker { nodes: List[Node](), sets: List[bool](), states: List[State](), folds: folds }
     let root = read(mut m, spelled, shorts, opens)
     let count = m.nodes.len
     var holds = List[bool]()

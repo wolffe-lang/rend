@@ -6,7 +6,7 @@ use re
 // A match as start * 100 + end, -1 for none, -2 for a refused pattern.
 fn found(text: str, in_: str) -> int {
     var n = pattern.notes()
-    let p = pattern.compile(text.bytes(), mut n) else |_| { return -2 }
+    let p = pattern.compile(text.bytes(), false, mut n) else |_| { return -2 }
     var w = re.workspace_new(p.regex)
     var o = pattern.others()
     let bytes = in_.bytes()
@@ -42,7 +42,7 @@ fn found(text: str, in_: str) -> int {
 
 fn problem(text: str) -> str {
     var n = pattern.notes()
-    let _p = pattern.compile(text.bytes(), mut n) else |_| { return n.problem }
+    let _p = pattern.compile(text.bytes(), false, mut n) else |_| { return n.problem }
     "none"
 }
 
@@ -117,7 +117,7 @@ fn main() {
     var all = List[byte]()
     for b in 0..256 { (mut all).push(b as byte) }
     var n = pattern.notes()
-    let p = pattern.compile("a+".bytes(), mut n) else |_| { return }
+    let p = pattern.compile("a+".bytes(), false, mut n) else |_| { return }
     var w = re.workspace_new(p.regex)
     var o = pattern.others()
     let _none = pattern.find(p, mut w, mut o, all, 0, 256) else re.Span { lo: 0, hi: 0 }

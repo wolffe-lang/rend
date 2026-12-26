@@ -217,11 +217,13 @@ fn find_each(from: int, hi: int, want: int, mut starts: List[int], mut ends: Lis
 }
 
 /// The place among `patterns` of the one `text` spells, compiled when it is new.
-pub fn separator(mut r: Record, text: List[byte], mut n: pattern.Notes) -> int ! {invalid} {
+pub fn separator(mut r: Record, text: List[byte], folds: bool, mut n: pattern.Notes) -> int ! {
+    invalid,
+} {
     for i in 0..r.patterns.len {
-        if same(r.patterns[i].text, text) { return i }
+        if r.patterns[i].folds == folds && same(r.patterns[i].text, text) { return i }
     }
-    let p = pattern.compile(text, mut n)?
+    let p = pattern.compile(text, folds, mut n)?
     (mut r.patterns).push(copy p)
     r.patterns.len - 1
 }
