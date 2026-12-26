@@ -250,7 +250,7 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
         if known as int == c { return (c, i + 2) }
     }
     for operator in "yBwWsS<>`'".bytes() {
-        if operator as int == c && !n.strict {
+        if operator as int == c {
             if !inside { return (-1, i + 2) }
             // gawk makes \y the engine's \b before it reads the brackets.
             return (if c == 121 then 98 else c, i + 2)
