@@ -826,6 +826,7 @@ fn choose(mut k: Maker, at: int, n: int) {
         let to = label(mut k)
         if kind_of(k, part) == parse.DEFAULT {
             otherwise = to
+            emit(mut k, JUMP, -1, to, 0)
         } else {
             let constant = child(k, part, 0)
             let own = hidden(mut k, 0, line)
