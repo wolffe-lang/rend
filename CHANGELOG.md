@@ -39,3 +39,5 @@
 - A run that is stopped says why before its commands are closed, and a call of a function
   that is not there is told of as that when it is given an array.
 - A wrong `&&`, `||` or `?` at the end of a line is told of by the line gawk names.
+- Warnings, as gawk gives them, of a pattern on the left of `~`, as an argument of a
+  function, and as the first argument of `match`.
