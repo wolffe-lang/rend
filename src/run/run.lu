@@ -4308,6 +4308,12 @@ fn one_item(
     mut out: List[byte],
 ) -> int ! {halt} {
     let item = program.items[k]
+    // What goes wrong between two records is told with the line of the last rule looked at.
+    m.line = program.nodes[item].line
+    if program.nodes[item].kind == parse.BEGINFILE {
+        // No record is read yet, whatever the rule before this one has made of $0.
+        record.set_whole(mut m.record, List[byte](), record.TEXT, 0.0)
+    }
     if program.nodes[item].kind == parse.RULE && !chosen(program, mut m, mut out, mut s, k)? {
         return GO
     }
@@ -4359,6 +4365,8 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
             var left = TURN
             while more && left > 0 && s.bytes < TURN_BYTES {
                 left -= 1
+                // No rule is running.
+                m.section = 0
                 more = read_main(program, mut m, mut out, mut s, false, mut none) else |e| match e {
                     io => {
                         let name = str_from_utf8(m.texts[m.file_at]) else "?"
@@ -4559,7 +4567,6 @@ fn greet(
 ) -> int ! {halt} {
     if !has_item(program, parse.BEGINFILE) { return GO }
     begin_file(mut m, name)
-    record.set_whole(mut m.record, List[byte](), record.TEXT, 0.0)
     hook(program, mut m, mut out, mut s, parse.BEGINFILE)?
 }
 
@@ -4661,7 +4668,10 @@ fn read_main(
         }
         if m.reading {
             m.reading = false
+            let line = m.line
             let _code = hook(program, mut m, mut out, mut s, parse.ENDFILE)?
+            // A `getline` goes on from its own line.
+            if m.section != 0 { m.line = line }
         }
         if !open_next(program, mut m, mut out, mut s)? { return false }
     }
