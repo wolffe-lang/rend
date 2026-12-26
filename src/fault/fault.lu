@@ -115,6 +115,22 @@ fn over(mut out: List[byte], head: str, s: Source, p: parse.Program) {
     show(mut out, head, s, lines, where, true, bytes_of(INCOMPLETE))
 }
 
+// The place after the blanks, comments and newlines at `from`, and how many newlines those are.
+fn past_lines(text: List[byte], from: int) -> (int, int) {
+    var i = from
+    var lines = 0
+    while i < text.len {
+        let c = text[i] as int
+        if c == 35 {
+            i = line_end(text, i)
+            continue
+        }
+        if c == 10 { lines += 1 } else if c != 32 && c != 9 && c != 13 { break }
+        i += 1
+    }
+    (i, lines)
+}
+
 // Whether gawk looks past a token to know that it is over.
 fn looks_on(token: List[byte]) -> bool {
     if token.len == 0 { return false }
@@ -197,16 +213,26 @@ pub fn told(p: parse.Program, sources: List[Source], name: str, said: int) -> Li
         show(mut out, head, s, number + 1, p.fault_at - 1, true, bytes_of(INCOMPLETE))
         return out
     }
-    if p.fault_note.len == 0 && p.fault_at + p.fault_text.len == s.text.len - 1 {
-        let own = s.file && !s.ended
-        let wants = p.fault_kind == lex.AND ||
-            p.fault_kind == lex.OR ||
-            p.fault_kind == lex.QUESTION
-        if wants || own && looks_on(p.fault_text) {
-            let line = if own then number else number + 1
+    let own = s.file && !s.ended
+    let wants = p.fault_kind == lex.AND || p.fault_kind == lex.OR || p.fault_kind == lex.QUESTION
+    if p.fault_note.len == 0 && wants {
+        // Newlines may follow these, and gawk is past them, and the comments before them,
+        // when it finds the token wrong.
+        let (after, lines) = past_lines(s.text, p.fault_at + p.fault_text.len)
+        if after == s.text.len {
+            let line = if own then number + lines - 1 else number + lines
             show(mut out, head, s, line, p.fault_at, true, bytes_of(INCOMPLETE))
-            return out
+        } else {
+            show(mut out, head, s, number + lines, p.fault_at, false, what)
         }
+        return out
+    }
+    if p.fault_note.len == 0 &&
+        own &&
+        p.fault_at + p.fault_text.len == s.text.len - 1 &&
+        looks_on(p.fault_text) {
+        show(mut out, head, s, number, p.fault_at, true, bytes_of(INCOMPLETE))
+        return out
     }
     show(mut out, head, s, number, p.fault_at, false, what)
     out
