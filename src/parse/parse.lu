@@ -253,9 +253,6 @@ struct Parser {
     called: List[int],
     used: List[int],
     parameters: List[int],
-    /// The lines of `next` and `nextfile` where they may not be, twice each, and one more
-    /// for `nextfile`; they are told of when the rule is over.
-    out_of_place: List[int],
 }
 
 fn advance(mut p: Parser, text: List[byte]) -> () ! {halt} {
@@ -273,6 +270,22 @@ fn misplaced(mut p: Parser, line: int) {
     } else if p.scan.kind == lex.CONTINUE && p.loops == 0 {
         error(mut p, line, "`continue' is not allowed outside a loop")
     }
+}
+
+// gawk has read the word after a statement when it looks at the statement, and has told of
+// a `break` or a `continue` there.
+fn seen(mut p: Parser) {
+    let before = p.out.errors.len
+    let line = p.scan.token_line
+    misplaced(mut p, line)
+    p.told = p.out.errors.len > before
+}
+
+// `next` or `nextfile` in a rule that has no record.
+fn unusable(mut p: Parser, line: int, what: str) {
+    seen(mut p)
+    let word = section_word(p.section)
+    error(mut p, line, "`{what}' used in {word} action")
 }
 
 fn fail(mut p: Parser, text: List[byte], fault: int) {
@@ -1201,11 +1214,7 @@ fn switch_statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
     p.switches -= 1
     advance(mut p, text)?
     newlines(mut p, text)?
-    // gawk has read the next word when it looks at the constants.
-    let next = p.scan.token_line
-    let before = p.out.errors.len
-    misplaced(mut p, next)
-    p.told = p.out.errors.len > before
+    seen(mut p)
     doubled(mut p, kids)
     add(mut p, SWITCH, 0, line, kids)
 }
@@ -1294,13 +1303,15 @@ fn statement(mut p: Parser, text: List[byte]) -> int ! {halt} {
         misplaced(mut p, line)
         word(mut p, text, CONTINUE)?
     } else if p.scan.kind == lex.NEXT {
-        if p.section != 0 { (mut p.out_of_place).push(p.scan.token_line * 2 + 0) }
-        word(mut p, text, NEXT)?
+        let line = p.scan.token_line
+        let node = word(mut p, text, NEXT)?
+        if p.section != 0 { unusable(mut p, line, "next") }
+        node
     } else if p.scan.kind == lex.NEXTFILE {
-        if p.section != 0 && p.section != BEGINFILE {
-            (mut p.out_of_place).push(p.scan.token_line * 2 + 1)
-        }
-        word(mut p, text, NEXTFILE)?
+        let line = p.scan.token_line
+        let node = word(mut p, text, NEXTFILE)?
+        if p.section != 0 && p.section != BEGINFILE { unusable(mut p, line, "nextfile") }
+        node
     } else if p.scan.kind == lex.EXIT {
         leaving(mut p, text, EXIT)?
     } else if p.scan.kind == lex.RETURN {
@@ -1504,12 +1515,6 @@ fn rule(mut p: Parser, text: List[byte]) -> int ! {halt} {
             return add(mut p, section, 0, line, [nothing])
         }
         let action = block(mut p, text)?
-        for i in 0..p.out_of_place.len {
-            let which = if p.out_of_place[i] % 2 == 1 then "nextfile" else "next"
-            let place = p.out_of_place[i] / 2
-            error(mut p, place, "`{which}' used in {word} action")
-        }
-        (mut p.out_of_place).reset()
         p.section = 0
         return add(mut p, section, 0, line, [action])
     }
@@ -1613,7 +1618,6 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]]) -> Program {
         called: List[int](),
         used: List[int](),
         parameters: List[int](),
-        out_of_place: List[int](),
     }
     for name in taken {
         let index = lex.name_index(mut p.out.pools, name, 0, name.len)
