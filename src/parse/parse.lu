@@ -862,7 +862,7 @@ fn arity(name: str) -> (int, int) {
         "lshift" | "rshift" => (202, 2),
         "sprintf" => (99, 99),
         "strftime" => (3, 3),
-        "mktime" => (101, 2),
+        "mktime" => (102, 2),
         "fflush" | "length" | "srand" => (1, 1),
         "rand" | "systime" => (0, 0),
         _ => (101, 1),
