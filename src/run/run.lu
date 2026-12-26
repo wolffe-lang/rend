@@ -4310,7 +4310,7 @@ fn one_item(
     let item = program.items[k]
     // What goes wrong between two records is told with the line of the last rule looked at.
     m.line = program.nodes[item].line
-    if program.nodes[item].kind == parse.BEGINFILE {
+    if program.nodes[item].kind == parse.BEGINFILE && m.nr == 0.0 {
         // No record is read yet, whatever the rule before this one has made of $0.
         record.set_whole(mut m.record, List[byte](), record.TEXT, 0.0)
     }
