@@ -3755,7 +3755,7 @@ fn assign_special(
                 record.BYTE
             }
             m.record.record_pattern = k
-            if text.len == 1 || text.len > 1 && first { m.record.record_byte = text[0] }
+            if text.len == 1 || text.len > 1 && first { m.record.record_byte = text[text.len - 1] }
         }
     }
 }
