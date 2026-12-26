@@ -891,7 +891,7 @@ fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[in
     }
     if name == "match" && kind_of(p, kids[0]) == REGEX && !p.matched {
         // It is said once, and not where.
-        p.matched = true
+        p.matched = false
         warn(mut p, -1, "match: regexp constant as first argument is probably not what you want")
     }
     if name == "index" && kind_of(p, kids[1]) == REGEX {
