@@ -2731,7 +2731,7 @@ fn ranks(items: Items, way: int, a: int, b: int) -> f64 {
             order(items.texts[a], items.texts[b]) as f64
         }
     }
-    if c == 0.0 && (way == BY_NUMBER || way == BY_TEXT) {
+    if way == BY_TEXT {
         c = order(items.texts[a], items.texts[b]) as f64
     }
     if c == 0.0 { c = order(items.keys[a], items.keys[b]) as f64 }
