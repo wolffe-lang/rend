@@ -396,7 +396,8 @@ Then sorting, the bit functions and `strtonum`.
   it, is refused.
 - `and`, `or`, `xor`, `compl`, `lshift` and `rshift` work on 64 bits. A double has room for 53
   of them, and gawk keeps those from the lowest that is set, not the highest:
-  `or(2 ^ 60, 1)` is 1.
+  `or(2 ^ 60, 1)` is 1. A number of 2^64 or more has none of its bits set, as in the reference,
+  which is an x86-64 build. C leaves this to the processor: gawk on ARM sets them all.
 - `strtonum` reads `011` as octal in a text, and as 11 in input that looks like a number.
 
 Cases: 151 by hand, 109 of them written before the code.

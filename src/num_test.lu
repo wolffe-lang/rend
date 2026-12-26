@@ -128,6 +128,8 @@ fn main() {
     assert(num.from_word(num.flipped(num.word(1.0))) == 18014398509481982.0)
     assert(num.from_word(num.shifted(num.word(1.0), 63, true)) == 9223372036854775808.0)
     assert(num.from_word(num.shifted(num.word(9223372036854775808.0), 40, false)) == 8388608.0)
-    assert(num.from_word(num.word(1e30)) == 9007199254740991.0 && num.word(0.9).low == 0)
+    assert(num.from_word(num.word(1e30)) == 0.0 && num.word(0.9).low == 0)
+    assert(num.from_word(num.word(18446744073709551616.0)) == 0.0)
+    assert(num.from_word(num.word(18446744073709549568.0)) == 18446744073709549568.0)
     print("num: ok")
 }
