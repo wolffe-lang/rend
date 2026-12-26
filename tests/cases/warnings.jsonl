@@ -1,0 +1,140 @@
+{"name":"warn-001","argv":["BEGIN { print \"a\" ~ /+\\q/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-002","argv":["BEGIN { print \"a\" ~ /(\\q/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-003","argv":["BEGIN { print \"a\" ~ /+\\y/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-004","argv":["BEGIN { r = \"+\\\\q\"; print \"a\" ~ r }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-005","argv":["BEGIN { print \"a\" ~ /a{99999}\\q/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-006","argv":["BEGIN { print \"a\" ~ /\\q+)[[:x:]]\\q\\z/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-007","argv":["BEGIN { print \"a\" ~ /+[\\q]/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-008","argv":["BEGIN { printf; print 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-009","argv":["BEGIN { x = sprintf(); print x \"|\" }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-010","argv":["BEGIN { printf > \"o\"; print 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-011","argv":["BEGIN { printf() }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-012","argv":["BEGIN { printf | \"cat\" }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-013","argv":["BEGIN { nofunc(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-014","argv":["BEGIN { nofunc(1, /a/, /b/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-015","argv":["function f(x) { print x } BEGIN { f(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-016","argv":["function f(x) { print x } BEGIN { f((/a/)) ; f(!/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-017","argv":["BEGIN { if (0) nofunc(/a/); print 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-018","argv":["BEGIN { x = 1 ? }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-019","argv":["{ x = ?"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-020","argv":["{ x = 1 ? 2 :"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-021","argv":["BEGIN { x = 1 &&"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-022","argv":["BEGIN { x = 1 ? 2 : 3"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-023","argv":["BEGIN { x = 1,"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-024","argv":["BEGIN { f(1,\n/a/,\n2\n) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-025","argv":["BEGIN { f(1,\n/a/)\n}\nfunction f(a, b) { }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-026","argv":["BEGIN { print \"\\q\"; f(/\\z/, /b/); print \"\\w\" }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-027","argv":["BEGIN { f(/a/)\n f(/b/); x = ) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-028","argv":["BEGIN { f(/a/); g(/a/) }\nfunction g(g) { }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-029","argv":["BEGIN { f(/a/ , (/b/), /c/ ~ 1, /d/ \"\", -/e/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-030","argv":["BEGIN { f(/a/) } function f(x) { x[1] }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-031","argv":["BEGIN { length(/a/); substr(/a/, 1); toupper(/a/); x = sprintf(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-032","argv":["BEGIN { do\n; } }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-033","argv":["BEGIN { if (1) else\n }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-034","argv":["BEGIN { x = in ?\n }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-035","argv":["BEGIN { printf; print 1 > \"o\"; printf > \"o\" }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-036","argv":["BEGIN { printf | \"cat\"; printf > \"o\"; print close(\"o\"), close(\"cat\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-037","argv":["BEGIN { /a/ ~ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-038","argv":["BEGIN { /a/ !~ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-039","argv":["BEGIN { 1 ~ /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-040","argv":["BEGIN { (/a/) ~ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-041","argv":["BEGIN { /a/ ~ /b/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-042","argv":["BEGIN { x = /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-043","argv":["BEGIN { x += /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-044","argv":["BEGIN { $0 = /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-045","argv":["BEGIN { x[1] = /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-046","argv":["BEGIN { /a/ < 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-047","argv":["BEGIN { 1 < /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-048","argv":["BEGIN { 1 == /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-049","argv":["BEGIN { /a/ == /b/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-050","argv":["BEGIN { /a/ in b }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-051","argv":["BEGIN { /a/ + 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-052","argv":["BEGIN { 1 + /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-053","argv":["BEGIN { /a/ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-054","argv":["BEGIN { 1 /a/ 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-055","argv":["BEGIN { !/a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-056","argv":["BEGIN { -/a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-057","argv":["BEGIN { /a/ && 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-058","argv":["BEGIN { 1 && /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-059","argv":["BEGIN { /a/ ? 1 : 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-060","argv":["BEGIN { 1 ? /a/ : 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-061","argv":["BEGIN { print /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-062","argv":["BEGIN { print 1, /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-063","argv":["BEGIN { printf /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-064","argv":["BEGIN { b[/a/] }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-065","argv":["BEGIN { (1, /a/) in b }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-066","argv":["BEGIN { delete b[/a/] }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-067","argv":["BEGIN { $/a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-068","argv":["BEGIN { if (/a/) 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-069","argv":["BEGIN { while (/a/) 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-070","argv":["BEGIN { x = y = /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-071","argv":["BEGIN { x = (/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-072","argv":["BEGIN { x = !/a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-073","argv":["BEGIN { x = /a/ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-074","argv":["BEGIN { \"cat\" | getline x; /a/ | getline }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-075","argv":["BEGIN { getline < /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-076","argv":["BEGIN { print 1 > /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-077","argv":["BEGIN { split(\"a\", q, /a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-078","argv":["BEGIN { split(/a/, q) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-079","argv":["BEGIN { substr(\"a\", /a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-080","argv":["BEGIN { index(/a/, \"a\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-081","argv":["BEGIN { return }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-082","argv":["BEGIN { x ~ y ~ /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-083","argv":["BEGIN { /a/ ~ 1 ~ 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-084","argv":["BEGIN { (/a/ ~ 1) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-085","argv":["BEGIN { x = /a/ ~ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-086","argv":["BEGIN { /a/ ^ 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-087","argv":["BEGIN { 2 ^ /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-088","argv":["BEGIN { /a/ % 2 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-089","argv":["BEGIN { length /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-090","argv":["BEGIN { printf \"%s\", /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-091","argv":["BEGIN { print (1)(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-092","argv":["BEGIN { print(/a/, 1) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-093","argv":["BEGIN { exit /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-094","argv":["BEGIN { for (x = /a/; 0;) 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-095","argv":["BEGIN { system(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-096","argv":["BEGIN { close(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-097","argv":["BEGIN { 1 <= /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-098","argv":["BEGIN { 1 != /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-099","argv":["BEGIN { /a/ >= 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-100","argv":["BEGIN { print 1 < /a/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-101","argv":["BEGIN { (/a/) == 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-102","argv":["BEGIN { x = /a/ ; x = /b/ ~ 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-103","argv":["BEGIN { for (;/a/;) break }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-104","argv":["BEGIN { switch (/a/) { case 1: 1 } }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-105","argv":["BEGIN { gsub(/a/, /b/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-106","argv":["BEGIN { sub(/a/, \"x\", /b/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-107","argv":["BEGIN { match(/a/, \"a\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-108","argv":["BEGIN { sprintf(\"%s\", /a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-109","argv":["BEGIN { atan2(/a/, 1) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-110","argv":["BEGIN { f(/a/ /b/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-111","argv":["BEGIN { int(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-112","argv":["BEGIN { a = 1; a -= /x/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-113","argv":["BEGIN { a ^= /x/ }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-114","argv":["function f() { return /a/ } BEGIN { f() }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-115","argv":["/a/ ~ 1"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-116","argv":["/a/, /b/"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-117","argv":["/a/ == 1"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-118","argv":["BEGIN { x =\\\n/a/\n}"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-119","argv":["BEGIN { x ~ /b/ ||\n/a/ \\\n~\\\n1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-120","argv":["BEGIN { print 1; match(/a/, \"a\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-121","argv":["BEGIN { match(/a/, \"a\"); match(/b/, \"b\"); print \"\\q\"; x = ) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-122","argv":["BEGIN { match(/a/, \"a\"); print \"\\q\"; f(/a/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-123","argv":["BEGIN { if (0) match(/a/, \"a\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-124","argv":["function f() { match(/a/, \"a\") } BEGIN { print 1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-125","argv":["BEGIN { match(/a/ ~ 1, \"a\"); match((/a/), \"a\"); match(/\\q/, /\\z/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-126","argv":["BEGIN { f(g(/a/), /b/) } function f(a, b) { } function g(x) { }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-127","argv":["function f(f) { } BEGIN { match(/a/, \"a\") }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-128","argv":["BEGIN { x[/a/ ~ 1]; f(1 ~ 2, /a/ ~ /b/) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-129","argv":["BEGIN { x = 1\n x = /a/ \\\n ~ 1; y = /a/\\\n~\\\n1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-130","argv":["BEGIN { x = f(1,\n /a/\n); ) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-131","argv":["BEGIN { x = f(/a/ \\\n\n) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-132","argv":["BEGIN { x = f(/a/ \\\n) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-133","argv":["BEGIN { print \"x\" > \"f\"; printf \"%d\" }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-134","argv":["BEGIN { f(/a/,\n1) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-135","argv":["BEGIN { f(/a/,\n1,\n/b/,\n3) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-136","argv":["BEGIN { f(/a/, g(1,\n2)) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-137","argv":["BEGIN { f(\\\n/a/\\\n, 1) }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-138","argv":["BEGIN { f(/a/,\n2 +\\\n1)\n }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-139","argv":["BEGIN { /a/ ~ 1 ; /a/ ~\\\n1 }"],"section":"warnings","stdin":{"text":"in\n"}}
+{"name":"warn-140","argv":["BEGIN { /a/ ~ x[\\\n1] }"],"section":"warnings","stdin":{"text":"in\n"}}

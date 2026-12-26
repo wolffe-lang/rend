@@ -48,6 +48,9 @@ m10-files.jsonl: seeded programs with BEGINFILE, ENDFILE, RT and ERRNO.
 
 m10-switch.jsonl: seeded programs of switches in loops, in functions and in each other.
 
+m10-warnings.jsonl: patterns where a value is wanted, strange escapes in them, and calls of
+functions there are not.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -762,6 +765,37 @@ def switches():
         yield dict(name='m10-w-%04d' % k, argv=['function f(v) { switch (v) { case 2: return "two"; case /a/: return v; case 0: n += 2 } return v + 1 }\n' + main], stdin=dict(text=lines), section='m10-switch')
 
 
+TOLD_FLOOR = 600
+
+
+def told():
+    """Patterns where a value is wanted, strange escapes in them, and calls of functions there are not."""
+    rng = Seeded(0x746F6C64)
+
+    def one(deep):
+        k = rng.below(11 if deep else 5)
+        if k == 0: return '/%s/' % rng.of(['a', 'b+', '\\q', '\\z[\\q]', '', 'x|y'])
+        if k == 1: return rng.of(['1', 'x', '$1', '"a"', '"\\w"'])
+        if k == 2: return '(%s)' % one(0)
+        if k in (3, 4): return rng.of(['/a/', '/b/', 'x', 'a[1]'])
+        if k in (5, 6): return '%s %s %s' % (one(0), rng.of(['~', '!~']), one(0))
+        if k == 7: return 'match(%s, %s)' % (one(0), one(0))
+        parts = [one(deep - 1) for _ in range(1 + rng.below(3))]
+        return '%s(%s)' % (rng.of(['f', 'g', 'g']), rng.of([', ', ',\n']).join(parts))
+    seen = set()
+    while len(seen) < TOLD_FLOOR:
+        body = '; '.join('y = %s' % one(2) if rng.below(2) else 'if (n > %d) print %s' % (rng.below(2), one(2)) for _ in range(1 + rng.below(3)))
+        end = rng.below(12)
+        if end == 0: body += '; y = )'
+        if end == 1: body += '; print "a" ~ /%s/' % rng.of(['+\\q', '\\q(', '*[\\z]', 'a{99999}\\k'])
+        if end == 2: body += '; y = %s %s\n\n 1' % (rng.of(['', '1 +', '(']), rng.of(['&&', '||', '?']))
+        if end == 3: body += '; print "o"; printf "%d"'
+        source = 'function g(a, b, c) { n++; return a b } { %s }' % body
+        if source in seen: continue
+        seen.add(source)
+        yield dict(name='m10-t-%04d' % len(seen), argv=[source], stdin=dict(text='a b\nb\n'), section='m10-warnings')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -782,6 +816,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
           (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR), (CASES / 'm10-ignorecase.jsonl', caseless, CASELESS_FLOOR),
               (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR), (CASES / 'm10-switch.jsonl', switches, SWITCH_FLOOR),
+          (CASES / 'm10-warnings.jsonl', told, TOLD_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
