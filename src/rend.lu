@@ -110,10 +110,6 @@ fn main() -> int {
         let read = steps.lower_program(take program)
         var machine = run.new(read, name)
         machine.sources = copy sources
-        run.given(read, mut machine, sources, o.before, List[List[byte]]()) else |_| {
-            eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
-            return 2
-        }
         let wrong = run.prepare(read, mut machine)
         if wrong > 0 {
             eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
@@ -143,19 +139,16 @@ fn main() -> int {
     let program = steps.lower_program(take program)
     var machine = run.new(program, name)
     machine.sources = copy sources
+    let wrong = run.prepare(program, mut machine)
+    if wrong > 0 {
+        eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
+        return wrong
+    }
     var out = List[byte]()
     var status = 0
     var arguments = [name.bytes()]
     for text in o.rest { (mut arguments).push(copy text) }
-    // gawk does what `-v` and `-F` say before it reads the program, and warns in that order.
     run.given(program, mut machine, sources, o.before, arguments) else |_| { status = 2 }
-    if status == 0 {
-        let wrong = run.prepare(program, mut machine)
-        if wrong > 0 {
-            eprint("{name}: {str_from_utf8(machine.problem) else "?"}")
-            return wrong
-        }
-    }
     if status == 0 { run.run(program, mut machine, mut out) else |_| { status = 2 } }
     // What was printed before a run stopped is still written, and before the message; the
     // files and commands are closed after it, as gawk does.
