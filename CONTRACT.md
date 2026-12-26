@@ -438,6 +438,10 @@ Then `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
 - `BEGINFILE` runs for a file that cannot be opened, and for a directory. `nextfile` there goes
   on without a word and without `ENDFILE`.
 - A message about a file has the line of the last rule looked at, as gawk's has.
+- The words gawk adds to POSIX, these two, `switch`, `case`, `default` and its own functions,
+  may be names of parameters, and are only that in the function. gawk 5.4.2 takes the first
+  word after the function so too, past newlines and a semicolon, and so does rend: a
+  `BEGINFILE` rule right behind a function with a parameter `BEGINFILE` is a pattern.
 
 Cases: 166 by hand and 500 generated from a seed. They were written before the code, but for
 37 about lines and `$0`, which came after its first run.
