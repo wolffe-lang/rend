@@ -337,6 +337,8 @@ What was measured, for the manual does not say it:
 - Reading stops at the first syntax error, with the line and a caret under the token that
   is wrong. Before it come the errors that do not stop the reading: a name used as a
   function and as a variable, `next` in `BEGIN`, `break` outside a loop.
+- After `&&`, `||` and `?` a line may end. When one of them is what is wrong, the line told
+  of is the one the text goes on at, and at the end of the text that it is not whole.
 - What is missing at the end is told of in one of two ways, by whether the text is a
   file, whether that ends with a newline, and what its last token was.
 - `src/fault/fault.lu` holds all of these words; the lexer and the parser say only what
