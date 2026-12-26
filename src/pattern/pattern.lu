@@ -7,6 +7,7 @@
 //! all: whether it can depends only on being at the start, at the end, after a
 //! word's byte and before one, so sixteen bits say it for every place.
 
+use lex
 use re
 use short
 
@@ -34,6 +35,8 @@ pub struct Pattern {
     /// Where in `spelled` each of those ends, and where each group of its own begins.
     shorts: List[int],
     opens: List[int],
+    /// The letters of its odd escapes when one is warned of at each reading, else none.
+    told: List[byte],
 }
 
 /// What compiling had to say.
@@ -230,8 +233,9 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
         if j == i + 2 { (mut n.letters).push(c as byte) }
         if j == i + 2 { return (c, j) }
         if c == 117 && value > 127 {
-            n.later = true
-            refuse(mut n, "\\u for a character past 7F")?
+            // The C locale has no such character: gawk warns and takes a plain `?`.
+            (mut n.letters).push(lex.BEYOND as byte)
+            return (63, j)
         }
         return (value, j)
     }
@@ -258,6 +262,19 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
     }
     (mut n.letters).push(c as byte)
     (c, i + 2)
+}
+
+/// Whether an odd escape is warned of each time it is read: a `\x` or `\u` without digits
+/// and a `\u` that names no character. The others are told of once a letter.
+pub fn always_told(letter: byte) -> bool {
+    letter as int == lex.BEYOND || letter as int == 120 || letter as int == 117
+}
+
+fn each_time(letters: List[byte]) -> bool {
+    for letter in letters {
+        if always_told(letter) { return true }
+    }
+    false
 }
 
 // The letters after a backslash that mean nothing special, in all of a pattern.
@@ -466,10 +483,13 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
         var c = at(text, i)
         let begins = r.out.len
         var after = i + 1
-        // An escape that spells an operator by its number is that operator.
+        // An escape that spells an operator by its number is that operator; the `?` for a
+        // character there is not is only a `?`.
         if c == 92 {
             let letter = at(text, i + 1)
+            let odd = n.letters.len
             let (value, next) = escape(text, i, false, mut n)?
+            let missing = n.letters.len > odd && n.letters[odd] as int == lex.BEYOND
             after = next
             if value < 0 {
                 if letter == 119 || letter == 87 || letter == 115 || letter == 83 {
@@ -485,7 +505,7 @@ fn translate(text: List[byte], mut r: Reader, mut n: Notes) -> int ! {invalid} {
                 continue
             }
             let numbered = is_digit(letter) && letter < 56 || after > i + 2
-            if !numbered {
+            if !numbered || missing {
                 plain(mut r.out, value)
                 atom(mut r, begins, 0, false)
                 i = after
@@ -628,6 +648,7 @@ pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invali
         ends: ends,
         shorts: r.shorts,
         opens: r.opens,
+        told: if each_time(n.letters) then copy n.letters else List[byte](),
         text: copy text,
         folds: folds,
         regex: regex,

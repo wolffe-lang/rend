@@ -201,8 +201,6 @@ pub struct Pools {
     /// Beside each raw of a string constant, the string it stands for; empty
     /// for the other constants.
     strings: List[List[byte]],
-    /// Beside each raw, whether it holds a `\u` this does not read: one past 7F.
-    unread: List[bool],
     /// The letters of escapes in strings that stand for nothing but themselves, which
     /// are warned of; the raw each is in, and its line.
     odd: List[byte],
@@ -251,6 +249,10 @@ pub struct Scan {
 /// The kind of a fault that is about a place, not about the token there.
 pub const NOTED: int = -1
 
+/// Stands among the letters of odd escapes for a `\u` that names no character there is.
+/// A newline after a backslash is never odd itself.
+pub const BEYOND: int = 10
+
 /// The kind of a fault that is told of without showing the place.
 pub const ALONE: int = -2
 
@@ -259,7 +261,6 @@ pub fn pools_new() -> Pools {
     Pools {
         raws: List[List[byte]](),
         strings: List[List[byte]](),
-        unread: List[bool](),
         odd: List[byte](),
         odd_in: List[int](),
         odd_line: List[int](),
@@ -518,10 +519,9 @@ fn escape(c: int) -> int {
     }
 }
 
-fn constant(mut p: Pools, raw: List[byte], decoded: List[byte], unread: bool) -> int {
+fn constant(mut p: Pools, raw: List[byte], decoded: List[byte]) -> int {
     (mut p.raws).push(raw)
     (mut p.strings).push(decoded)
-    (mut p.unread).push(unread)
     p.raws.len - 1
 }
 
@@ -564,12 +564,11 @@ fn hex_value(c: int) -> int {
 fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     let first = s.start + 1
     var out = List[byte]()
-    var unread = false
     var i = first
     while i < text.len {
         let c = text[i] as int
         if c == 34 {
-            let index = constant(mut p, slice(text, first, i), out, unread)
+            let index = constant(mut p, slice(text, first, i), out)
             set(mut s, STRING, index, i + 1)
             return
         }
@@ -630,7 +629,13 @@ fn string(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
                 j += 1
             }
             if j > i + 2 {
-                if code > 255 || after == 117 && code > 127 { unread = true }
+                // The C locale has no character past 7F: gawk warns and gives a `?`.
+                if after == 117 && code > 127 {
+                    (mut p.odd).push(BEYOND as byte)
+                    (mut p.odd_in).push(p.raws.len)
+                    (mut p.odd_line).push(s.line)
+                    code = 63
+                }
                 (mut out).push((code & 255) as byte)
                 i = j
                 continue
@@ -712,7 +717,7 @@ pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
             continue
         }
         if c == 47 {
-            let index = constant(mut p, slice(text, first, i), List[byte](), false)
+            let index = constant(mut p, slice(text, first, i), List[byte]())
             set(mut s, REGEX, index, i + 1)
             return
         }
@@ -994,7 +999,7 @@ pub fn next(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
     if is_letter(b) { return word(mut s, text, mut p)? }
     if is_digit(b) || c == 46 && i + 1 < text.len && is_digit(text[i + 1]) {
         let end = number_end(text, i, s.strict)
-        let index = constant(mut p, slice(text, i, end), List[byte](), false)
+        let index = constant(mut p, slice(text, i, end), List[byte]())
         set(mut s, NUMBER, index, end)
         return
     }

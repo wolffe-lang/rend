@@ -137,8 +137,14 @@ pub struct Machine {
     late: List[bool],
     /// Whether each item's range is open.
     open: List[bool],
-    /// The letters of escapes in patterns already warned of.
+    /// The letters of escapes in patterns already warned of, and those in strings.
     letters: List[byte],
+    strings_told: List[byte],
+    /// Where a pattern made from a string is used, once one there was warned of: the last
+    /// text and, as bits, with which of letters' cases apart and alike it was read. Of
+    /// each node, which of these it is, or -1.
+    reread: List[Reread],
+    reread_of: List[int],
     /// The names of each bare `[:name:]` already warned of.
     classes_told: List[str],
     nr: f64,
@@ -252,7 +258,6 @@ fn unkept(name: List[byte]) -> bool {
 fn unrun(program: parse.Program, at: int) -> bool {
     let kind = program.nodes[at].kind
     let value = program.nodes[at].value
-    if kind == parse.STRING { return program.pools.unread[value] }
     if names_variable(kind) && !program.strict {
         let name = copy program.pools.names[value]
         // Of PROCINFO only how loops go and how a time is written are kept.
@@ -672,6 +677,11 @@ fn first_link(program: parse.Program, at: int) -> int {
     link
 }
 
+struct Reread {
+    text: List[byte],
+    cases: int,
+}
+
 /// A machine at the start of a run.
 pub fn new(program: parse.Program, name: str) -> Machine {
     var m = Machine {
@@ -717,6 +727,9 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         late: List[bool](),
         open: List[bool](),
         letters: List[byte](),
+        strings_told: List[byte](),
+        reread: List[Reread](),
+        reread_of: List[int](),
         classes_told: List[str](),
         nr: 0.0,
         fnr: 0.0,
@@ -785,6 +798,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
                 program.nodes[at].count > 1
         let sets = setting[at] || calls && calling[at]
         (mut m.late).push(joins && sets)
+        (mut m.reread_of).push(-1)
         (mut m.above).push(-1)
         if chains(kind) {
             let left = child(program, at, 0)
@@ -948,8 +962,20 @@ fn bare_class(text: List[byte]) -> str {
     ""
 }
 
-// Say once what is odd about the escapes in a pattern.
-fn escapes(mut m: Machine, n: pattern.Notes, text: List[byte], line: int) {
+// Say what comes at each reading of an escape, if this is one of those.
+fn said_again(m: Machine, where: str, letter: byte) -> bool {
+    if !pattern.always_told(letter) { return false }
+    if letter as int == lex.BEYOND {
+        eprint("{m.name}: {where}warning: invalid `\\u' escape sequence")
+    } else {
+        let shown = if letter as int == 120 then "x" else "u"
+        eprint("{m.name}: {where}warning: no hex digits in `\\{shown}' escape sequence")
+    }
+    true
+}
+
+// Say what is odd about the escapes in a pattern: most of it once a letter.
+fn escapes(mut m: Machine, letters: List[byte], text: List[byte], line: int) {
     let class = bare_class(text)
     var told = class.len == 0
     for before in m.classes_told { if before == class { told = true } }
@@ -960,15 +986,14 @@ fn escapes(mut m: Machine, n: pattern.Notes, text: List[byte], line: int) {
             "{m.name}: {where}warning: regexp component `[:{class}:]' should probably be `[[:{class}:]]'",
         )
     }
-    for letter in n.letters {
+    for letter in letters {
+        let where = place(m, line)
+        if said_again(m, where, letter) { continue }
         if holds(m.letters, letter) { continue }
         (mut m.letters).push(letter)
         let shown = str_from_utf8([letter]) else "?"
-        let where = place(m, line)
         let c = letter as int
-        if c == 120 || c == 117 {
-            eprint("{m.name}: {where}warning: no hex digits in `\\{shown}' escape sequence")
-        } else if c == 56 || c == 57 {
+        if c == 56 || c == 57 {
             eprint(
                 "{m.name}: {where}warning: regexp escape sequence `\\{shown}' treated as plain `{shown}'",
             )
@@ -987,32 +1012,21 @@ fn holds(list: List[byte], b: byte) -> bool {
     false
 }
 
-// Say what is odd about the escapes in the program's string number `raw`, once a
-// letter; a `\x` or `\u` without digits is said each time.
-fn odd_escapes(
-    program: parse.Program,
-    mut said: List[byte],
-    m: Machine,
-    raw: int,
-    from: int,
-) -> int {
+// Say that an escape in a string is odd, most of them once a letter.
+fn odd_escape(mut m: Machine, where: str, letter: byte) {
+    if said_again(m, where, letter) || holds(m.strings_told, letter) { return }
+    (mut m.strings_told).push(letter)
+    let shown = str_from_utf8([letter]) else "?"
+    eprint("{m.name}: {where}warning: escape sequence `\\{shown}' treated as plain `{shown}'")
+}
+
+// Say what is odd about the escapes in the program's string number `raw`.
+fn odd_escapes(program: parse.Program, mut m: Machine, raw: int, from: int) -> int {
     var k = from
     while k < program.pools.odd.len && program.pools.odd_in[k] == raw {
-        let letter = program.pools.odd[k]
-        let line = program.pools.odd_line[k]
+        let where = source(m, program.pools.odd_line[k])
+        odd_escape(mut m, where, program.pools.odd[k])
         k += 1
-        let shown = str_from_utf8([letter]) else "?"
-        if letter as int == 120 || letter as int == 117 {
-            eprint(
-                "{m.name}: {source(m, line)}warning: no hex digits in `\\{shown}' escape sequence",
-            )
-            continue
-        }
-        if holds(said, letter) { continue }
-        (mut said).push(letter)
-        eprint(
-            "{m.name}: {source(m, line)}warning: escape sequence `\\{shown}' treated as plain `{shown}'",
-        )
     }
     k
 }
@@ -1030,17 +1044,16 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
     for at in 0..program.nodes.len {
         if program.nodes[at].kind == parse.REGEX { used[program.nodes[at].value] = at }
     }
-    var said = List[byte]()
     var odd = 0
     for raw in 0..used.len {
         remarks(program, mut m, raw)
-        odd = odd_escapes(program, mut said, m, raw, odd)
+        odd = odd_escapes(program, mut m, raw, odd)
         if used[raw] < 0 { continue }
         let node = copy program.nodes[used[raw]]
         let text = copy program.pools.raws[raw]
         var n = pattern.notes(m.strict)
         let p = pattern.compile(text, false, mut n) else |_| {
-            escapes(mut m, n, text, node.line)
+            escapes(mut m, n.letters, text, node.line)
             if n.later {
                 stop(
                     mut m,
@@ -1052,7 +1065,7 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
             stop(mut m, "{source(m, node.line)}error: {n.problem}: /{shown}/") else |_| {}
             return 1
         }
-        escapes(mut m, n, text, node.line)
+        escapes(mut m, n.letters, text, node.line)
         m.pattern_of[node.value] = m.patterns.len
         (mut m.patterns).push(p)
     }
@@ -2009,12 +2022,12 @@ fn wanted(
     if program.nodes[at].kind == parse.REGEX {
         let raw = program.nodes[at].value
         if m.folds && m.folded_of[raw] < 0 {
-            // What compiling has to say it has said.
             var n = pattern.notes(m.strict)
             let p = pattern.compile(program.pools.raws[raw], true, mut n) else |_| {
                 refused(mut m, n, program.pools.raws[raw], program.nodes[at].line)?
                 return halt
             }
+            escapes(mut m, p.told, p.text, program.nodes[at].line)
             m.folded_of[raw] = m.patterns.len
             // It outlasts the turn it was made in.
             (mut m.patterns).push(copy p)
@@ -2025,21 +2038,51 @@ fn wanted(
     }
     var text = List[byte]()
     append(program, mut m, mut output, mut s, at, mut text, false)?
-    made(mut m, mut s, text, program.nodes[at].line)?
+    made(mut m, mut s, text, at, program.nodes[at].line)?
 }
 
-// The pattern a text spells, as `wanted` gives it.
-fn made(mut m: Machine, mut s: pattern.Spaces, text: List[byte], line: int) -> int ! {halt} {
+// The pattern a text spells, as `wanted` gives it, for its use at a node.
+fn made(mut m: Machine, mut s: pattern.Spaces, text: List[byte], at: int, line: int) -> int ! {
+    halt,
+} {
+    let k = spelled(mut m, mut s, text, line)?
+    if m.reread_of[at] >= 0 || s.made[-1 - k].told.len > 0 {
+        read_again(mut m, s.made[-1 - k], at, line)
+    }
+    k
+}
+
+// gawk reads the pattern of a place again when its text is not the last one there, and
+// when letters' case begins to matter or stops; it keeps one reading of each.
+fn read_again(mut m: Machine, p: pattern.Pattern, at: int, line: int) {
+    let case = if m.folds then 2 else 1
+    let k = m.reread_of[at]
+    if k < 0 {
+        m.reread_of[at] = m.reread.len
+        // It outlasts the turn it was made in.
+        let first = Reread { text: copy p.text, cases: case }
+        (mut m.reread).push(copy first)
+    } else if order(m.reread[k].text, p.text) != 0 {
+        table.keep(mut m.reread[k].text, p.text)
+        m.reread[k].cases = case
+    } else {
+        if m.reread[k].cases & case != 0 { return }
+        m.reread[k].cases |= case
+    }
+    if p.told.len > 0 { escapes(mut m, p.told, p.text, line) }
+}
+
+fn spelled(mut m: Machine, mut s: pattern.Spaces, text: List[byte], line: int) -> int ! {halt} {
     for i in 0..s.made.len {
         if s.made[i].folds == m.folds && order(s.made[i].text, text) == 0 { return -1 - i }
     }
     var n = pattern.notes(m.strict)
     let p = pattern.compile(text, m.folds, mut n) else |_| {
-        escapes(mut m, n, text, line)
+        escapes(mut m, n.letters, text, line)
         refused(mut m, n, text, line)?
         return halt
     }
-    escapes(mut m, n, text, line)
+    if p.told.len == 0 { escapes(mut m, n.letters, text, line) }
     (mut s.beside).push(re.workspace_new(p.regex))
     (mut s.made).push(p)
     -s.made.len
@@ -3139,7 +3182,7 @@ fn split(
                 mode = record.EACH
             } else if separator.len > 1 {
                 mode = record.PATTERN
-                k = made(mut m, mut s, separator, line)?
+                k = made(mut m, mut s, separator, what, line)?
             } else {
                 by = separator[0]
                 mode = if by as int == 32 then record.BLANKS else record.BYTE
@@ -3790,15 +3833,18 @@ fn assign_special(
         // The current record is split as the separators were when it was read.
         record.split_all(mut m.record, mut s)
         var k = 0
+        let changed = order(separator_text(m.record, role), text) != 0
         // Of a longer RS POSIX has only the first byte.
         let first = m.strict && role == RS
         if text.len > 1 && !first {
             var n = pattern.notes(m.strict)
             k = record.separator(mut m.record, text, m.folds, mut n) else |_| {
-                escapes(mut m, n, text, line)
+                escapes(mut m, n.letters, text, line)
                 return refused(mut m, n, text, line)?
             }
-            escapes(mut m, n, text, line)
+            let told = copy m.record.patterns[k].told
+            if told.len == 0 { escapes(mut m, n.letters, text, line) }
+            if changed { twice(mut m, told, text, line) }
         }
         if role == FS {
             m.record.field_mode = if text.len == 0 {
@@ -3824,8 +3870,33 @@ fn assign_special(
             }
             m.record.record_pattern = k
             if text.len == 1 || text.len > 1 && first { m.record.record_byte = text[0] }
+            // With RS, gawk sets FS again.
+            if changed && m.record.field_mode == record.PATTERN {
+                let fields = copy m.record.patterns[m.record.field_pattern].text
+                let told = copy m.record.patterns[m.record.field_pattern].told
+                twice(mut m, told, fields, line)
+            }
         }
     }
+}
+
+// gawk reads a separator twice, once for each way to take letters' case.
+fn twice(mut m: Machine, told: List[byte], text: List[byte], line: int) {
+    if told.len == 0 { return }
+    escapes(mut m, told, text, line)
+    escapes(mut m, told, text, line)
+}
+
+// What FS or RS was set to last.
+fn separator_text(r: record.Record, role: int) -> List[byte] {
+    let mode = if role == FS then r.field_mode else r.record_mode
+    if mode == record.PATTERN {
+        let k = if role == FS then r.field_pattern else r.record_pattern
+        return copy r.patterns[k].text
+    }
+    if mode == record.BLANKS { return " ".bytes() }
+    if mode == record.BYTE { return [if role == FS then r.field_byte else r.record_byte] }
+    List[byte]()
 }
 
 // The items of a `print` as they are written, into `line`.
@@ -4681,10 +4752,7 @@ fn set_from(
     }
     var odd = List[byte]()
     let worth = lex.unescape(lex.slice(text, at + 1, text.len), m.strict, mut odd)
-    for letter in odd {
-        let c = str_from_utf8([letter]) else "?"
-        eprint("{m.name}: warning: escape sequence `\\{c}' treated as plain `{c}'")
-    }
+    for letter in odd { odd_escape(mut m, "", letter) }
     let v = form.Value { kind: record.INPUT, number: 0.0, text: worth }
     for slot in 0..program.pools.names.len {
         if order(program.pools.names[slot], name) == 0 {

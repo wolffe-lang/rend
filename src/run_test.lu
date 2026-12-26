@@ -63,7 +63,7 @@ fn main() {
             beyond("function f(a) {{ return a[1] }}\n{{ x = f(y) }}") == 0,
     )
     assert(
-        beyond("{{ print \"\\u00e9\" }}") == 1 &&
+        beyond("{{ print \"\\u00e9\" }}") == 0 &&
             beyond("{{ print ERRNO, RT }}") == 0 &&
             beyond("{{ print ARGIND }}") == 1,
     )
