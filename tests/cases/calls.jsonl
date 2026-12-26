@@ -300,3 +300,6 @@
 {"name":"u-parameter-word-4","argv":["function f(BEGINFILE){return BEGINFILE * 2}BEGINFILE{print f(4), FILENAME} END{print NR}"],"section":"calls"}
 {"name":"u-parameter-word-5","argv":["function f(gensub){return gensub(1)} BEGIN{print f(3)}"],"section":"calls"}
 {"name":"u-parameter-word-6","argv":["function f(strtonum, i){while (strtonum-- > 0) i = i strtonum; return i} BEGIN{print f(3), strtonum(\"0x11\")}"],"section":"calls"}
+{"name":"u-parameter-word-7","argv":["function f(BEGINFILE){return 5}\n;\nBEGINFILE{print \"file\"} BEGINFILE{print \"two\"} END{print NR}"],"section":"calls","stdin":{"text":"q\n"}}
+{"name":"u-parameter-word-8","argv":["function f(BEGINFILE){return 5} !BEGINFILE{print \"one\"} BEGINFILE{print \"two\"}"],"section":"calls","stdin":{"text":"q\n"}}
+{"name":"u-parameter-word-9","argv":["function f(BEGINFILE){{x}{BEGINFILE = 4}; return BEGINFILE} BEGIN{print f(1)} BEGINFILE{print \"two\"}"],"section":"calls","stdin":{"text":"q\n"}}
