@@ -716,9 +716,10 @@ pub struct Word {
 const HALF: int = 4294967296
 
 /// A number's whole part as 64 bits. One too large for them has none, as in gawk on x86-64;
-/// what it has elsewhere is up to the processor.
+/// what it has elsewhere is up to the processor. What is no number has the highest bit there.
 pub fn word(x: f64) -> Word {
-    if x != x || x < 1.0 || x >= 18446744073709551616.0 { return Word { high: 0, low: 0 } }
+    if x != x { return Word { high: HALF / 2, low: 0 } }
+    if x < 1.0 || x >= 18446744073709551616.0 { return Word { high: 0, low: 0 } }
     let high = (x / 4294967296.0) as int
     Word { high: high, low: (x - high as f64 * 4294967296.0) as int }
 }

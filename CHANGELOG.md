@@ -43,3 +43,4 @@
   function, and as the first argument of `match`.
 - `--posix`, `-P` and `POSIXLY_CORRECT`: awk as gawk reads POSIX, without what gawk adds.
 - `systime`, `strftime` and `mktime`, as gawk has them with glibc.
+- `and`, `or` and the others on what is no number, as gawk on x86-64.

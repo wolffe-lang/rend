@@ -84,3 +84,6 @@
 {"name":"b-084","argv":["{ print strtonum($1 \"\") }"],"section":"bits","stdin":{"text":"00\n"}}
 {"name":"b-085","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x.1\n"}}
 {"name":"b-086","argv":["{ print strtonum($1) }"],"section":"bits","stdin":{"text":"0x.\n"}}
+{"name":"b-087","argv":["BEGIN { x = log(-1); y = \"+nan\" + 0; z = \"-nan\" + 0; print and(x, 1), or(x, 0), or(y, 0), or(z, 0), compl(y), lshift(y, 1), rshift(y, 60) }"],"section":"bits"}
+{"name":"b-088","argv":["BEGIN { print or(2 ^ 64, 0), or(2 ^ 64 - 2048, 0), or(2 ^ 65, 0), or(2 ^ 63, 0), compl(2 ^ 64), lshift(2 ^ 64, 1), rshift(2 ^ 65, 1), rshift(2 ^ 64 - 2048, 20) }"],"section":"bits"}
+{"name":"b-089","argv":["BEGIN { y = \"+nan\" + 0; print and(y, y) == 2 ^ 63, and(y, 2 ^ 62), xor(y, y), or(y, 2 ^ 63) == 2 ^ 63, rshift(y, 63), lshift(1, 63) == or(y, 0) }"],"section":"bits"}
