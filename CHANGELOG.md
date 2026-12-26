@@ -35,3 +35,4 @@
   `compl`, `lshift`, `rshift` and `strtonum`.
 - `IGNORECASE`, for patterns, comparisons, `index`, sorts, `FS` and `RS`.
 - `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
+- `switch`; and several errors in one program are told of in their order.

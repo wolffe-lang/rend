@@ -446,6 +446,24 @@ Then `RT`, `ERRNO`, `BEGINFILE` and `ENDFILE`.
 Cases: 166 by hand and 500 generated from a seed. They were written before the code, but for
 37 about lines and `$0`, which came after its first run.
 
+Then `switch`.
+
+- What it is about is worked out once and compared with each `case` in turn, by `==` for a
+  number or a string and by `~` for a pattern. The first that fits is where it goes on, and
+  `default`, wherever it stands, is only for when none does.
+- A part goes on into the next one until a `break`. `continue` is the loop's around it.
+- Two constants that are the same as text are an error, whatever their kinds: `1` and `"1"`,
+  or `16` and `0x10`. Patterns are never the same.
+- A switch is run as steps, as calls are, so it may be about a call and have calls in it.
+- gawk 5.4.2 stops with an internal error on `case +2`. rend reads it as 2, and no case asks.
+  `case @/a/` is refused, as `@/a/` is elsewhere.
+
+With it came the order of what is said of a program with several things wrong: that of the
+text, up to the first pattern that is wrong.
+
+Cases: 258 by hand and 600 generated from a seed, written before the code, and 29 on that
+order.
+
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.

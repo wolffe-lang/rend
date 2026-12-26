@@ -23,7 +23,7 @@ The options are POSIX's: `-F`, `-v` and `-f`, more than once each. Operands are 
 gawk's own functions there are `gensub`, `match` with an array for the groups, `asort` and
 `asorti`, `strtonum`, and those on bits.
 `PROCINFO["sorted_in"]` orders loops, `IGNORECASE` makes case not matter, `RT` is what ended
-a record, and `BEGINFILE` and `ENDFILE` run before and after each file.
+a record, and `BEGINFILE` and `ENDFILE` run before and after each file. `switch` is there too.
 
 It takes and refuses the same programs as gawk on every case it is checked
 against, and shows how it reads one, every operator in parentheses:
