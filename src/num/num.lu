@@ -222,7 +222,7 @@ pub fn looks(text: List[byte], lo: int, hi: int, strict: bool) -> bool {
 /// ignored. `inf` and `nan` count only with a sign and nothing after them, unless
 /// `strict`, which reads all that C's library does.
 pub fn parse(text: List[byte], lo: int, hi: int, strict: bool) -> f64 {
-    if strict {
+    if strict && lo > hi {
         let (x, _) = library(text, lo, hi)
         return x
     }
