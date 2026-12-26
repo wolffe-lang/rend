@@ -606,7 +606,6 @@ pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invali
     (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
     let empties = translate(text, mut r, mut n) else |_| {
         // What is odd in the rest of it is told of as well.
-        n.letters = odd_letters(text)
         return invalid
     }
     var terminator = 0
