@@ -50,7 +50,18 @@ fn problem(text: str) -> str {
     "none"
 }
 
+// The letters of the escapes told of, in their order.
+fn strange(text: str) -> str {
+    var n = pattern.notes()
+    let _p = pattern.compile(text.bytes(), false, mut n) else |_| {
+        return str_from_utf8(n.letters) else "?"
+    }
+    str_from_utf8(n.letters) else "?"
+}
+
 fn main() {
+    // All of them are, though what comes before is wrong.
+    assert(strange("\\qa\\.\\z") == "qz" && strange("+\\q[\\z]") == "qz" && strange("+\\y\\") == "")
     // Longest of the leftmost, across a newline too.
     assert(found("abc|abcabcd", "xabcabcd") == 108 && found("a.b", "a\nb") == 3)
     assert(found("^b", "a\nb") == -1 && found("a$", "a\nb") == -1)

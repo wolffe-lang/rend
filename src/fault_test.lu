@@ -59,6 +59,12 @@ fn main() -> int {
         "awk: cmd. line:3: (END OF FILE)\nawk: cmd. line:3:       ^ {INCOMPLETE}" {
         bad += 1
     }
+    // What is only odd comes before the fault, in its order, and stops nothing.
+    if said("{{ /a/ ~ 1\n f(2, /b/)\n match(/c/, 1); match(/d/, 1); ) }}", false) !=
+        "awk: cmd. line:1: warning: regular expression on left of `~' or `!~' operator\nawk: cmd. line:2: warning: regexp constant for parameter #2 yields boolean value\nawk: warning: match: regexp constant as first argument is probably not what you want\nawk: cmd. line:3:  match(/c/, 1); match(/d/, 1); ) }}\nawk: cmd. line:3:                                ^ syntax error\n" {
+        bad += 1
+    }
+    if said("{{ /a/ ~ 1; f((/b/)); match((/c/), 1) }}", false) != "" { bad += 1 }
     // An error does not end the reading; a fault does.
     if said("BEGIN {{\n break\n next }}", false) !=
         "awk: cmd. line:2: error: `break' is not allowed outside a loop or switch\nawk: cmd. line:3: error: `next' used in BEGIN action\n" {
