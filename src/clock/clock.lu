@@ -87,7 +87,7 @@ fn shown(place: Place, seconds: int) -> time.Local {
     // library, which does not go by a rule there. What is so at 0 is so for all before.
     var ruled = false
     for b in place.zone.bytes() { if b as int == 44 { ruled = true } }
-    let early = ruled && seconds < 0
+    let early = ruled && seconds < 0 && place.zone.len == 0
     let at = if early then 0 else seconds
     let l = time.local_in(place.zone, at) else |_| time.local_in(
         finished(place.zone),
