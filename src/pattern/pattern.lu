@@ -44,6 +44,8 @@ pub struct Notes {
     later: bool,
     /// The letters of escapes that mean nothing special, and what gawk says.
     letters: List[byte],
+    /// Whether only what POSIX has is known.
+    strict: bool,
 }
 
 /// The buffers searches use, for as long as a turn lasts.
@@ -102,8 +104,8 @@ pub fn others() -> Others {
 }
 
 /// Nothing said yet.
-pub fn notes() -> Notes {
-    Notes { problem: "", later: false, letters: List[byte]() }
+pub fn notes(strict: bool) -> Notes {
+    Notes { problem: "", later: false, letters: List[byte](), strict: strict }
 }
 
 fn at(text: List[byte], i: int) -> int {
@@ -216,6 +218,7 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
         }
         return (value & 255, j)
     }
+    if n.strict && (c == 120 || c == 117) { return (c, i + 2) }
     if c == 120 || c == 117 {
         let most = if c == 120 then 2 else 8
         var value = 0
@@ -247,7 +250,7 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
         if known as int == c { return (c, i + 2) }
     }
     for operator in "yBwWsS<>`'".bytes() {
-        if operator as int == c {
+        if operator as int == c && !n.strict {
             if !inside { return (-1, i + 2) }
             // gawk makes \y the engine's \b before it reads the brackets.
             return (if c == 121 then 98 else c, i + 2)
@@ -258,8 +261,8 @@ fn escape(text: List[byte], i: int, inside: bool, mut n: Notes) -> (int, int) ! 
 }
 
 // The letters after a backslash that mean nothing special, in all of a pattern.
-fn odd_letters(text: List[byte]) -> List[byte] {
-    var n = notes()
+fn odd_letters(text: List[byte], strict: bool) -> List[byte] {
+    var n = notes(strict)
     var i = 0
     while i < text.len {
         if at(text, i) != 92 {
@@ -606,7 +609,7 @@ pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invali
     (mut r.levels).push(Level { before: 0, branch: ALWAYS, size: 0 })
     let empties = translate(text, mut r, mut n) else |_| {
         // What is odd in the rest of it is told of as well.
-        n.letters = odd_letters(text)
+        n.letters = odd_letters(text, n.strict)
         return invalid
     }
     var terminator = 0

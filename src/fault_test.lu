@@ -8,7 +8,7 @@ fn said(text: str, file: bool) -> str {
     var whole = text.bytes()
     let ended = whole.len > 0 && whole[whole.len - 1] as int == 10
     if !ended { (mut whole).push(10 as byte) }
-    let program = parse.program_of([copy whole], List[List[byte]]())
+    let program = parse.program_of([copy whole], List[List[byte]](), false)
     if program.fault == lex.FINE { return "" }
     let source = fault.Source {
         name: if file then "p" else "cmd. line",
@@ -21,7 +21,7 @@ fn said(text: str, file: bool) -> str {
 
 fn status(text: str) -> int {
     let whole = text.bytes()
-    let program = parse.program_of([copy whole], List[List[byte]]())
+    let program = parse.program_of([copy whole], List[List[byte]](), false)
     fault.status(program, [fault.Source { name: "p", text: whole, file: true, ended: true }])
 }
 

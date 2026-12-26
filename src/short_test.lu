@@ -6,7 +6,7 @@ use short
 
 // Where the first match starts, from 1, and its length, as `match` gives them.
 fn found(text: str, asked: str, folds: bool) -> int {
-    var notes = pattern.notes()
+    var notes = pattern.notes(false)
     let p = pattern.compile(asked.bytes(), folds, mut notes) else return -99
     var space = re.workspace_new(p.regex)
     var others = pattern.others()
@@ -17,7 +17,7 @@ fn found(text: str, asked: str, folds: bool) -> int {
 
 // Where the last group that is asked for starts, from 1, and its length; 0 when it is unset.
 fn group(text: str, asked: str, which: int, folds: bool) -> int {
-    var notes = pattern.notes()
+    var notes = pattern.notes(false)
     let p = pattern.compile(asked.bytes(), folds, mut notes) else return -99
     var space = re.workspace_new(p.regex)
     var others = pattern.others()

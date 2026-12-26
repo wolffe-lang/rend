@@ -137,25 +137,7 @@ fn looks_on(token: List[byte]) -> bool {
     let c = token[token.len - 1]
     if lex.is_letter(c) || c as int >= 48 && c as int <= 57 || c as int == 46 { return true }
     let text = str_from_utf8(token) else ""
-    for one in [
-        "*",
-        "**",
-        "/",
-        "%",
-        "^",
-        "<",
-        "=",
-        "&",
-        "|",
-        ">",
-        "+",
-        "-",
-        "!",
-        "]",
-        "&&",
-        "||",
-        "?",
-    ] {
+    for one in ["*", "**", "/", "%", "^", "<", "=", "&", "|", ">", "+", "-", "!", "]", "&&", "||"] {
         if text == one { return true }
     }
     false
@@ -219,7 +201,9 @@ pub fn told(p: parse.Program, sources: List[Source], name: str, said: int) -> Li
         return out
     }
     let own = s.file && !s.ended
-    let wants = p.fault_kind == lex.AND || p.fault_kind == lex.OR || p.fault_kind == lex.QUESTION
+    let wants = p.fault_kind == lex.AND ||
+        p.fault_kind == lex.OR ||
+        p.fault_kind == lex.QUESTION && !p.strict
     if p.fault_note.len == 0 && wants {
         // Newlines may follow these, and gawk is past them, and the comments before them,
         // when it finds the token wrong.
