@@ -121,7 +121,7 @@ fn past_lines(text: List[byte], from: int) -> (int, int) {
     var lines = 0
     while i < text.len {
         let c = text[i] as int
-        if c == 35 {
+        if c == 35 && lines > 0 {
             i = line_end(text, i)
             continue
         }
