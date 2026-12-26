@@ -404,6 +404,7 @@ pub fn read(text: List[byte], place: Place, utc: bool) -> int {
     }
     if fields.len < 6 { return -1 }
     if !counted(fields[0]) { return -1 }
+    if fields[5] != low(fields[5]) { return -1 }
     // Of all but the year C keeps 32 bits.
     for k in 1..fields.len { fields[k] = low(fields[k]) }
     if fields[1] == -2147483648 { return -1 }
