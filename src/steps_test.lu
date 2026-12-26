@@ -65,6 +65,15 @@ fn main() {
     is("{f}BEGIN {{ a[f(1)] = z }}", "do return set:0 bind call:1 do end")
     is("{f}BEGIN {{ print z > f(1) }}", "do return bind call:0 do end")
     is("{f}BEGIN {{ print f(1) > z }}", "do return set:0 bind call:1 do end")
+    // A switch keeps what it is about, tries each constant, and its parts follow each other.
+    is(
+        "BEGIN {{ switch (x) {{ case 1: y; default: z; case /a/: w; break }} }}",
+        "set:0 when:4 when:6 jump:5 do do do end",
+    )
+    is(
+        "{f}BEGIN {{ switch (f(1)) {{ case 1: }} }}",
+        "do return bind call:0 set:0 when:7 jump:8 do end",
+    )
     // Where each test goes.
     is(
         "{f}BEGIN {{ if (f(1)) x = 1; else x = 2 }}",
