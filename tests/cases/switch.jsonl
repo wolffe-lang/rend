@@ -1,0 +1,258 @@
+{"name":"w-001","argv":["BEGIN { switch (1) { default: print \"d\"; case 1: print 1; case 2: print 2 } print \"end\" }"],"section":"switch"}
+{"name":"w-002","argv":["BEGIN { switch (3) { default: print \"d\"; case 1: print 1; case 2: print 2 } print \"end\" }"],"section":"switch"}
+{"name":"w-003","argv":["BEGIN { switch (3) { case 1: print 1; default: print \"d\"; case 2: print 2 } print \"end\" }"],"section":"switch"}
+{"name":"w-004","argv":["BEGIN { switch (2) { case 1: case 2: case 3: print \"x\"; case 4: print \"y\"; break; case 5: print \"z\" } print \"end\" }"],"section":"switch"}
+{"name":"w-005","argv":["BEGIN { switch (\"ab\") { case /a/: print \"a\"; break; case \"ab\": print \"ab\" } print \"end\" }"],"section":"switch"}
+{"name":"w-006","argv":["BEGIN { switch (\"ab\") { case \"ab\": print \"ab\"; break; case /a/: print \"a\" } print \"end\" }"],"section":"switch"}
+{"name":"w-007","argv":["BEGIN { switch (5) { case 1: print 1 } print \"end\" }"],"section":"switch"}
+{"name":"w-008","argv":["BEGIN { switch (1) { default: print \"d\" } print \"end\" }"],"section":"switch"}
+{"name":"w-009","argv":["BEGIN { switch (1) { case 1: } print \"end\" }"],"section":"switch"}
+{"name":"w-010","argv":["BEGIN { switch (1) { case 1: case 2: } print \"end\" }"],"section":"switch"}
+{"name":"w-011","argv":["BEGIN { switch (1) {  } print \"end\" }"],"section":"switch"}
+{"name":"w-012","argv":["BEGIN { switch (x++) { case 0: print x; break; default: print \"d\", x } print \"end\" }"],"section":"switch"}
+{"name":"w-013","argv":["BEGIN { switch (1) { case 1: x; case 1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-014","argv":["BEGIN { switch (1) { case \"a\": x; case \"a\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-015","argv":["BEGIN { switch (1) { case 1: x; case \"1\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-016","argv":["BEGIN { switch (1) { case 1: x; case 1.0: y } print \"end\" }"],"section":"switch"}
+{"name":"w-017","argv":["BEGIN { switch (1) { case 1: x; case 01: y } print \"end\" }"],"section":"switch"}
+{"name":"w-018","argv":["BEGIN { switch (1) { case 16: x; case 0x10: y } print \"end\" }"],"section":"switch"}
+{"name":"w-019","argv":["BEGIN { switch (1) { case /a/: x; case /a/: y } print \"end\" }"],"section":"switch"}
+{"name":"w-020","argv":["BEGIN { switch (1) { case \"a\": x; case /a/: y } print \"end\" }"],"section":"switch"}
+{"name":"w-021","argv":["BEGIN { switch (1) { default: x; default: y } print \"end\" }"],"section":"switch"}
+{"name":"w-022","argv":["BEGIN { switch (1) { case -1: x; case -1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-023","argv":["BEGIN { switch (1) { case 0: x; case -0: y } print \"end\" }"],"section":"switch"}
+{"name":"w-024","argv":["BEGIN { switch (1) { print 1; case 1: x } print \"end\" }"],"section":"switch"}
+{"name":"w-025","argv":["BEGIN { switch (1) { case x: y } print \"end\" }"],"section":"switch"}
+{"name":"w-026","argv":["BEGIN { switch (1) { case (1): y } print \"end\" }"],"section":"switch"}
+{"name":"w-027","argv":["BEGIN { switch (1) { case 1+1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-028","argv":["BEGIN { switch (1) { case \"a\" \"b\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-029","argv":["BEGIN { switch (1) { case !1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-030","argv":["BEGIN { switch (1) { case -\"a\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-031","argv":["BEGIN { switch (1) { case - 1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-032","argv":["BEGIN { switch (1) { case -x: y } print \"end\" }"],"section":"switch"}
+{"name":"w-033","argv":["BEGIN { switch (1) { case $1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-034","argv":["BEGIN { switch (1) { case 1 : y } print \"end\" }"],"section":"switch"}
+{"name":"w-035","argv":["BEGIN { switch (1) { case 1\n: y } print \"end\" }"],"section":"switch"}
+{"name":"w-036","argv":["BEGIN { switch (1) { case\n1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-037","argv":["BEGIN { switch (1) { case 1: { x } case 2: { y } } print \"end\" }"],"section":"switch"}
+{"name":"w-038","argv":["BEGIN { switch (1) { case 1:\n\n x\n\n case 2: y } print \"end\" }"],"section":"switch"}
+{"name":"w-039","argv":["BEGIN { switch (1) { case 1: x\n case 2: y } print \"end\" }"],"section":"switch"}
+{"name":"w-040","argv":["BEGIN { switch (1) { default : x } print \"end\" }"],"section":"switch"}
+{"name":"w-041","argv":["BEGIN { switch (1) { default\n: x } print \"end\" }"],"section":"switch"}
+{"name":"w-042","argv":["BEGIN { switch (1) { case 1, 2: x } print \"end\" }"],"section":"switch"}
+{"name":"w-043","argv":["BEGIN { switch (1) { case 1; x } print \"end\" }"],"section":"switch"}
+{"name":"w-044","argv":["BEGIN { switch (1) { case: x } print \"end\" }"],"section":"switch"}
+{"name":"w-045","argv":["BEGIN { switch (1) { case 1: x; } } print \"end\" }"],"section":"switch"}
+{"name":"w-046","argv":["BEGIN { switch (1) { case 1e: x } print \"end\" }"],"section":"switch"}
+{"name":"w-047","argv":["BEGIN { switch (1) { case --1: x } print \"end\" }"],"section":"switch"}
+{"name":"w-048","argv":["BEGIN { switch (1) { case -/a/: x } print \"end\" }"],"section":"switch"}
+{"name":"w-049","argv":["BEGIN { switch (1) { case \"a\\qb\": x } print \"end\" }"],"section":"switch"}
+{"name":"w-050","argv":["BEGIN { switch (1) { case /[/: x } print \"end\" }"],"section":"switch"}
+{"name":"w-051","argv":["BEGIN { switch (1) { case /a**/: x } print \"end\" }"],"section":"switch"}
+{"name":"w-052","argv":["BEGIN { switch (1) { case /*/: x } print \"end\" }"],"section":"switch"}
+{"name":"w-053","argv":["BEGIN { switch (1) { case /a/i: x } print \"end\" }"],"section":"switch"}
+{"name":"w-054","argv":["BEGIN { switch (1) { case 1: next } print \"end\" }"],"section":"switch"}
+{"name":"w-055","argv":["BEGIN { switch (1) { case 1: continue } print \"end\" }"],"section":"switch"}
+{"name":"w-056","argv":["BEGIN { switch (1) { case 1: ; } print \"end\" }"],"section":"switch"}
+{"name":"w-057","argv":["BEGIN { switch (1) { case 1: ; x } print \"end\" }"],"section":"switch"}
+{"name":"w-058","argv":["BEGIN { switch (1) { case 1: # c\n x } print \"end\" }"],"section":"switch"}
+{"name":"w-059","argv":["BEGIN { switch (1) { case 1: else x } print \"end\" }"],"section":"switch"}
+{"name":"w-060","argv":["BEGIN { switch (1) case 1: x }"],"section":"switch"}
+{"name":"w-061","argv":["BEGIN { switch 1 { case 1: x } }"],"section":"switch"}
+{"name":"w-062","argv":["BEGIN { switch () { case 1: x } }"],"section":"switch"}
+{"name":"w-063","argv":["BEGIN { switch (1) { case 1: x } ; print 2 }"],"section":"switch"}
+{"name":"w-064","argv":["BEGIN { switch (1)\n{\ncase 1:\nprint 1\n}\nprint 2 }"],"section":"switch"}
+{"name":"w-065","argv":["BEGIN { switch (1) { case 1: print 1 } print 2 }"],"section":"switch"}
+{"name":"w-066","argv":["BEGIN { switch (1, 2) { case 1: x } }"],"section":"switch"}
+{"name":"w-067","argv":["BEGIN { if (1) switch (1) { case 1: print 1 } else print 2 }"],"section":"switch"}
+{"name":"w-068","argv":["BEGIN { if (0) switch (1) { case 1: print 1 }\nelse print 2 }"],"section":"switch"}
+{"name":"w-069","argv":["BEGIN { while (i++ < 2) switch (i) { case 1: print 1 } }"],"section":"switch"}
+{"name":"w-070","argv":["BEGIN { do switch (i) { case 1: print 1 } while (i++ < 2) }"],"section":"switch"}
+{"name":"w-071","argv":["BEGIN { case 1: x }"],"section":"switch"}
+{"name":"w-072","argv":["BEGIN { default: x }"],"section":"switch"}
+{"name":"w-073","argv":["BEGIN { x = switch }"],"section":"switch"}
+{"name":"w-074","argv":["BEGIN { case = 1 }"],"section":"switch"}
+{"name":"w-075","argv":["switch (1) { case 1: x }"],"section":"switch"}
+{"name":"w-076","argv":["BEGIN { switch (/a/) { case 0: print \"zero\" } }"],"section":"switch"}
+{"name":"w-077","argv":["BEGIN { switch (a) { case 1: x } a[1] }"],"section":"switch"}
+{"name":"w-078","argv":["BEGIN { a[1]; switch (a) { case 1: x } }"],"section":"switch"}
+{"name":"w-079","argv":["BEGIN { switch (\"1\" < 2) { case 1: print \"lt\" } }"],"section":"switch"}
+{"name":"w-080","argv":["BEGIN { switch (print) { } }"],"section":"switch"}
+{"name":"w-081","argv":["BEGIN { switch(1){case 1:print 1;break}}"],"section":"switch"}
+{"name":"w-082","argv":["BEGIN { switch (1) { case 1: break; print \"no\" } print \"after\" }"],"section":"switch"}
+{"name":"w-083","argv":["BEGIN { break }"],"section":"switch"}
+{"name":"w-084","argv":["BEGIN { for (i = 0; i < 5; i++) { switch (i) { case 1: continue; case 3: break; default: print \"d\" i } print i } }"],"section":"switch"}
+{"name":"w-085","argv":["BEGIN { while (1) { switch (++i) { case 3: exit; default: break } print i } }"],"section":"switch"}
+{"name":"w-086","argv":["function f(x) { switch (x) { case 1: return \"one\"; case \"a\": return \"A\"; default: return f(1) \"!\" } } BEGIN { print f(1), f(\"a\"), f(9) }"],"section":"switch"}
+{"name":"w-087","argv":["function g(n) { switch (n) { case 0: return 0; default: return 1 + g(n - 1) } } BEGIN { print g(3000) }"],"section":"switch"}
+{"name":"w-088","argv":["BEGIN { switch (f(2)) { case 4: print \"four\"; print f(3) } } function f(x) { return x * x }"],"section":"switch"}
+{"name":"w-089","argv":["{ switch ($1) { case /a/: next; case \"q\": nextfile; default: print } print \"end\" }"],"section":"switch","stdin":{"text":"a\nb\nq\nc\n"}}
+{"name":"w-090","argv":["BEGIN { switch (1) { case 1: switch (2) { case 2: print \"in\"; break; default: print \"no\" } print \"out\"; break; case 2: print \"bad\" } print \"end\" }"],"section":"switch"}
+{"name":"w-091","argv":["BEGIN { a[\"x\"]; for (k in a) switch (k) { case \"x\": delete a[k]; print length(a); break } print \"done\" }"],"section":"switch"}
+{"name":"w-092","argv":["BEGIN { for (;;) { switch (n++) { case 0: case 1: case 2: continue } break } print n }"],"section":"switch"}
+{"name":"w-093","argv":["BEGIN { do { switch (i) { case 2: break; default: print i } } while (++i < 4) }"],"section":"switch"}
+{"name":"w-094","argv":["BEGIN { switch (getline) { case 0: print \"none\"; break; case 1: print \"got\", $0 } }"],"section":"switch","stdin":{"text":"l\n"}}
+{"name":"w-095","argv":["BEGIN { IGNORECASE = 1; switch (\"AB\") { case \"ab\": print \"s\"; break; case /b/: print \"r\" } switch (\"AB\") { case /ab/: print \"r\" } }"],"section":"switch"}
+{"name":"w-096","argv":["BEGIN { CONVFMT = \"%d\"; switch (1.5) { case \"1\": print \"s\"; break; case /1/: print \"r\"; break; case 1.5: print \"n\" } }"],"section":"switch"}
+{"name":"w-097","argv":["BEGIN { OFMT = \"%d\"; switch (1.5) { case /^1$/: print \"r\"; break; default: print \"d\" } }"],"section":"switch"}
+{"name":"w-098","argv":["{ switch ($2) { case 10: print \"ten\"; break; case \"ten\": print \"TEN\"; break; case /^1/: print \"one..\"; break; default: print \"?\" $2 \"?\" } }"],"section":"switch","stdin":{"text":"a 10\na 10.0\na ten\na 100\na 1x\nb\n"}}
+{"name":"w-099","argv":["{ switch ($0) { case 10: print \"ten\"; break; default: print \"no\" } }"],"section":"switch","stdin":{"text":"10\n 10 \n10x\n1e1\n"}}
+{"name":"w-100","argv":["BEGIN { switch (substr(\"10\", 1)) { case 10: print \"n\"; break; case \"10\": print \"s\" } }"],"section":"switch"}
+{"name":"w-101","argv":["BEGIN { split(\"10\", p); switch (p[1]) { case \"10\": print \"s\"; break; case 10: print \"n\" } }"],"section":"switch"}
+{"name":"w-102","argv":["BEGIN { \"echo 10\" | getline v; switch (v) { case 10: print \"n\"; break; case \"10\": print \"s\" } }"],"section":"switch"}
+{"name":"w-103","argv":["BEGIN { switch (v) { case 0: print \"zero\"; break; case \"\": print \"empty\"; break; default: print \"d\" } }"],"section":"switch"}
+{"name":"w-104","argv":["{ switch ($5) { case 0: print \"zero\"; break; case \"\": print \"empty\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"a\n"}}
+{"name":"w-105","argv":["BEGIN { a[1]; switch (a[1]) { case 0: print \"zero\"; break; case \"\": print \"empty\"; break; default: print \"d\" } }"],"section":"switch"}
+{"name":"w-106","argv":["BEGIN { x = 1; x = x \"\"; switch (x) { case 1: print \"n\"; break; case \"1\": print \"s\" } y = \"3\" + 0; y \"\"; switch (y) { case 3: print \"n\"; break; case \"3\": print \"s\" } }"],"section":"switch"}
+{"name":"w-107","argv":["{ switch (1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-108","argv":["{ switch (1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-109","argv":["{ switch (1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-110","argv":["{ switch (\"1\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-111","argv":["{ switch (\"1\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-112","argv":["{ switch (\"1\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-113","argv":["{ switch (\"a\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-114","argv":["{ switch (\"a\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-115","argv":["{ switch (\"a\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-116","argv":["{ switch (\"abb\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-117","argv":["{ switch (\"abb\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-118","argv":["{ switch (\"abb\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-119","argv":["{ switch (16) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-120","argv":["{ switch (16) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-121","argv":["{ switch (16) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-122","argv":["{ switch (\"16\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-123","argv":["{ switch (\"16\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-124","argv":["{ switch (\"16\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-125","argv":["{ switch (\"0x10\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-126","argv":["{ switch (\"0x10\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-127","argv":["{ switch (\"0x10\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-128","argv":["{ switch (-1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-129","argv":["{ switch (-1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-130","argv":["{ switch (-1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-131","argv":["{ switch (\"-1\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-132","argv":["{ switch (\"-1\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-133","argv":["{ switch (\"-1\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-134","argv":["{ switch (1.5) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-135","argv":["{ switch (1.5) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-136","argv":["{ switch (1.5) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-137","argv":["{ switch (\"1.5\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-138","argv":["{ switch (\"1.5\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-139","argv":["{ switch (\"1.5\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-140","argv":["{ switch (u) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-141","argv":["{ switch (u) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-142","argv":["{ switch (u) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-143","argv":["{ switch (\"\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-144","argv":["{ switch (\"\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-145","argv":["{ switch (\"\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-146","argv":["{ switch (0) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-147","argv":["{ switch (0) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-148","argv":["{ switch (0) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-149","argv":["{ switch (x = 1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-150","argv":["{ switch (x = 1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-151","argv":["{ switch (x = 1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-152","argv":["{ switch (1 \"\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-153","argv":["{ switch (1 \"\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-154","argv":["{ switch (1 \"\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-155","argv":["{ switch (\"b\" \",\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-156","argv":["{ switch (\"b\" \",\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-157","argv":["{ switch (\"b\" \",\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-158","argv":["{ switch (\"nan\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-159","argv":["{ switch (\"nan\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-160","argv":["{ switch (\"nan\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-161","argv":["{ switch (1.0) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-162","argv":["{ switch (1.0) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-163","argv":["{ switch (1.0) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-164","argv":["{ switch (\"1.0\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-165","argv":["{ switch (\"1.0\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-166","argv":["{ switch (\"1.0\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-167","argv":["{ switch (010) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-168","argv":["{ switch (010) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-169","argv":["{ switch (010) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-170","argv":["{ switch ((1)) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-171","argv":["{ switch ((1)) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-172","argv":["{ switch ((1)) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-173","argv":["{ switch (!1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-174","argv":["{ switch (!1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-175","argv":["{ switch (!1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-176","argv":["{ switch (u + 1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-177","argv":["{ switch (u + 1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-178","argv":["{ switch (u + 1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-179","argv":["{ switch (1e300 * 1e300) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-180","argv":["{ switch (1e300 * 1e300) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-181","argv":["{ switch (0.1 + 0.2) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-182","argv":["{ switch (0.1 + 0.2) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-183","argv":["{ switch (0.1 + 0.2) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-184","argv":["{ switch (a[1]) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-185","argv":["{ switch (a[1]) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-186","argv":["{ switch (a[1]) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-187","argv":["{ switch ($1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-188","argv":["{ switch ($1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-189","argv":["{ switch ($1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-190","argv":["{ switch (\"A\") { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-191","argv":["{ switch (\"A\") { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-192","argv":["{ switch (\"A\") { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"7\n"}}
+{"name":"w-193","argv":["{ switch ($0) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-194","argv":["{ switch ($1) { case 1: print \"1\"; break; case 16: print \"16\"; break; case -1: print \"-1\"; break; case 1.5: print \"1.5\"; break; case 0: print \"0\"; break; case 0.3: print \"0.3\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-195","argv":["{ switch ($0) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-196","argv":["{ switch ($1) { case \"1\": print \"1\"; break; case \"16\": print \"16\"; break; case \"-1\": print \"-1\"; break; case \"1.5\": print \"1.5\"; break; case \"0\": print \"0\"; break; case \"\": print \"empty\"; break; case \"a\": print \"a\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-197","argv":["{ switch ($0) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-198","argv":["{ switch ($1) { case /^1$/: print \"1\"; break; case /b+/: print \"b+\"; break; case /^-/: print \"-\"; break; case /^$/: print \"empty\"; break; case /\\./: print \"dot\"; break; case /n/: print \"n\"; break; default: print \"d\" } }"],"section":"switch","stdin":{"text":"1\n1.0\n01\n a \na\n+1\n0x10\n-1\n\nabc\n1.5\n16\nnan\n 1 \n"}}
+{"name":"w-199","argv":["BEGIN { switch (1) { case 1.5: x; case 15e-1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-200","argv":["BEGIN { switch (1) { case 1.5: x; case \"1.5\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-201","argv":["BEGIN { switch (1) { case 0.1: x; case 1e-1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-202","argv":["BEGIN { switch (1) { case 1e6: x; case 1000000: y } print \"end\" }"],"section":"switch"}
+{"name":"w-203","argv":["BEGIN { switch (1) { case 1e30: x; case \"1e+30\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-204","argv":["BEGIN { switch (1) { case 1e30: x; case 1000000000000000019884624838656: y } print \"end\" }"],"section":"switch"}
+{"name":"w-205","argv":["BEGIN { switch (1) { case 0.1234567: x; case 0.1234568: y } print \"end\" }"],"section":"switch"}
+{"name":"w-206","argv":["BEGIN { switch (1) { case 0.1234567: x; case \"0.123457\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-207","argv":["BEGIN { switch (1) { case 1: x; case 1: y; case 1: z } print \"end\" }"],"section":"switch"}
+{"name":"w-208","argv":["BEGIN { switch (1) { case 1: x; case 1: y; default: z; default: w } print \"end\" }"],"section":"switch"}
+{"name":"w-209","argv":["BEGIN { switch (1) { case 1: x; case 2: y; case 2: z; case 1: w } print \"end\" }"],"section":"switch"}
+{"name":"w-210","argv":["BEGIN { switch (1) { case \"a\": x; case \"\\141\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-211","argv":["BEGIN { switch (1) { case \"A\": x; case \"a\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-212","argv":["BEGIN { switch (1) { case \"\": x; case \"\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-213","argv":["BEGIN { switch (1) { case 0: x; case \"\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-214","argv":["BEGIN { switch (1) { case -0: x; case \"0\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-215","argv":["BEGIN { switch (1) { case -0: x; case \"-0\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-216","argv":["BEGIN { switch (1) { case 1:\nx\ncase\t1: y } print \"end\" }"],"section":"switch"}
+{"name":"w-217","argv":["BEGIN { switch (1) { case \"1.0\": x; case 1.0: y } print \"end\" }"],"section":"switch"}
+{"name":"w-218","argv":["BEGIN { switch (1) { case /a/: x; case \"a\": y; case /a/: z } print \"end\" }"],"section":"switch"}
+{"name":"w-219","argv":["BEGIN { switch (1) { case 011: x; case 9: y } print \"end\" }"],"section":"switch"}
+{"name":"w-220","argv":["BEGIN { switch (1) { case 011: x; case 11: y } print \"end\" }"],"section":"switch"}
+{"name":"w-221","argv":["BEGIN { switch (1) { case \"a\\nb\": x; case \"a\nb\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-222","argv":["BEGIN { switch (1) { case 9007199254740993: x; case 9007199254740992: y } print \"end\" }"],"section":"switch"}
+{"name":"w-223","argv":["BEGIN { switch (1) { case -1: x; case \"-1\": y } print \"end\" }"],"section":"switch"}
+{"name":"w-224","argv":["BEGIN { CONVFMT = \"%d\"; switch (1) { case 1.5: x; case \"1\": y } }"],"section":"switch"}
+{"name":"w-225","argv":["BEGIN { switch (1) { case 1: x }\nswitch (1) { case 1: y } }"],"section":"switch"}
+{"name":"w-226","argv":["BEGIN { switch (1) { case 1: switch (1) { case 1: x; default: y } default: z } print \"ok\" }"],"section":"switch"}
+{"name":"w-227","argv":["BEGIN {\nswitch (1) {\ncase 1: x\ncase 1: y\n}\nbreak\n}"],"section":"switch"}
+{"name":"w-228","argv":["BEGIN {\nswitch (1) {\ndefault: x\ncase 1: y\ndefault: y\n}\n}\nBEGIN { continue }"],"section":"switch"}
+{"name":"w-229","argv":["{ switch (\"x\") { case /X/: print \"no\"; break; case /x/: print FNR } }"],"section":"switch","stdin":{"text":"a\nb\n"}}
+{"name":"w-230","argv":["BEGIN { switch (\"a.b\") { case /a\\.b/: print \"ok\" } switch (\"a/b\") { case /a\\/b/: print \"slash\" } switch (\"=\") { case /=/: print \"eq\" } }"],"section":"switch"}
+{"name":"w-231","argv":["BEGIN { switch (1) { case 1: print \"a\"; default: print \"b\"; case 2: print \"c\"; break; case 3: print \"e\" } }"],"section":"switch"}
+{"name":"w-232","argv":["BEGIN { x[\"1\"]; for (k in x) switch (k) { case 1: print \"n\"; break; default: print \"d\" } }"],"section":"switch"}
+{"name":"w-233","argv":["BEGIN { switch (1) { case 1: { print \"a\"; break } print \"no\" } }"],"section":"switch"}
+{"name":"w-234","argv":["BEGIN { switch (1) { case 1: if (1) break; else print \"x\"; print \"no\" } print \"out\" }"],"section":"switch"}
+{"name":"w-235","argv":["BEGIN { switch (1) { case 1: while (1) { break } print \"in\" } }"],"section":"switch"}
+{"name":"w-236","argv":["BEGIN { switch (1) { case 1: ; ; x; ; case 2: } }"],"section":"switch"}
+{"name":"w-237","argv":["BEGIN { switch (1) { ; case 1: x } }"],"section":"switch"}
+{"name":"w-238","argv":["BEGIN { switch (1) { \n\n } print 1 }"],"section":"switch"}
+{"name":"w-239","argv":["BEGIN { switch (1) { case 1: function } }"],"section":"switch"}
+{"name":"w-240","argv":["BEGIN { switch (1) { case 1: x }; else y }"],"section":"switch"}
+{"name":"w-241","argv":["BEGIN { if (1) switch (1) { case 1: print 1 }; else print 2 }"],"section":"switch"}
+{"name":"w-242","argv":["BEGIN { switch (1) { case 1: print 1 }print 2 }"],"section":"switch"}
+{"name":"w-243","argv":["BEGIN { switch (a[\"q\"]) { default: print length(a) } }"],"section":"switch"}
+{"name":"w-244","argv":["BEGIN { switch (v) { case 1: } print length(v) }"],"section":"switch"}
+{"name":"w-245","argv":["BEGIN { switch ($3) { default: print NF } }"],"section":"switch"}
+{"name":"w-246","argv":["BEGIN { switch (1) { case 1: print 1; getline; case 2: print $0 } }"],"section":"switch","stdin":{"text":"zz\n"}}
+{"name":"w-247","argv":["BEGIN {\n\nswitch (1)\n\n{\n\ncase 1:\n\nx\n\ncase 2:\n\ncase 1:\n\ny\n\n}\n\n}"],"section":"switch"}
+{"name":"w-248","argv":["BEGIN {\n\nswitch (1)\n\n{\n\ndefault:\n\nx\n\ncase 2:\n\ndefault:\n\ny\n\n}\n\n}"],"section":"switch"}
+{"name":"w-249","argv":["BEGIN {\nswitch (1) {\ncase 3:\nx\ncase 2:\ncase 2:\ncase 1:\ny\ncase 1:\ncase 2:\n}\n}"],"section":"switch"}
+{"name":"w-250","argv":["BEGIN {\nswitch (1) { case 1:\nx\ncase 1: y }\n}\nBEGIN { continue }\nBEGIN {\nswitch (1) {\ncase 7: ; case 7: ; }\n}\nfunction f(a, a) { }"],"section":"switch"}
+{"name":"w-251","argv":["function f() {\nswitch (1) {\ncase 1:\ncase 1:\n}\ncontinue\n}\nBEGIN { continue }"],"section":"switch"}
+{"name":"w-252","argv":["BEGIN {\nswitch (1) {\ncase 1:\nswitch (2) {\ncase 5:\ncase 5:\n}\ncase 1:\n}\n}"],"section":"switch"}
+{"name":"w-253","argv":["BEGIN {\nswitch (1) {\ncase 1:\ncase 1:\n}\nswitch (1) {\ncase 2:\ncase 2:\n}\nnext }"],"section":"switch"}
+{"name":"w-254","argv":["BEGIN {\nswitch (1) {\ncase 1:\ncase 1:\n}\nx = = 2 }"],"section":"switch"}
+{"name":"w-255","argv":["BEGIN {\nswitch (1) {\ncase 1:\ncase 1:\n}\ng() }"],"section":"switch"}
+{"name":"w-256","argv":["BEGIN {\nswitch (1) {\ncase 1:\ncase 1:\ndefault:\ndefault:\n}\n/*/ }"],"section":"switch"}
+{"name":"w-257","argv":["BEGIN { switch (1) {\ncase 1:\ncase 1:\ncontinue\n} }"],"section":"switch"}
+{"name":"w-258","argv":["BEGIN { switch (1) {\ncase 1:\ncase 1: case 1:\n  case 1:\n} }"],"section":"switch"}

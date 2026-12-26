@@ -327,7 +327,7 @@
 {"name":"t-getline-033","program":"{print \"x\" | getline}"}
 {"name":"t-getline-034","program":"{print (\"x\" | getline)}"}
 {"name":"t-getline-035","program":"{print a \"x\" | getline}"}
-{"name":"t-loop-016","program":"{switch(x){case 1: y; break; default: z}}","later":"switch"}
+{"name":"t-loop-016","program":"{switch(x){case 1: y; break; default: z}}"}
 {"name":"t-item-048","program":"BEGINFILE{x}"}
 {"name":"t-expression-039","program":"{x}#c"}
 {"name":"t-expression-040","program":"{x#c\n}"}
@@ -1518,3 +1518,68 @@
 {"name":"t-parameter-word-21","program":"{gensub=1}"}
 {"name":"t-parameter-word-22","program":"function f(patsplit,typeof,isarray,mkbool,asort,asorti){x}"}
 {"name":"t-parameter-word-23","program":"function f(bindtextdomain,dcgettext,dcngettext,strtonum,mktime,systime,compl,lshift,rshift,xor){x}"}
+{"name":"t-switch-001","program":"{switch(x){}}"}
+{"name":"t-switch-002","program":"{switch(x){case 1:}}"}
+{"name":"t-switch-003","program":"{switch(x){case 1:y}}"}
+{"name":"t-switch-004","program":"{switch(x){case 1:y;case 2:z}}"}
+{"name":"t-switch-005","program":"{switch(x){case -1:y\ncase \"a\":z\ncase /b/:u\ndefault:v}}"}
+{"name":"t-switch-006","program":"{switch(x){default:y;case 1:z}}"}
+{"name":"t-switch-007","program":"{switch(x){case 1:{y}case 2:{z}}}"}
+{"name":"t-switch-008","program":"{switch(x)\n{\ncase 1:\n\ny\n\n}\n}"}
+{"name":"t-switch-009","program":"{switch(x){case 1 :y}}"}
+{"name":"t-switch-010","program":"{switch(x){case - 1:y}}"}
+{"name":"t-switch-011","program":"{switch(x){case 1\n:y}}"}
+{"name":"t-switch-012","program":"{switch(x){case\n1:y}}"}
+{"name":"t-switch-013","program":"{switch(x){default\n:y}}"}
+{"name":"t-switch-014","program":"{switch(x){case y:z}}"}
+{"name":"t-switch-015","program":"{switch(x){case (1):z}}"}
+{"name":"t-switch-016","program":"{switch(x){case 1+1:z}}"}
+{"name":"t-switch-017","program":"{switch(x){case \"a\" \"b\":z}}"}
+{"name":"t-switch-018","program":"{switch(x){case !1:z}}"}
+{"name":"t-switch-019","program":"{switch(x){case -\"a\":z}}"}
+{"name":"t-switch-020","program":"{switch(x){case -y:z}}"}
+{"name":"t-switch-021","program":"{switch(x){case 1,2:z}}"}
+{"name":"t-switch-022","program":"{switch(x){case 1;z}}"}
+{"name":"t-switch-023","program":"{switch(x){case:z}}"}
+{"name":"t-switch-024","program":"{switch(x){y;case 1:z}}"}
+{"name":"t-switch-025","program":"{switch(x){;case 1:z}}"}
+{"name":"t-switch-026","program":"{switch(x){case 1:else}}"}
+{"name":"t-switch-027","program":"{switch(x)case 1:y}"}
+{"name":"t-switch-028","program":"{switch x{case 1:y}}"}
+{"name":"t-switch-029","program":"{switch(){case 1:y}}"}
+{"name":"t-switch-030","program":"{switch(x,y){case 1:z}}"}
+{"name":"t-switch-031","program":"{switch(x);}"}
+{"name":"t-switch-032","program":"{switch(x){case 1:y}z}"}
+{"name":"t-switch-033","program":"{switch(x){case 1:y};z}"}
+{"name":"t-switch-034","program":"{if(x)switch(y){case 1:z}else u}"}
+{"name":"t-switch-035","program":"{if(x)switch(y){case 1:z};else u}"}
+{"name":"t-switch-036","program":"{while(x)switch(y){case 1:break;case 2:continue}}"}
+{"name":"t-switch-037","program":"{do switch(y){case 1:z}while(x)}"}
+{"name":"t-switch-038","program":"{for(;;)switch(y){case 1:break}}"}
+{"name":"t-switch-039","program":"{case 1:x}"}
+{"name":"t-switch-040","program":"{default:x}"}
+{"name":"t-switch-041","program":"switch(x){case 1:y}"}
+{"name":"t-switch-042","program":"{x=switch}"}
+{"name":"t-switch-043","program":"{case=1}"}
+{"name":"t-switch-044","program":"{switch(x){case 1:break}}"}
+{"name":"t-switch-045","program":"{switch(x){case 1:continue}}"}
+{"name":"t-switch-046","program":"{switch(x){case 1:switch(y){case 1:break}break}}"}
+{"name":"t-switch-047","program":"{switch(x){case /a/:y;case /a/:z}}"}
+{"name":"t-switch-048","program":"{switch(x){case 1:y;case 1:z}}"}
+{"name":"t-switch-049","program":"{switch(x){case 1:y;case \"1\":z}}"}
+{"name":"t-switch-050","program":"{switch(x){case 1.5:y;case 15e-1:z}}"}
+{"name":"t-switch-051","program":"{switch(x){default:y;default:z}}"}
+{"name":"t-switch-052","program":"{switch(x){case 1:;;y;;}}"}
+{"name":"t-switch-053","program":"{switch(x){case /[/:y}}"}
+{"name":"t-switch-054","program":"{switch(x){case /a/i:y}}"}
+{"name":"t-switch-055","program":"{switch(a=1){case 1:y}}"}
+{"name":"t-switch-056","program":"{switch(a<1){case 1:y}}"}
+{"name":"t-switch-057","program":"{switch(a b){case 1:y}}"}
+{"name":"t-switch-058","program":"{switch(/a/){case 1:y}}"}
+{"name":"t-switch-059","program":"{switch(getline<x){case 1:y}}"}
+{"name":"t-switch-060","program":"function f(x){switch(x){case 1:return 1;default:return}}"}
+{"name":"t-switch-061","program":"{switch(x){case 1:#c\ny}}"}
+{"name":"t-switch-062","program":"{switch(x){case \"a\\qb\":y}}"}
+{"name":"t-switch-063","program":"{switch (x) { case 1: if (y) break; else z; u }}"}
+{"name":"t-switch-064","program":"{switch(x){case 0x10:y;case 010:z}}"}
+{"name":"t-switch-065","program":"{switch(x){case 1:y}switch(x){case 1:y}}"}

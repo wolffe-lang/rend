@@ -46,6 +46,8 @@ changed as the program runs.
 
 m10-files.jsonl: seeded programs with BEGINFILE, ENDFILE, RT and ERRNO.
 
+m10-switch.jsonl: seeded programs of switches in loops, in functions and in each other.
+
 tests/parse/sequences.jsonl: every sequence of one to three of 14 tokens as a print list, for
 tools/parse-oracle.py: what is taken, refused, and how it is read.
 tests/parse/trees.jsonl: seeded expressions of up to 12 operands, with parentheses only here
@@ -560,7 +562,7 @@ def broken():
     rng = Seeded(0x62726F6B)
     # Rows that came after these programs were broken would change every one of them.
     table = [json.loads(line) for line in (PARSE / 'tables.jsonl').read_text().splitlines()]
-    tables = [c['program'] for c in table if not c['name'].startswith(('t-file-', 't-parameter-word-'))]
+    tables = [c['program'] for c in table if not c['name'].startswith(('t-file-', 't-parameter-word-', 't-switch-'))]
     pools = [tables, tables] + [[c['argv'][-1] for c in rows()] for rows in (flow, calls, rules, streams, arrays)]
     pools = [[p for p in pool if not GAWKS.search(p)] for pool in pools]
     seen = set()
@@ -717,6 +719,49 @@ def hooks():
         yield dict(name='m10-n-%04d' % k, argv=['\n'.join([begin] * bool(begin) + items)] + names, stdin=dict(text='in1 1\nin2 2\n'), files={**{n: dict(text=v) for n, v in files.items()}, 'd': dict(kind='dir')}, section='m10-files')
 
 
+SWITCH_FLOOR = 600
+
+
+def switches():
+    """Seeded programs of switches in loops, functions and each other, over what fields and constants are worth."""
+    rng = Seeded(0x73776974)
+    numbers = ['1', '2', '-1', '0', '1.5', '10', '3']
+    texts = ['"1"', '"a"', '"ab"', '""', '"10"', '"1.0"', '"b"']
+    patterns = ['/^a/', '/b$/', '/1/', '/^$/', '/[0-9]+/', '/x*/']
+    values = ['$1', '$2', '$1 + 0', '$1 ""', 'n % 4', 'n++', 'f(n)', 'f($1) f($2)', 'u', 'length($0)', 'k[$1]', '$1 == $2', 'NF', '-$1']
+
+    def body(depth, looped):
+        out = []
+        for _ in range(rng.below(3)):
+            pick = rng.below(12 if depth else 9)
+            if pick < 5: out.append('print "%s", n, x' % rng.of(['p', 'q', 'r', 's', 't', 'v']))
+            elif pick == 5: out.append('x = x %s' % rng.of(['"."', 'n', '$1']))
+            elif pick == 6: out.append('n++')
+            elif pick == 7: out.append('if (n %% %d) break' % (2 + rng.below(3)))
+            elif pick == 8 and looped: out.append('continue')
+            elif pick > 8: out.append(choice(depth - 1, looped))
+        if rng.below(2): out.append('break')
+        return '; '.join(out)
+
+    def choice(depth, looped):
+        seen, parts = set(), []
+        for _ in range(1 + rng.below(5)):
+            c = rng.of([numbers, texts, patterns][rng.below(3)])
+            if c.strip('"') not in seen: parts.append('case %s: %s' % (c, body(depth, looped)))
+            if c[0] != '/': seen.add(c.strip('"'))
+        if rng.below(4): parts.insert(rng.below(len(parts) + 1), 'default: ' + body(depth, looped))
+        return 'switch (%s) { %s }' % (rng.of(values), ' '.join(p + ('\n' if ';' in p or not p.endswith(': ') else '') for p in parts))
+
+    for k in range(1, SWITCH_FLOOR + 1):
+        shape = rng.below(4)
+        if shape == 0: main = '{ %s; print "-", n, x }' % choice(2, False)
+        elif shape == 1: main = '{ for (i = 0; i < 3; i++) { %s; print i } print "-", n, x }' % choice(1, True)
+        elif shape == 2: main = '{ i = 0; while (i++ < 3) { %s } print "-", n, x }' % choice(2, True)
+        else: main = 'function g(a, i) { for (i = 0; i < 2; i++) { %s } return a n } { print g($1), x }' % choice(1, True)
+        lines = ''.join(rng.of(['1', 'a', 'ab', '10', '1.0', '-1', 'b', '0', '1.5', ' ']) + ' ' + rng.of(['1', '2', 'b', 'xb', '']) + '\n' for _ in range(5))
+        yield dict(name='m10-w-%04d' % k, argv=['function f(v) { switch (v) { case 2: return "two"; case /a/: return v; case 0: n += 2 } return v + 1 }\n' + main], stdin=dict(text=lines), section='m10-switch')
+
+
 def trees():
     rng = Seeded(0x72656E64)
     for k in range(1, TREES_FLOOR + 1):
@@ -736,7 +781,7 @@ SLICES = [(CASES / 'm0-generated.jsonl', m0, M0_FLOOR), (CASES / 'm2-generated.j
           (CASES / 'm8-calls.jsonl', calls, CALLS_FLOOR), (CASES / 'm9-broken.jsonl', broken, BROKEN_FLOOR),
           (CASES / 'm10-shortest.jsonl', shortest, SHORTEST_FLOOR),
           (CASES / 'm10-groups.jsonl', groups, GROUPS_FLOOR), (CASES / 'm10-ignorecase.jsonl', caseless, CASELESS_FLOOR),
-              (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR),
+              (CASES / 'm10-files.jsonl', hooks, HOOKS_FLOOR), (CASES / 'm10-switch.jsonl', switches, SWITCH_FLOOR),
           (PARSE / 'sequences.jsonl', sequences, SEQUENCES_FLOOR),
           (PARSE / 'trees.jsonl', trees, TREES_FLOOR)]
 
