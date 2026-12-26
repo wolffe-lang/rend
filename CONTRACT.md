@@ -531,6 +531,25 @@ Cases: 282 by hand and 300 generated from a seed. The generated ones and 36 by h
 written before the code. The rest are from the 2,704 programs: after its first form, and before
 the one that is here.
 
+#### `\u` in the C locale
+
+- `\u` and up to eight digits names a character. The C locale has none past 7F, so one there
+  gives a plain `?`, in a string, a pattern, `-v` and `-F`, and a warning. In a pattern it is
+  the letter `?`, not the operator; in brackets it may end a range as `?` does.
+- That warning, and the one for a `\x` or `\u` without digits, comes each time the escape is
+  read. The warnings of other odd escapes come once a letter, for strings and for patterns
+  apart, and the texts of `-v` and `-F` count among the strings.
+- A pattern in the program is read once, and once more when `IGNORECASE` is first on where it
+  is used. One made from a string is read again at a place when its text is not the last one
+  there, or when `IGNORECASE` is first on or off since that text came.
+- `FS` and `RS` are read twice when their text changes, and `FS` twice more when `RS` changes.
+- What `-v` and `-F` say is done before the program is read, so their warnings, and an error
+  in them, come before the program's.
+- With `--posix` `\u` is a `u`.
+
+Cases: 347, written before the code. 27 of them name a character from 80 to FF. gawk on macOS
+gives a byte for those and on Linux a `?`, so only the pinned gawk judges them.
+
 UTF-8 is a milestone of its own after M10: `length`, `substr`, `index`, `%c`,
 case mapping and the engine's UTF-8 half, against the same gawk with
 `LC_ALL=C.UTF-8`.

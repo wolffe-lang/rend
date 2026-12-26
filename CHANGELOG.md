@@ -44,3 +44,5 @@
 - `--posix`, `-P` and `POSIXLY_CORRECT`: awk as gawk reads POSIX, without what gawk adds.
 - `systime`, `strftime` and `mktime`, as gawk has them with glibc.
 - `and`, `or` and the others on what is no number, as gawk on x86-64.
+- `\u` for a character the C locale has not is a `?` with a warning, in strings and patterns.
+  Warnings about what `-v` and `-F` say come before the program's.
