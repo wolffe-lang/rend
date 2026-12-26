@@ -558,7 +558,9 @@ GAWKS = re.compile(r'BEGINFILE|ENDFILE|\b(and|asorti?|bindtextdomain|case|compl|
 
 def broken():
     rng = Seeded(0x62726F6B)
-    tables = [json.loads(line)['program'] for line in (PARSE / 'tables.jsonl').read_text().splitlines()]
+    # Rows that came after these programs were broken would change every one of them.
+    table = [json.loads(line) for line in (PARSE / 'tables.jsonl').read_text().splitlines()]
+    tables = [c['program'] for c in table if not c['name'].startswith(('t-file-', 't-parameter-word-'))]
     pools = [tables, tables] + [[c['argv'][-1] for c in rows()] for rows in (flow, calls, rules, streams, arrays)]
     pools = [[p for p in pool if not GAWKS.search(p)] for pool in pools]
     seen = set()
