@@ -2055,7 +2055,7 @@ fn made(mut m: Machine, mut s: pattern.Spaces, text: List[byte], at: int, line: 
 // gawk reads the pattern of a place again when its text is not the last one there, and
 // when letters' case begins to matter or stops; it keeps one reading of each.
 fn read_again(mut m: Machine, p: pattern.Pattern, at: int, line: int) {
-    let case = if m.folds then 2 else 1
+    let case = 1
     let k = m.reread_of[at]
     if k < 0 {
         m.reread_of[at] = m.reread.len
