@@ -12,6 +12,7 @@ fi
 ulimit -c 0
 python3 -I ci/tiers-test.py
 python3 -I ci/workflows-test.py
+python3 -I ci/release-inputs.py
 python3 -I ci/fetch-retry-test.py
 python3 -I ci/oracle-inputs-test.py
 python3 -I ci/oracle-image-test.py
@@ -36,6 +37,8 @@ tools/oracle --bin target/native/rend
 tools/oracle --bin target/release/rend
 python3 -I tools/parse-oracle.py --bin target/native/rend --jobs 4
 tools/mkrend target/mkrend
+version=$(python3 -I ci/release-inputs.py --version)
+python3 -I ci/release-archive.py static "$version" target/mkrend/rend
 tools/oracle --bin target/mkrend/rend --capture-reference target/pax-reference.json.gz
 python3 -I tools/workloads.py --check
 python3 -I tools/workloads.py --bin target/release/rend

@@ -2,6 +2,7 @@
 """Check the source, version notes, and distribution inputs before any build."""
 import json
 import re
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -25,6 +26,10 @@ def main():
     (version,) = versions
     require('"GPL-3.0-or-later with the wolf Training Data Permission."' in cli,
             "release-version-source", "the version notice is missing")
+    if sys.argv[1:] == ["--version"]:
+        print(version)
+        return
+    require(len(sys.argv) == 1, "release-inputs", "expected no arguments or --version")
     print(f"PASS release-version-source {version}")
 
     text = (ROOT / "CHANGELOG.md").read_text()
