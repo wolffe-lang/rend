@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 — 2026-12-28
+
+The first experimental release of Rend, an awk for the C locale. Install `rend`
+without replacing your system `awk`. Archives are available for GNU/Linux
+x86-64 and macOS arm64. The static PAX build is separate.
+
+Rend is checked against gawk 5.4.2 in its default mode on Linux x86-64. It is
+not a complete POSIX or GNU awk replacement. This release does not include
+`--posix`, `strftime`, `mktime` or `systime`, the change to how bit functions
+convert NaN, or UTF-8 locale support. See [the known differences](docs/DIFFERENCES.md).
 
 - The scaffold: the pinned toolchain (wolf 0.2.48, lupin 0.1.64) and oracle
   (gawk 5.4.2), the byte harness, the frozen workloads, scent's regex engine
@@ -16,7 +25,7 @@
   written with gawk's digits, checked on 20,000.
 - Patterns: expressions and ranges choose records; regular expressions, constant or
   made while running, with `~`, `!~` and `match`; `FS` and `RS` as regular
-  expressions. The shortest-match operators, `a*?` and the like, are refused.
+  expressions. Shortest-match repeats came later, as noted below.
 - Statements and functions: `if`, `while`, `do`, `for`, `break`, `continue`, `next`,
   `nextfile` and `exit`; `length`, `substr`, `index`, `match`, `sub`, `gsub`,
   `tolower`, `toupper` and the arithmetic functions. A loop frees what it makes as it
