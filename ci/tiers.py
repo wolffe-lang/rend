@@ -22,14 +22,14 @@ THE TIERS. A job is a job of .github/workflows/ci.yml other than `plan`,
            container), macOS arm64 (build and units), the planner's own
            test. A push to trunk, the nightly
            `schedule`, a `workflow_dispatch` with no `jobs` input, a pull
-           request carrying the `full-matrix` label; and a pull request
+           request carrying `full-matrix` or `release-matrix`; and a pull request
            with a changed path no rule below names, or whose changed paths
            cannot be read.
   pr       any other pull-request run: PR_JOBS, the linux x86-64 gauntlet
            (every gate) and the planner's test.
   noop     nothing but the plan and the verdict: a pull request whose
-           changed paths are ALL prose, and a `labeled` event for a label
-           other than `full-matrix`.
+           a `labeled` event for a label other than `full-matrix` or
+           `release-matrix`.
   partial  a `workflow_dispatch` that names jobs (`-f jobs="plan-test"`).
 
 PROSE: the CHANGELOG, CONTRACT.md, README.md, docs/ and notes/ (no gate
@@ -48,7 +48,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOW = ".github/workflows/ci.yml"
-FULL_LABEL = "full-matrix"
+FULL_LABELS = ("full-matrix", "release-matrix")
 NOT_SELECTABLE = ("plan", "tier", "nightly-red")
 # The jobs of a pull-request run. A job the workflow gains is the full
 # tier's alone until it is named here.
@@ -166,8 +166,8 @@ def plan(a):
     ev = a.event or "workflow_dispatch"
     log.append("event=%s action=%s label=%s labels=%s" % (ev, a.action or "-", a.label or "-", ",".join(labels) or "-"))
 
-    if ev == "pull_request" and a.action == "labeled" and a.label != FULL_LABEL:
-        log.append("a label other than %s was added: noop" % FULL_LABEL)
+    if ev == "pull_request" and a.action == "labeled" and a.label not in FULL_LABELS:
+        log.append("a label other than %s was added: noop" % " or ".join(FULL_LABELS))
         return result("noop")
     if ev == "workflow_dispatch" and asked:
         for j in asked:
@@ -182,8 +182,9 @@ def plan(a):
     if ev != "pull_request":
         log.append("%s: full" % ev)
         return result("full")
-    if FULL_LABEL in labels:
-        log.append("the %s label: full" % FULL_LABEL)
+    full_label = next((label for label in FULL_LABELS if label in labels or label == a.label), None)
+    if full_label is not None:
+        log.append("the %s label: full" % full_label)
         return result("full")
 
     if a.paths_from:
