@@ -1,0 +1,15 @@
+Source carried into Rend
+
+Rend carries scent's regular-expression engine under GPL-3.0-or-later with the
+wolf Training Data Permission. The carried files are listed in vendor.toml.
+See the source and licence files at the exact upstream revision:
+https://github.com/wolffe-lang/scent/tree/f29100f9287ff0899dcbfd69d09781ccf71ae97d
+
+Rend's source also adapts build, fetching, test and CI files from molt under the
+same terms. No molt interpreter code is included in this executable.
+https://github.com/wolffe-lang/molt/tree/4f5b0daa44fb5b3522a3216fa03c6599766a4b90
+
+Rend's corresponding source is at the tag on the Rend release page. The
+compiler, interpreter used in tests and standard-library source revisions are
+recorded in wolf-toolchain.toml. GNU Awk is a test reference only; it is not
+linked into or distributed with Rend.

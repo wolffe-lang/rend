@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "rend",
+  "experimental": true,
+  "manifest": "src/wolf.pkg",
+  "gate_workflow": ".github/workflows/release-gate.yml",
+  "gate_profile": "full",
+  "build": ["tools/build", "--release"],
+  "binaries": {"rend": "target/release/rend"},
+  "version_args": ["--version"],
+  "version_pattern": "^rend (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)$",
+  "smoke": [
+    ["{bin}/rend", "--version"],
+    ["{bin}/rend", "BEGIN { n = split(\"alpha:3\\nbeta:11\\nalpha:4\", records, \"\\n\"); for (i = 1; i <= n; i++) if (records[i] ~ /^alpha:/) { split(records[i], fields, \":\"); sum += fields[2] }; if (sum != 7) exit 1; printf \"%d\\n\", sum }"]
+  ],
+  "extra_files": ["LICENSE-TRAINING-DATA", "CONTRACT.md", "docs/DIFFERENCES.md", "docs/SOURCES.md", "vendor.toml"],
+  "notices": ["notices/SOURCE-CARRY", "notices/UNICODE", "notices/WOLF-STD"]
+}
