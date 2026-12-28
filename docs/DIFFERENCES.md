@@ -134,7 +134,8 @@ precision are refused by name.
 
 ## Extensions
 
-rend takes POSIX awk and the extensions most awks share. gawk's own extensions
-(`gensub`, `asort`, `PROCINFO["sorted_in"]`, `IGNORECASE` and others) come after
-those. `CONTRACT.md` lists both sets, and what is not planned. Until an extension
-is done, a program that uses it is refused by name, never run as something else.
+rend runs many POSIX awk programs and selected gawk extensions, including
+`gensub`, `asort`, `PROCINFO["sorted_in"]` and `IGNORECASE`. `--posix`, the clock
+functions and UTF-8 locale support are not in this release. `CONTRACT.md` lists
+the compatibility target and what is not planned. An unsupported option is
+refused by name, not silently ignored.
