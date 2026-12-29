@@ -2956,8 +2956,7 @@ fn vm_prefilter_ok(m: Machine, delim: byte, filled: int) -> bool {
         m.recs[0].filled == filled &&
         m.recs[0].at < filled &&
         m.recs[0].record_mode == record.BYTE &&
-        m.recs[0].record_byte == delim &&
-        !m.folds
+        m.recs[0].record_byte == delim
 }
 
 // Chunk-level SIMD literal-prefilter skipping for sole-rule `/regex/ { action }` programs
