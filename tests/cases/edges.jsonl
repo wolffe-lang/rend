@@ -22,6 +22,7 @@
 {"name":"edge-022","argv":["{\nnext\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
 {"name":"edge-023","argv":["/b/ {\nnextfile\nx = 1\n}\n/a/ {\ny = 2\n}","m","nofile"],"section":"edges","files":{"m":{"text":"b\n"}}}
 {"name":"edge-024","argv":["{\nif (1)\nx = 1\nelse\ny = 2\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-025","argv":["{\nif (0)\nx = 1\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
 {"name":"edge-026","argv":["{\nfor (i = 0; i < 2; i++)\nx = 1\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
 {"name":"edge-027","argv":["function f() {\nx = 1\nreturn 2\n}\n{\nf()\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
 {"name":"edge-028","argv":["function f() {\nnext\n}\n{\nf()\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
