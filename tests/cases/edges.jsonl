@@ -54,9 +54,17 @@
 {"name":"edge-054","argv":["{a[$1]=$2}END{n=asort(a,b,\"@val_type_desc\");print b[1],b[2],b[3]}"],"section":"edges","stdin":{"text":"z 01\na 1\nm 1.0\n"}}
 {"name":"edge-055","argv":["{a[$1]=$2}END{IGNORECASE=1;n=asort(a,b);print b[1],b[2]}"],"section":"edges","stdin":{"text":"b 01\nA 1\n"}}
 {"name":"edge-056","argv":["{a[$1]=$2}END{n=asort(a);print a[1],a[2]}"],"section":"edges","stdin":{"text":"2 01\n1 1\n"}}
+{"name":"edge-057","argv":["{print $1e19}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-058","argv":["BEGIN{i=1e19}{a[$i]++}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-059","argv":["{i=1e19; $i=\"z\"; print}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-060","argv":["{print $(-1e19)}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-061","argv":["{x=log(-1); print $x}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-062","argv":["{x=1e308*10; print $x}"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-063","argv":["{print $(-0.5)}"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-064","argv":["BEGIN{i=-0.5}{a[$i]++; print a[\"a\"]}"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-065","argv":["{x=-0.5; $x=\"z\"; print}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-066","argv":["{NF=1e19; print NF}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-067","argv":["{NF=log(-1); print NF}"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-068","argv":["{print $9223372036854774784}"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-069","argv":["/a/ { NF = 0; print $1, ($1 = \"Y\"), $1; for (i = 1; i <= NF; i++) s = s $i } END { print length(s) }"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-070","argv":["{ NF = 2.5; for (i = 2.2; i <= NF; i++) n++ } END { print n }"],"section":"edges","stdin":{"text":"a b c\n"}}
