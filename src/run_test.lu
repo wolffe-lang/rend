@@ -229,4 +229,45 @@ fn main() {
         im.tables[atab].keys.len == 0 && im.tables[atab].buckets.len == 0,
         "dense integer array serialized keys into hash buckets",
     )
+
+    // Recursive calls use compact VM register frames instead of growing Machine variable slots.
+    let dsrc = "function f(n) {{ return n ? f(n - 1) + 1 : 0 }} BEGIN {{ print f(200) }}"
+    let draw = parse.program(dsrc.bytes())
+    let dprog = steps.lower_program(take draw)
+    var dm = run.new(dprog, "awk")
+    assert(run.prepare(dprog, mut dm) == 0)
+    var dout = List[byte]()
+    run.run(dprog, mut dm, mut dout) else |_| { assert(false, "call-deep run failed") }
+    assert(is(dout, "200\n"))
+    assert(dm.kinds.len < 100, "recursive calls grew full Machine variable slots per frame")
+
+    // Text-building functions reuse pooled register buffers and O(1) numeric length.
+    let csrc = "function pad(s, n) {{ while (length(s) < n) s = \" \" s; return s }} BEGIN {{ for (i = 0; i < 60; i++) n += length(pad(i, 12)); print n }}"
+    let craw = parse.program(csrc.bytes())
+    let cprog = steps.lower_program(take craw)
+    var cm = run.new(cprog, "awk")
+    assert(run.prepare(cprog, mut cm) == 0)
+    var cout = List[byte]()
+    var cbytes = 0
+    region call_text_probe {
+        run.run(cprog, mut cm, mut cout) else |_| { assert(false, "call-text run failed") }
+        cbytes = region_bytes(call_text_probe)
+    }
+    assert(is(cout, "720\n"))
+    assert(cbytes < 2048, "call-text allocated per-iteration string buffers")
+
+    // substr on a global scalar slices directly without copying the whole source string per turn.
+    let ssrc = "BEGIN {{ s = \"abcdefghijklmnopqrstuvwxyz0123456789\"; for (i = 0; i < 100; i++) {{ k = (i % 20) + 1; t += length(substr(s, k, 8)) }} print t }}"
+    let sraw = parse.program(ssrc.bytes())
+    let sprog = steps.lower_program(take sraw)
+    var sm = run.new(sprog, "awk")
+    assert(run.prepare(sprog, mut sm) == 0)
+    var sout = List[byte]()
+    var sbytes = 0
+    region substr_probe {
+        run.run(sprog, mut sm, mut sout) else |_| { assert(false, "substr-loop run failed") }
+        sbytes = region_bytes(substr_probe)
+    }
+    assert(is(sout, "800\n"))
+    assert(sbytes < 2048, "substr loop copied source string per iteration")
 }
