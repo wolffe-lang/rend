@@ -1628,7 +1628,10 @@ fn c_jump_if(
     let val = program.nodes[at].value
     let line = program.nodes[at].line
     if kind == parse.UNARY && val == 33 {
-        return c_jump_if(program, m, mut c, child(program, at, 0), !want_true)
+        // The test ends at the `!`, which may stand on a line before its operand.
+        let pc = c_jump_if(program, m, mut c, child(program, at, 0), !want_true)
+        if !c.failed && pc < c.lines.len { c.lines[pc] = line }
+        return pc
     }
     if kind == parse.REGEX {
         return c_emit(mut c, OP_MATCH_REC_JMP, val, if want_true then 1 else 0, 0, line)
