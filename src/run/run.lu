@@ -5557,7 +5557,7 @@ fn print_statement(
         let why = os_error_text(os_error())
         return fatal(mut m, where, "print to \"{shown}\" failed: {why}")?
     }
-    if !m.live_known || m.live { maybe_flush(mut m, mut out)? }
+    if out.len > 0 && (!m.live_known || m.live) { maybe_flush(mut m, mut out)? }
 }
 
 // The open output a redirection names, opened when it is not.
