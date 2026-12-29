@@ -152,4 +152,43 @@ fn main() {
     var fs_spaces = pattern.spaces()
     assert(record.count(mut fr, mut fs_spaces) == 3)
     assert(fr.sep_ws[0].generation == 0, "FS class+ fell back to regex VM")
+
+    // Precompiled printf streams pure field arguments without per-call Value/string allocations.
+    let praw = parse.program(
+        "BEGIN {{ for (i = 0; i < 50; i++) printf \"%-10s|%6d|%8.2f\\n\", $2, $1, $3 }}".bytes(),
+    )
+    let pprog = steps.lower_program(take praw)
+    var pm = run.new(pprog, "awk")
+    assert(run.prepare(pprog, mut pm) == 0)
+    record.set_whole(mut pm.recs[0], "42 alpha 3.14159".bytes(), record.INPUT, 0.0)
+    var pout = List[byte]()
+    (mut pout).reserve(2048)
+    var pbytes = 0
+    region printf_probe {
+        run.run(pprog, mut pm, mut pout) else |_| { assert(false, "printf run failed") }
+        pbytes = region_bytes(printf_probe)
+    }
+    assert(pbytes < 1024, "printf allocated per-call Value/string buffers")
+
+    // length(var) reads string length directly without copying the string.
+    let lraw = parse.program("BEGIN {{ n = length(s) }}".bytes())
+    let lprog = steps.lower_program(take lraw)
+    var lm = run.new(lprog, "awk")
+    assert(run.prepare(lprog, mut lm) == 0)
+    var big_s = List[byte]()
+    for _ in 0..4000 { (mut big_s).push(97 as byte) }
+    var s_slot = -1
+    for i in 0..lprog.pools.names.len {
+        if lprog.pools.names[i].len == 1 && lprog.pools.names[i][0] as int == 115 { s_slot = i }
+    }
+    assert(s_slot >= 0)
+    lm.kinds[s_slot] = record.TEXT
+    lm.texts[s_slot] = copy big_s
+    var lout = List[byte]()
+    var lbytes = 0
+    region len_probe {
+        run.run(lprog, mut lm, mut lout) else |_| { assert(false, "length run failed") }
+        lbytes = region_bytes(len_probe)
+    }
+    assert(lbytes < 512, "length(var) copied string bytes")
 }

@@ -77,5 +77,20 @@ fn main() {
     let string = digits.format("%5s".bytes())
     assert(form.number(mut f, mut w, mut out, 2.5, string, usual) == form.DONE)
     assert((str_from_utf8(out) else "?") == "<1>7  2.5")
+
+    // %d and moderate %f avoid arbitrary-precision bigint limb work.
+    var fw = digits.new()
+    var ff = form.new()
+    var fout = List[byte]()
+    let fvals = [
+        form.Value { kind: record.INPUT, number: 0.0, text: "alpha".bytes() },
+        form.Value { kind: record.INPUT, number: 0.0, text: "12345".bytes() },
+        form.Value { kind: record.INPUT, number: 0.0, text: "3.14159".bytes() },
+    ]
+    assert(
+        form.put(mut ff, mut fw, mut fout, "%-10s|%6d|%8.2f\n".bytes(), fvals, usual) == form.DONE,
+    )
+    assert((str_from_utf8(fout) else "?") == "alpha     | 12345|    3.14\n")
+    assert(fw.limbs.len == 0, "printf %d/%f used bigint split_up")
     print("form: ok")
 }
