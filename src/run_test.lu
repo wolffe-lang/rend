@@ -270,4 +270,21 @@ fn main() {
     }
     assert(is(sout, "800\n"))
     assert(sbytes < 2048, "substr loop copied source string per iteration")
+
+    // Left-associative concatenation chains append in place instead of allocating O(k^2)
+    // intermediate register buffers.
+    let ksrc = "BEGIN {{ s = \"0123456789012345678901234567890123456789\"; x = s s s s s s s s s s s s s s s s s s s s s s s s s s s s s s; print length(x) }}"
+    let kraw = parse.program(ksrc.bytes())
+    let kprog = steps.lower_program(take kraw)
+    var kbytes = 0
+    region concat_probe {
+        var km = run.new(kprog, "awk")
+        assert(run.prepare(kprog, mut km) == 0)
+        let before_run = region_bytes(concat_probe)
+        var kout = List[byte]()
+        run.run(kprog, mut km, mut kout) else |_| { assert(false, "concat chain run failed") }
+        kbytes = region_bytes(concat_probe) - before_run
+        assert(is(kout, "1200\n"))
+    }
+    assert(kbytes < 10000, "concat chain allocated O(k^2) intermediate buffers")
 }
