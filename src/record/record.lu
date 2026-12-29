@@ -910,7 +910,12 @@ pub fn put_replaced_field(
     ofs: List[byte],
     mut out: List[byte],
 ) -> bool {
-    if r.stale || r.apart || idx < 1 || r.field_mode != BLANKS && r.field_mode != BYTE {
+    if r.stale ||
+        r.apart ||
+        r.starts.len > 0 ||
+        r.next < 0 ||
+        idx < 1 ||
+        r.field_mode != BLANKS && r.field_mode != BYTE {
         return false
     }
     put_replaced_slice(
