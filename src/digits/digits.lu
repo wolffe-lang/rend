@@ -391,10 +391,8 @@ fn put_fixed_fast(mut body: List[byte], abs_x: f64, precision: int, alternate: b
     var rounded = q
     if precision == 0 {
         if frac > 0.5 || frac == 0.5 && q & 1 == 1 { rounded = q + 1 }
-    } else if frac > 0.5005 {
+    } else if frac >= 0.5 {
         rounded = q + 1
-    } else if frac >= 0.4995 {
-        return false
     }
     let iscale = pow10_i(precision)
     let whole_part = rounded / iscale
