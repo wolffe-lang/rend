@@ -3884,6 +3884,126 @@ fn vm_op_getline_file_g(
     }
 }
 
+fn vm_cmp_g_num_slow(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    g: int,
+    y: f64,
+    cmp: int,
+    negate: bool,
+    line: int,
+) -> bool ! {halt} {
+    m.line = line
+    let x = variable_number(program, mut m, mut s, g, line)?
+    let k = m.kinds[g]
+    let res = if k == record.NUMBER ||
+        k == record.UNSET ||
+        k == record.INPUT && num.looks(m.texts[g], 0, m.texts[g].len, m.strict) {
+        vm_cmp_f64(cmp, x, y)
+    } else {
+        var t2 = List[byte]()
+        append_number(mut m, mut t2, y, false)?
+        vm_cmp_int(cmp, if m.folds then order_folded(m.texts[g], t2) else order(m.texts[g], t2))
+    }
+    if negate then !res else res
+}
+
+fn vm_jcmp_rr(
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    cmp: int,
+    negate: bool,
+    line: int,
+) -> bool ! {halt} {
+    let r1 = bp + a
+    let r2 = bp + b
+    let k1 = m.vms[0].r_kind[r1]
+    let k2 = m.vms[0].r_kind[r2]
+    let res = if k1 == RK_NUM && k2 == RK_NUM {
+        vm_cmp_f64(cmp, m.vms[0].r_num[r1], m.vms[0].r_num[r2])
+    } else {
+        m.line = line
+        vm_compare_regs(mut m, r1, r2, cmp)?
+    }
+    if negate then !res else res
+}
+
+fn vm_jcmp_rk(
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    cmp: int,
+    negate: bool,
+    line: int,
+) -> bool ! {halt} {
+    let r1 = bp + a
+    let y = m.vms[0].consts[b]
+    let res = if m.vms[0].r_kind[r1] == RK_NUM {
+        vm_cmp_f64(cmp, m.vms[0].r_num[r1], y)
+    } else {
+        m.line = line
+        vm_compare_rk(mut m, r1, y, cmp)?
+    }
+    if negate then !res else res
+}
+
+fn vm_op_g_append_substr_fk(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    if m.kinds[a] != record.TEXT {
+        m.line = line
+        scalar(program, mut m, a, line)?
+        if m.kinds[a] == record.NUMBER {
+            let x = m.numbers[a]
+            (mut m.texts[a]).reset()
+            vm_append_num_to_global(mut m, a, x)?
+        } else if m.kinds[a] == record.UNSET {
+            (mut m.texts[a]).reset()
+        }
+        m.kinds[a] = record.TEXT
+        m.numbers[a] = 0.0
+    }
+    if record.has(mut m.recs[0], b, mut s) {
+        let lo = c & 4095
+        let slen = c >> 12
+        if m.recs[0].kinds.len >= b && m.recs[0].kinds[b - 1] == record.NUMBER {
+            m.line = line
+            vm_append_num_to_linebuf(mut m, m.recs[0].numbers[b - 1])?
+            var hi = m.vms[0].line_buf.len
+            if lo + slen < hi { hi = lo + slen }
+            record.put_range(mut m.texts[a], m.vms[0].line_buf, lo, hi)
+        } else {
+            let fstart = m.recs[0].starts[b - 1]
+            let fend = m.recs[0].ends[b - 1]
+            let base_off = if fstart < 0 then -fstart - 1 else fstart
+            let flen = fend - base_off
+            var hi = flen
+            if lo + slen < hi { hi = lo + slen }
+            if lo < hi {
+                let abs_lo = base_off + lo
+                let abs_hi = base_off + hi
+                if fstart < 0 {
+                    record.put_range(mut m.texts[a], m.recs[0].pool, abs_lo, abs_hi)
+                } else if m.recs[0].apart {
+                    record.put_range(mut m.texts[a], m.recs[0].text, abs_lo, abs_hi)
+                } else {
+                    record.put_range(mut m.texts[a], m.recs[0].chunk, abs_lo, abs_hi)
+                }
+            }
+        }
+    }
+}
+
 fn vm_exec(
     program: parse.Program,
     mut m: Machine,
@@ -3922,21 +4042,17 @@ fn vm_exec(
                         return VM_MORE
                     }
                 }
-            } else {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                let take_j = if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    x < m.vms[0].consts[b]
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, m.vms[0].consts[b], false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) < 0
-                }
-                if take_j { pc = c }
+            } else if vm_cmp_g_num_slow(
+                program,
+                mut m,
+                mut s,
+                a,
+                m.vms[0].consts[b],
+                CMP_LT,
+                false,
+                m.vms[0].lines[cur_pc],
+            )? {
+                pc = c
             }
             continue
         }
@@ -3950,7 +4066,7 @@ fn vm_exec(
                 m.numbers[b] = nv
                 if !discard { vm_set_num(mut m.vms[0], bp + a, if pre then nv else old) }
             } else {
-                let line = m.vms[0].lines[pc - 1]
+                let line = m.vms[0].lines[cur_pc]
                 m.line = line
                 let old = variable_number(program, mut m, mut s, b, line)?
                 let nv = if dec then old - 1.0 else old + 1.0
@@ -3960,7 +4076,24 @@ fn vm_exec(
             continue
         }
         if op == OP_G_MOD_K {
-            let line = m.vms[0].lines[pc - 1]
+            if m.kinds[b] == record.NUMBER {
+                let x = m.numbers[b]
+                let y = m.vms[0].consts[c]
+                if x > 0.0 && y > 0.0 && x < 4503599627370496.0 && y < 4503599627370496.0 {
+                    let ai = x as int
+                    let bi = y as int
+                    if ai as f64 == x && bi as f64 == y {
+                        let dst = bp + a
+                        m.vms[0].r_kind[dst] = RK_NUM
+                        m.vms[0].r_num[dst] = (ai % bi) as f64
+                        if m.vms[0].live_texts > 0 && m.vms[0].r_tidx[dst] >= 0 as i32 {
+                            vm_release_text(mut m.vms[0], dst)
+                        }
+                        continue
+                    }
+                }
+            }
+            let line = m.vms[0].lines[cur_pc]
             let x = if m.kinds[b] == record.NUMBER {
                 m.numbers[b]
             } else {
@@ -3973,11 +4106,16 @@ fn vm_exec(
             continue
         }
         if op == OP_ADD_G_R {
-            let rhs = vm_reg_num(m.vms[0], bp + b)
+            let src = bp + b
+            let rhs = if m.vms[0].r_kind[src] == RK_NUM {
+                m.vms[0].r_num[src]
+            } else {
+                vm_reg_num(m.vms[0], src)
+            }
             if m.roles[a] == PLAIN && m.kinds[a] == record.NUMBER {
                 m.numbers[a] += rhs
             } else {
-                let line = m.vms[0].lines[pc - 1]
+                let line = m.vms[0].lines[cur_pc]
                 m.line = line
                 let old = variable_number(program, mut m, mut s, a, line)?
                 assign_number(program, mut m, mut s, -1 - a, old + rhs, line)?
@@ -4090,19 +4228,54 @@ fn vm_exec(
             continue
         }
         if op == OP_SUB_RK {
-            let x = vm_reg_num(m.vms[0], bp + b)
-            vm_set_num(mut m.vms[0], bp + a, x - m.vms[0].consts[c])
+            let src = bp + b
+            let x = if m.vms[0].r_kind[src] == RK_NUM {
+                m.vms[0].r_num[src]
+            } else {
+                vm_reg_num(m.vms[0], src)
+            }
+            let dst = bp + a
+            m.vms[0].r_kind[dst] = RK_NUM
+            m.vms[0].r_num[dst] = x - m.vms[0].consts[c]
+            if m.vms[0].live_texts > 0 && m.vms[0].r_tidx[dst] >= 0 as i32 {
+                vm_release_text(mut m.vms[0], dst)
+            }
             continue
         }
         if op == OP_ADD_RK {
-            let x = vm_reg_num(m.vms[0], bp + b)
-            vm_set_num(mut m.vms[0], bp + a, x + m.vms[0].consts[c])
+            let src = bp + b
+            let x = if m.vms[0].r_kind[src] == RK_NUM {
+                m.vms[0].r_num[src]
+            } else {
+                vm_reg_num(m.vms[0], src)
+            }
+            let dst = bp + a
+            m.vms[0].r_kind[dst] = RK_NUM
+            m.vms[0].r_num[dst] = x + m.vms[0].consts[c]
+            if m.vms[0].live_texts > 0 && m.vms[0].r_tidx[dst] >= 0 as i32 {
+                vm_release_text(mut m.vms[0], dst)
+            }
             continue
         }
         if op == OP_ADD_RR {
-            let x = vm_reg_num(m.vms[0], bp + b)
-            let y = vm_reg_num(m.vms[0], bp + c)
-            vm_set_num(mut m.vms[0], bp + a, x + y)
+            let s1 = bp + b
+            let s2 = bp + c
+            let x = if m.vms[0].r_kind[s1] == RK_NUM {
+                m.vms[0].r_num[s1]
+            } else {
+                vm_reg_num(m.vms[0], s1)
+            }
+            let y = if m.vms[0].r_kind[s2] == RK_NUM {
+                m.vms[0].r_num[s2]
+            } else {
+                vm_reg_num(m.vms[0], s2)
+            }
+            let dst = bp + a
+            m.vms[0].r_kind[dst] = RK_NUM
+            m.vms[0].r_num[dst] = x + y
+            if m.vms[0].live_texts > 0 && m.vms[0].r_tidx[dst] >= 0 as i32 {
+                vm_release_text(mut m.vms[0], dst)
+            }
             continue
         }
         if op == OP_JNLT_RK {
@@ -4289,46 +4462,40 @@ fn vm_exec(
         }
         if op == OP_G_JLE_NF {
             let nf = vm_nf_num(mut m, mut s, b)
-            if m.kinds[a] == record.NUMBER {
-                if m.numbers[a] <= nf { pc = c }
+            let take_j = if m.kinds[a] == record.NUMBER {
+                m.numbers[a] <= nf
             } else {
-                let line = m.vms[0].lines[cur_pc]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                let take_j = if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    x <= nf
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, nf, false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) <= 0
-                }
-                if take_j { pc = c }
+                vm_cmp_g_num_slow(
+                    program,
+                    mut m,
+                    mut s,
+                    a,
+                    nf,
+                    CMP_LE,
+                    false,
+                    m.vms[0].lines[cur_pc],
+                )?
             }
+            if take_j { pc = c }
             continue
         }
         if op == OP_G_JGT_NF {
             let nf = vm_nf_num(mut m, mut s, b)
-            if m.kinds[a] == record.NUMBER {
-                if m.numbers[a] > nf { pc = c }
+            let take_j = if m.kinds[a] == record.NUMBER {
+                m.numbers[a] > nf
             } else {
-                let line = m.vms[0].lines[cur_pc]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                let take_j = if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    x > nf
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, nf, false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) > 0
-                }
-                if take_j { pc = c }
+                vm_cmp_g_num_slow(
+                    program,
+                    mut m,
+                    mut s,
+                    a,
+                    nf,
+                    CMP_GT,
+                    false,
+                    m.vms[0].lines[cur_pc],
+                )?
             }
+            if take_j { pc = c }
             continue
         }
         if op == OP_G_JNLE_NF {
@@ -4336,19 +4503,16 @@ fn vm_exec(
             let take_j = if m.kinds[a] == record.NUMBER {
                 !(m.numbers[a] <= nf)
             } else {
-                let line = m.vms[0].lines[cur_pc]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    !(x <= nf)
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, nf, false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) > 0
-                }
+                vm_cmp_g_num_slow(
+                    program,
+                    mut m,
+                    mut s,
+                    a,
+                    nf,
+                    CMP_LE,
+                    true,
+                    m.vms[0].lines[cur_pc],
+                )?
             }
             if take_j {
                 let back = c < pc
@@ -4594,18 +4758,7 @@ fn vm_exec(
                 return VM_MORE
             }
         } else if op >= OP_JLT_RR && op <= OP_JNE_RR {
-            let cmp = op - OP_JLT_RR
-            let r1 = bp + a
-            let r2 = bp + b
-            let k1 = m.vms[0].r_kind[r1]
-            let k2 = m.vms[0].r_kind[r2]
-            let take_j = if k1 == RK_NUM && k2 == RK_NUM {
-                vm_cmp_f64(cmp, m.vms[0].r_num[r1], m.vms[0].r_num[r2])
-            } else {
-                m.line = m.vms[0].lines[pc - 1]
-                vm_compare_regs(mut m, r1, r2, cmp)?
-            }
-            if take_j {
+            if vm_jcmp_rr(mut m, bp, a, b, op - OP_JLT_RR, false, m.vms[0].lines[cur_pc])? {
                 let back = c < pc
                 pc = c
                 if back && s.bytes >= turn_limit {
@@ -4617,16 +4770,7 @@ fn vm_exec(
                 }
             }
         } else if op >= OP_JLT_RK && op <= OP_JNE_RK {
-            let cmp = op - OP_JLT_RK
-            let r1 = bp + a
-            let y = m.vms[0].consts[b]
-            let take_j = if m.vms[0].r_kind[r1] == RK_NUM {
-                vm_cmp_f64(cmp, m.vms[0].r_num[r1], y)
-            } else {
-                m.line = m.vms[0].lines[pc - 1]
-                vm_compare_rk(mut m, r1, y, cmp)?
-            }
-            if take_j {
+            if vm_jcmp_rk(mut m, bp, a, b, op - OP_JLT_RK, false, m.vms[0].lines[cur_pc])? {
                 let back = c < pc
                 pc = c
                 if back && s.bytes >= turn_limit {
@@ -4638,18 +4782,7 @@ fn vm_exec(
                 }
             }
         } else if op >= OP_JNLT_RR && op <= OP_JNGE_RR {
-            let cmp = op - OP_JNLT_RR
-            let r1 = bp + a
-            let r2 = bp + b
-            let k1 = m.vms[0].r_kind[r1]
-            let k2 = m.vms[0].r_kind[r2]
-            let take_j = if k1 == RK_NUM && k2 == RK_NUM {
-                !vm_cmp_f64(cmp, m.vms[0].r_num[r1], m.vms[0].r_num[r2])
-            } else {
-                m.line = m.vms[0].lines[cur_pc]
-                !vm_compare_regs(mut m, r1, r2, cmp)?
-            }
-            if take_j {
+            if vm_jcmp_rr(mut m, bp, a, b, op - OP_JNLT_RR, true, m.vms[0].lines[cur_pc])? {
                 let back = c < pc
                 pc = c
                 if back && s.bytes >= turn_limit {
@@ -4661,16 +4794,7 @@ fn vm_exec(
                 }
             }
         } else if op >= OP_JNLE_RK && op <= OP_JNGE_RK {
-            let cmp = op - OP_JNLT_RK
-            let r1 = bp + a
-            let y = m.vms[0].consts[b]
-            let take_j = if m.vms[0].r_kind[r1] == RK_NUM {
-                !vm_cmp_f64(cmp, m.vms[0].r_num[r1], y)
-            } else {
-                m.line = m.vms[0].lines[cur_pc]
-                !vm_compare_rk(mut m, r1, y, cmp)?
-            }
-            if take_j {
+            if vm_jcmp_rk(mut m, bp, a, b, op - OP_JNLT_RK, true, m.vms[0].lines[cur_pc])? {
                 let back = c < pc
                 pc = c
                 if back && s.bytes >= turn_limit {
@@ -4685,19 +4809,16 @@ fn vm_exec(
             let take_j = if m.kinds[a] == record.NUMBER {
                 !(m.numbers[a] < m.vms[0].consts[b])
             } else {
-                let line = m.vms[0].lines[cur_pc]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    !(x < m.vms[0].consts[b])
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, m.vms[0].consts[b], false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) >= 0
-                }
+                vm_cmp_g_num_slow(
+                    program,
+                    mut m,
+                    mut s,
+                    a,
+                    m.vms[0].consts[b],
+                    CMP_LT,
+                    true,
+                    m.vms[0].lines[cur_pc],
+                )?
             }
             if take_j {
                 let back = c < pc
@@ -4711,24 +4832,21 @@ fn vm_exec(
                 }
             }
         } else if op == OP_G_JGE_K {
-            if m.kinds[a] == record.NUMBER {
-                if m.numbers[a] >= m.vms[0].consts[b] { pc = c }
+            let take_j = if m.kinds[a] == record.NUMBER {
+                m.numbers[a] >= m.vms[0].consts[b]
             } else {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                let x = variable_number(program, mut m, mut s, a, line)?
-                let k = m.kinds[a]
-                let take_j = if k == record.NUMBER ||
-                    k == record.UNSET ||
-                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
-                    x >= m.vms[0].consts[b]
-                } else {
-                    var t2 = List[byte]()
-                    append_number(mut m, mut t2, m.vms[0].consts[b], false)?
-                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) >= 0
-                }
-                if take_j { pc = c }
+                vm_cmp_g_num_slow(
+                    program,
+                    mut m,
+                    mut s,
+                    a,
+                    m.vms[0].consts[b],
+                    CMP_GE,
+                    false,
+                    m.vms[0].lines[cur_pc],
+                )?
             }
+            if take_j { pc = c }
         } else if op == OP_LOAD_F {
             vm_load_field_into(mut m, mut s, bp + a, b)?
         } else if op == OP_LOAD_F_R {
@@ -4973,49 +5091,7 @@ fn vm_exec(
         } else if op == OP_G_PREPEND_R {
             vm_op_g_prepend_r(program, mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_G_APPEND_SUBSTR_FK {
-            if m.kinds[a] != record.TEXT {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                scalar(program, mut m, a, line)?
-                if m.kinds[a] == record.NUMBER {
-                    let x = m.numbers[a]
-                    (mut m.texts[a]).reset()
-                    vm_append_num_to_global(mut m, a, x)?
-                } else if m.kinds[a] == record.UNSET {
-                    (mut m.texts[a]).reset()
-                }
-                m.kinds[a] = record.TEXT
-                m.numbers[a] = 0.0
-            }
-            if record.has(mut m.recs[0], b, mut s) {
-                let lo = c & 4095
-                let slen = c >> 12
-                if m.recs[0].kinds.len >= b && m.recs[0].kinds[b - 1] == record.NUMBER {
-                    m.line = m.vms[0].lines[pc - 1]
-                    vm_append_num_to_linebuf(mut m, m.recs[0].numbers[b - 1])?
-                    var hi = m.vms[0].line_buf.len
-                    if lo + slen < hi { hi = lo + slen }
-                    record.put_range(mut m.texts[a], m.vms[0].line_buf, lo, hi)
-                } else {
-                    let fstart = m.recs[0].starts[b - 1]
-                    let fend = m.recs[0].ends[b - 1]
-                    let base_off = if fstart < 0 then -fstart - 1 else fstart
-                    let flen = fend - base_off
-                    var hi = flen
-                    if lo + slen < hi { hi = lo + slen }
-                    if lo < hi {
-                        let abs_lo = base_off + lo
-                        let abs_hi = base_off + hi
-                        if fstart < 0 {
-                            record.put_range(mut m.texts[a], m.recs[0].pool, abs_lo, abs_hi)
-                        } else if m.recs[0].apart {
-                            record.put_range(mut m.texts[a], m.recs[0].text, abs_lo, abs_hi)
-                        } else {
-                            record.put_range(mut m.texts[a], m.recs[0].chunk, abs_lo, abs_hi)
-                        }
-                    }
-                }
-            }
+            vm_op_g_append_substr_fk(program, mut m, mut s, a, b, c, m.vms[0].lines[cur_pc])?
         }
     }
     GO
