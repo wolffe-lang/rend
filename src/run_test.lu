@@ -287,4 +287,30 @@ fn main() {
         assert(is(kout, "1200\n"))
     }
     assert(kbytes < 10000, "concat chain allocated O(k^2) intermediate buffers")
+
+    // Programs that never reference ENVIRON do not eagerly populate its hash table.
+    let esrc = "BEGIN {{ print 1 }}"
+    let eraw = parse.program(esrc.bytes())
+    let eprog = steps.lower_program(take eraw)
+    var em = run.new(eprog, "awk")
+    assert(run.prepare(eprog, mut em) == 0)
+    run.given(eprog, mut em, ["cmd. line"], List[List[byte]](), ["awk".bytes()]) else |_| {
+        assert(false, "given failed on simple BEGIN program")
+    }
+    assert(
+        em.environ_at >= 0 && em.table_of[em.environ_at] == -1,
+        "ENVIRON table was eagerly populated when program never names ENVIRON",
+    )
+
+    // Counting NF on a long record does not materialize starts/ends for every field.
+    var lr = record.new()
+    var long_rec = List[byte]()
+    for _ in 0..5000 {
+        (mut long_rec).push(97 as byte)
+        (mut long_rec).push(32 as byte)
+    }
+    record.set_whole(mut lr, long_rec, record.INPUT, 0.0)
+    var ls = pattern.spaces()
+    assert(record.count(mut lr, mut ls) == 5000)
+    assert(lr.starts.len == 0, "record.count materialized starts/ends for a long record")
 }

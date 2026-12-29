@@ -102,4 +102,24 @@ fn main() {
     assert(same(constant("\"\\u80\\uffffffff0\""), "??0"))
     assert(same(told("\\u20ac\\q\\u7f\\u\\x", false), "\nqux"))
     assert(same(told("\\u20ac\\q\\u", true), "q"))
+
+    // Lexing identifiers does not allocate keyword/builtin tables per token.
+    var prog = List[byte]()
+    for i in 0..300 {
+        for b in "v{i % 30} ".bytes() { (mut prog).push(b) }
+    }
+    var lex_bytes = 0
+    region lex_probe {
+        var s = lex.scan_new()
+        var p = lex.pools_new()
+        var count = 0
+        while true {
+            lex.next(mut s, prog, mut p) else |_| { assert(false, "lex probe failed") }
+            if s.kind == lex.END_OF_TEXT { break }
+            count += 1
+        }
+        assert(count == 300)
+        lex_bytes = region_bytes(lex_probe)
+    }
+    assert(lex_bytes < 16384, "lexing identifiers allocated per-token lookup lists")
 }
