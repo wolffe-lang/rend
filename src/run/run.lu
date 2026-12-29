@@ -3659,11 +3659,25 @@ struct Items {
     kinds: List[int],
     val_nums: List[f64],
     /// Each value's bytes (or formatted text when needed), its numeric worth, whether it is
-    /// numeric, and each key as a number.
+    /// numeric, a 7-byte big-endian prefix for fast string ordering, and each key as a number.
     texts: List[List[byte]],
+    prefixes: List[int],
     numbers: List[f64],
     is_num: List[bool],
     indexes: List[f64],
+}
+
+fn pack_prefix7(text: List[byte]) -> int {
+    let n = text.len
+    var p: int = 0
+    if n > 0 { p = p | text[0] as int << 48 }
+    if n > 1 { p = p | text[1] as int << 40 }
+    if n > 2 { p = p | text[2] as int << 32 }
+    if n > 3 { p = p | text[3] as int << 24 }
+    if n > 4 { p = p | text[4] as int << 16 }
+    if n > 5 { p = p | text[5] as int << 8 }
+    if n > 6 { p = p | text[6] as int }
+    p
 }
 
 // Resolve a sort specification name: (way >= 0 for built-in, -2 for @unsorted, or -1 with
@@ -3700,6 +3714,7 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
         kinds: List[int](),
         val_nums: List[f64](),
         texts: List[List[byte]](),
+        prefixes: List[int](),
         numbers: List[f64](),
         is_num: List[bool](),
         indexes: List[f64](),
@@ -3710,6 +3725,7 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
         let need_num = kind_way == BY_NUMBER
         let need_type = kind_way == BY_TYPE
         let need_fmt_num = kind_way == BY_TEXT || need_num
+        let need_prefix = way == BY_TYPE * 2 && !m.folds
         let all = m.tables[k].hashes.len
         for e in 0..all {
             let h = m.tables[k].hashes[e]
@@ -3757,6 +3773,9 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
                     num_flag = true
                     nv = num.parse(text, 0, text.len, m.strict)
                 }
+            }
+            if need_prefix {
+                (mut items.prefixes).push(if num_flag then 0 else pack_prefix7(text))
             }
             (mut items.kinds).push(vk)
             (mut items.val_nums).push(vn)
@@ -3857,11 +3876,17 @@ fn ranked_with(
                                 first = order(items.keys[ia], items.keys[ib]) <= 0
                             }
                         } else {
-                            let cmp = order(items.texts[ia], items.texts[ib])
-                            if cmp != 0 {
-                                first = cmp < 0
+                            let pa = items.prefixes[ia]
+                            let pb = items.prefixes[ib]
+                            if pa != pb {
+                                first = pa < pb
                             } else {
-                                first = order(items.keys[ia], items.keys[ib]) <= 0
+                                let cmp = order(items.texts[ia], items.texts[ib])
+                                if cmp != 0 {
+                                    first = cmp < 0
+                                } else {
+                                    first = order(items.keys[ia], items.keys[ib]) <= 0
+                                }
                             }
                         }
                     }
@@ -4031,6 +4056,179 @@ fn ask(
     m.returned_number
 }
 
+fn sort_val_type_asc_inplace(mut m: Machine, mut s: pattern.Spaces, k: int) -> int {
+    let live = m.tables[k].live
+    if live == 0 {
+        table.clear(mut m.tables[k])
+        return 0
+    }
+    var entries = List[int]()
+    var is_num = List[bool]()
+    var numbers = List[f64]()
+    var prefixes = List[int]()
+    var places_ref = List[int]()
+    (mut entries).reserve(live)
+    (mut is_num).reserve(live)
+    (mut numbers).reserve(live)
+    (mut prefixes).reserve(live)
+    (mut places_ref).reserve(live)
+    var all_strings = true
+    let total = m.tables[k].hashes.len
+    for e in 0..total {
+        if m.tables[k].hashes[e] == -1 { continue }
+        let vk = m.tables[k].kinds[e]
+        var nf = false
+        var nv = 0.0
+        var pf: int = 0
+        var p = -1
+        if vk == record.NUMBER {
+            nf = true
+            nv = m.tables[k].numbers[e]
+            all_strings = false
+        } else if vk == record.UNSET {
+            nf = true
+            all_strings = false
+        } else {
+            p = m.tables[k].places[e]
+            if vk == record.INPUT &&
+                num.looks(m.tables[k].texts[p], 0, m.tables[k].texts[p].len, m.strict) {
+                nf = true
+                nv = num.parse(m.tables[k].texts[p], 0, m.tables[k].texts[p].len, m.strict)
+                all_strings = false
+            } else {
+                pf = pack_prefix7(m.tables[k].texts[p])
+            }
+        }
+        (mut entries).push(e)
+        (mut is_num).push(nf)
+        (mut numbers).push(nv)
+        (mut prefixes).push(pf)
+        (mut places_ref).push(p)
+    }
+    let all = entries.len
+    var from_idx = List[int]()
+    (mut from_idx).reserve(all)
+    for i in 0..all { (mut from_idx).push(i) }
+    var to_idx = copy from_idx
+    var run = 1
+    if all_strings {
+        while run < all {
+            var lo = 0
+            while lo < all {
+                let middle = if lo + run < all then lo + run else all
+                let hi = if lo + 2 * run < all then lo + 2 * run else all
+                var a = lo
+                var b = middle
+                for dst in lo..hi {
+                    var first = a < middle
+                    if first && b < hi {
+                        let ia = from_idx[a]
+                        let ib = from_idx[b]
+                        let pa = prefixes[ia]
+                        let pb = prefixes[ib]
+                        if pa != pb {
+                            first = pa < pb
+                        } else {
+                            let cmp = order(
+                                m.tables[k].texts[places_ref[ia]],
+                                m.tables[k].texts[places_ref[ib]],
+                            )
+                            if cmp != 0 {
+                                first = cmp < 0
+                            } else {
+                                first = table.compare_keys(m.tables[k], entries[ia], entries[ib]) <=
+                                    0
+                            }
+                        }
+                    }
+                    if first {
+                        to_idx[dst] = from_idx[a]
+                        a += 1
+                    } else {
+                        to_idx[dst] = from_idx[b]
+                        b += 1
+                    }
+                }
+                lo = hi
+            }
+            let done = to_idx
+            to_idx = from_idx
+            from_idx = done
+            run = run * 2
+        }
+    } else {
+        while run < all {
+            var lo = 0
+            while lo < all {
+                let middle = if lo + run < all then lo + run else all
+                let hi = if lo + 2 * run < all then lo + 2 * run else all
+                var a = lo
+                var b = middle
+                for dst in lo..hi {
+                    var first = a < middle
+                    if first && b < hi {
+                        let ia = from_idx[a]
+                        let ib = from_idx[b]
+                        let na = is_num[ia]
+                        let nb = is_num[ib]
+                        if na != nb {
+                            first = na
+                        } else if na {
+                            let xa = numbers[ia]
+                            let xb = numbers[ib]
+                            if xa != xb {
+                                first = xa < xb
+                            } else {
+                                first = table.compare_keys(m.tables[k], entries[ia], entries[ib]) <=
+                                    0
+                            }
+                        } else {
+                            let pa = prefixes[ia]
+                            let pb = prefixes[ib]
+                            if pa != pb {
+                                first = pa < pb
+                            } else {
+                                let cmp = order(
+                                    m.tables[k].texts[places_ref[ia]],
+                                    m.tables[k].texts[places_ref[ib]],
+                                )
+                                if cmp != 0 {
+                                    first = cmp < 0
+                                } else {
+                                    first = table.compare_keys(
+                                        m.tables[k],
+                                        entries[ia],
+                                        entries[ib],
+                                    ) <=
+                                        0
+                                }
+                            }
+                        }
+                    }
+                    if first {
+                        to_idx[dst] = from_idx[a]
+                        a += 1
+                    } else {
+                        to_idx[dst] = from_idx[b]
+                        b += 1
+                    }
+                }
+                lo = hi
+            }
+            let done = to_idx
+            to_idx = from_idx
+            from_idx = done
+            run = run * 2
+        }
+    }
+    var order_e = List[int]()
+    (mut order_e).reserve(all)
+    for i in 0..all { (mut order_e).push(entries[from_idx[i]]) }
+    table.reorder_dense_one(mut m.tables[k], order_e)
+    s.bytes += 64 * all
+    all
+}
+
 // asort(a), asort(a, b) and asort(a, b, how), and asorti with the keys for the values: how
 // many there are. They go into `b`, or `a` without one, by the numbers from 1.
 fn sort(
@@ -4061,6 +4259,14 @@ fn sort(
     if count > 2 { how = argument_text(program, mut m, mut output, mut s, at, 2)? }
     if how.len == 0 { how = (if by_key then "@ind_str_asc" else "@val_type_asc").bytes() }
     let (way, item) = sort_mode(program, mut m, how, line)?
+    if !by_key &&
+        item < 0 &&
+        way == BY_TYPE * 2 &&
+        !m.folds &&
+        from == to &&
+        m.tables[from].live < 16777216 {
+        return sort_val_type_asc_inplace(mut m, mut s, from)
+    }
     let items = items_of(mut m, from, way)?
     let places = ranked_with(program, mut m, mut output, mut s, items, way, item, line)?
     table.clear(mut m.tables[to])
@@ -6096,6 +6302,17 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
         !has_item(program, parse.ENDFILE) &&
         !end_reads_record(program, m) {
         return count_records_fast(program, mut m, mut out)?
+    }
+    if !m.vms[0].active &&
+        m.vms[0].compiled &&
+        m.vms[0].sole_pat_raw >= 0 &&
+        !m.reading &&
+        m.recs[0].record_mode == record.BYTE &&
+        m.rt_at < 0 &&
+        !m.folds &&
+        !has_item(program, parse.BEGINFILE) &&
+        !has_item(program, parse.ENDFILE) {
+        return vm_prefilter_records(program, mut m, mut out)?
     }
     if !m.vms[0].active &&
         m.vms[0].compiled &&

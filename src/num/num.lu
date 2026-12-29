@@ -238,7 +238,7 @@ pub fn parse(text: List[byte], lo: int, hi: int, strict: bool) -> f64 {
         i += 1
     }
     let start = i
-    var n = 0
+    var n: int = 0
     var size = 0
     var any = false
     while i < hi {
@@ -332,7 +332,7 @@ fn ten(k: int) -> f64 {
 // The nearest double. With at most 15 digits and a power of ten up to 22 both
 // are exact doubles, and one division or product rounds once.
 fn near(text: List[byte], p: Parts) -> f64 {
-    var n = 0
+    var n: int = 0
     var size = 0
     for i in p.first..p.point {
         if text[i] as int == 46 { continue }

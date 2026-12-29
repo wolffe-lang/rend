@@ -21,6 +21,7 @@ use lex
 use num
 use parse
 use pattern
+use re
 use record
 use stream
 use table
@@ -176,6 +177,10 @@ const OP_G_APPEND_R: int = 60
 
 const OP_G_PREPEND_R: int = 89
 
+const OP_G_APPEND_SUBSTR_FK: int = 90
+
+const OP_SET_F_STR_PRINT_DROP: int = 91
+
 const OP_SUBSTR_R: int = 61
 
 const OP_SUBSTR_G: int = 62
@@ -259,6 +264,13 @@ struct Vm {
     rules_entry: int,
     rules_nregs: int,
     last_rule_line: int,
+    // Sole-rule regex chunk prefilter metadata (-1 when ineligible).
+    sole_pat_raw: int,
+    sole_action_entry: int,
+    sole_action_nregs: int,
+    sole_pure_inc_g: int,
+    // Remaining records budget inside the current in-VM multi-record turn.
+    recs_left: int,
     // Compact register file (13 bytes per register).
     r_kind: List[u8],
     r_num: List[f64],
@@ -292,6 +304,11 @@ fn vm_new() -> Vm {
         rules_entry: -1,
         rules_nregs: 0,
         last_rule_line: 0,
+        sole_pat_raw: -1,
+        sole_action_entry: -1,
+        sole_action_nregs: 1,
+        sole_pure_inc_g: -1,
+        recs_left: 0,
         r_kind: List[u8](),
         r_num: List[f64](),
         r_tidx: List[i32](),
@@ -853,12 +870,28 @@ fn c_expr(
             c.failed = true
             return
         }
+        // Flatten left-associative CONCAT chains in place (O(1) temp regs).
+        // When `dst` is a live local register, accumulate in a fresh temp so later parts
+        // (e.g. `b = a b`) still read the previous value of `dst`.
+        var parts = List[int]()
+        var cur = at
+        while program.nodes[cur].kind == parse.CONCAT && !m.late[cur] {
+            (mut parts).push(child(program, cur, 1))
+            cur = c_strip_paren(program, child(program, cur, 0))
+        }
         let saved = c.next_reg
-        let lr = c_alloc(mut c)
-        c_expr(program, m, mut c, child(program, at, 0), lr, true)
-        let rr = c_alloc(mut c)
-        c_expr(program, m, mut c, child(program, at, 1), rr, true)
-        let _pc = c_emit(mut c, OP_CONCAT, dst, lr, rr, line)
+        let acc = if c.in_fn && dst < c.fn_most then c_alloc(mut c) else dst
+        c_expr(program, m, mut c, cur, acc, false)
+        let inner_saved = c.next_reg
+        var pi = parts.len
+        while pi > 0 {
+            pi -= 1
+            let rr = c_alloc(mut c)
+            c_expr(program, m, mut c, parts[pi], rr, true)
+            let _pc = c_emit(mut c, OP_APPEND_R, acc, rr, 0, line)
+            c.next_reg = inner_saved
+        }
+        if acc != dst { let _mv = c_emit(mut c, OP_MOV, dst, acc, 0, line) }
         c.next_reg = saved
         return
     }
@@ -1455,6 +1488,40 @@ fn c_assign_expr(
                 let call_w = slot < c.fn_writes_global.len && c.fn_writes_global[slot]
                 var parts = List[int]()
                 if c_collect_append_chain(program, m, rhs, slot, call_w, mut parts) {
+                    // Direct `g = g substr($f, K1, K2)` without an intermediate register buffer.
+                    if discard && parts.len == 1 {
+                        let p = c_strip_paren(program, parts[0])
+                        if program.nodes[p].kind == parse.BUILTIN &&
+                            m.functions[program.nodes[p].value] == SUBSTR &&
+                            program.nodes[p].count == 3 {
+                            let farg = c_strip_paren(program, child(program, p, 0))
+                            let sarg = c_strip_paren(program, child(program, p, 1))
+                            let larg = c_strip_paren(program, child(program, p, 2))
+                            if program.nodes[farg].kind == parse.FIELD &&
+                                c_is_num_const(program, sarg) &&
+                                c_is_num_const(program, larg) {
+                                let cfi = const_field_index(program, m, farg)
+                                let sv = cut_at(m.constants[program.nodes[sarg].value])
+                                let lv = cut_at(m.constants[program.nodes[larg].value])
+                                if cfi > 0 &&
+                                    cfi < 65536 &&
+                                    sv >= 1 &&
+                                    sv <= 4095 &&
+                                    lv >= 0 &&
+                                    lv <= 2047 {
+                                    let _pc = c_emit(
+                                        mut c,
+                                        OP_G_APPEND_SUBSTR_FK,
+                                        slot,
+                                        cfi,
+                                        sv - 1 | lv << 12,
+                                        line,
+                                    )
+                                    return
+                                }
+                            }
+                        }
+                    }
                     let saved = c.next_reg
                     let r_add = c_alloc(mut c)
                     c_expr(program, m, mut c, parts[parts.len - 1], r_add, true)
@@ -1677,6 +1744,7 @@ fn c_print_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
     }
     // Fast direct streaming when all arguments are pure constant fields or string literals.
     var all_direct = !m.loud[at]
+    var max_field = 0
     if all_direct {
         for i in 0..cnt {
             let arg = c_strip_paren(program, child(program, at, i))
@@ -1684,14 +1752,17 @@ fn c_print_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
             if ak == parse.STRING { continue }
             if ak == parse.FIELD {
                 let cfi = const_field_index(program, m, arg)
-                if cfi >= 0 && cfi < 65536 { continue }
+                if cfi >= 0 && cfi < 65536 {
+                    if cfi > max_field { max_field = cfi }
+                    continue
+                }
             }
             all_direct = false
             break
         }
     }
     if all_direct {
-        let _p0 = c_emit(mut c, OP_PRINT_BEGIN, 0, 0, 0, line)
+        let _p0 = c_emit(mut c, OP_PRINT_BEGIN, max_field, 0, 0, line)
         for i in 0..cnt {
             let sep = if i > 0 then 1 else 0
             let arg = c_strip_paren(program, child(program, at, i))
@@ -1741,9 +1812,43 @@ fn c_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
     let line = program.nodes[at].line
     if kind == parse.EMPTY { return }
     if kind == parse.BLOCK {
-        for i in 0..program.nodes[at].count {
-            c_stmt(program, m, mut c, child(program, at, i))
+        let cnt = program.nodes[at].count
+        var i = 0
+        while i < cnt {
+            let st = child(program, at, i)
+            if i + 1 < cnt && !c.in_fn && program.nodes[st].kind == parse.EXPRESSION {
+                let nxt = child(program, at, i + 1)
+                if program.nodes[nxt].kind == parse.PRINT &&
+                    program.nodes[nxt].value == 0 &&
+                    program.nodes[nxt].count == 0 &&
+                    m.last_print_drops[nxt] {
+                    let ex = c_strip_paren(program, child(program, st, 0))
+                    if program.nodes[ex].kind == parse.ASSIGN && program.nodes[ex].value == 0 {
+                        let lhs = c_strip_paren(program, child(program, ex, 0))
+                        let rhs = c_strip_paren(program, child(program, ex, 1))
+                        if program.nodes[lhs].kind == parse.FIELD &&
+                            program.nodes[rhs].kind == parse.STRING {
+                            let cfi = const_field_index(program, m, lhs)
+                            if cfi > 0 && cfi < 65536 {
+                                c.last_line = program.nodes[nxt].line
+                                let _pc = c_emit(
+                                    mut c,
+                                    OP_SET_F_STR_PRINT_DROP,
+                                    cfi,
+                                    program.nodes[rhs].value,
+                                    0,
+                                    program.nodes[nxt].line,
+                                )
+                                i += 2
+                                continue
+                            }
+                        }
+                    }
+                }
+            }
+            c_stmt(program, m, mut c, st)
             if c.failed { return }
+            i += 1
         }
         return
     }
@@ -1957,6 +2062,34 @@ fn c_return_expr(program: parse.Program, m: Machine, mut c: Compiler, whole: int
     c_expr(program, m, mut c, at, rr, true)
     let _pc = c_emit(mut c, OP_RET_R, rr, 0, 0, line)
     c.next_reg = saved
+}
+
+fn c_has_getline(program: parse.Program, at: int, depth: int) -> bool {
+    if depth <= 0 { return true }
+    let kind = program.nodes[at].kind
+    if kind == parse.GETLINE || kind == parse.PIPE_GETLINE || kind == parse.CALL { return true }
+    for i in 0..program.nodes[at].count {
+        if c_has_getline(program, child(program, at, i), depth - 1) { return true }
+    }
+    false
+}
+
+fn c_pure_inc_global(program: parse.Program, m: Machine, maybe_array: List[bool], at: int) -> int {
+    var cur = at
+    while program.nodes[cur].kind == parse.BLOCK && program.nodes[cur].count == 1 {
+        cur = child(program, cur, 0)
+    }
+    if program.nodes[cur].kind != parse.EXPRESSION { return -1 }
+    let expr = c_strip_paren(program, child(program, cur, 0))
+    let ek = program.nodes[expr].kind
+    if (ek == parse.BEFORE || ek == parse.AFTER) && program.nodes[expr].value == 43 {
+        let place = child(program, expr, 0)
+        if program.nodes[place].kind == parse.NAME {
+            let g = c_plain_global(m, place)
+            if g >= 0 && g < maybe_array.len && !maybe_array[g] { return g }
+        }
+    }
+    -1
 }
 
 // Compile the program's eligible items into `m.vms[0]` once before running.
@@ -2235,6 +2368,62 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
         } else {
             all_rules_ok = false
         }
+        // Pass 4: sole-rule `/regex/ { action }` metadata for chunk-level prefilter skipping.
+        var sole_pat_raw = -1
+        var sole_action_entry = -1
+        var sole_action_nregs = 1
+        var sole_pure_inc_g = -1
+        if all_rules_ok &&
+            rule_count == 1 &&
+            m.nr_at < 0 &&
+            m.fnr_at < 0 &&
+            !has_item(program, parse.BEGINFILE) &&
+            !has_item(program, parse.ENDFILE) &&
+            !end_reads_record(program, m) {
+            for i in 0..program.items.len {
+                let item = program.items[i]
+                if program.nodes[item].kind != parse.RULE { continue }
+                if program.nodes[item].value == 1 {
+                    let pat = c_strip_paren(program, child(program, item, 0))
+                    let action = child(program, item, program.nodes[item].count - 1)
+                    if program.nodes[pat].kind == parse.REGEX &&
+                        !c_has_getline(program, action, 80) {
+                        let start_pc = c.code.len
+                        let line = program.nodes[item].line
+                        c.in_fn = false
+                        c.fn_most = 0
+                        c.next_reg = 0
+                        c.max_reg = 1
+                        c.loop_depth = 0
+                        (mut c.break_pcs).reset()
+                        (mut c.break_depths).reset()
+                        (mut c.cont_pcs).reset()
+                        (mut c.cont_depths).reset()
+                        c.failed = false
+                        c.last_line = line
+                        if program.nodes[action].kind == parse.EMPTY {
+                            let _p = c_emit(mut c, OP_PRINT_REC, 0, 0, 0, line)
+                        } else {
+                            c_stmt(program, m, mut c, action)
+                        }
+                        let _h = c_emit(mut c, OP_HALT, 0, 0, 0, c.last_line)
+                        if !c.failed {
+                            sole_pat_raw = program.nodes[pat].value
+                            sole_action_entry = start_pc
+                            sole_action_nregs = c.max_reg
+                            if c.max_reg > init_regs { init_regs = c.max_reg }
+                            sole_pure_inc_g = c_pure_inc_global(program, m, c.maybe_array, action)
+                        } else {
+                            while c.code.len > start_pc {
+                                let _g1 = (mut c.code).pop() else 0
+                                let _g2 = (mut c.lines).pop() else 0
+                            }
+                        }
+                    }
+                }
+                break
+            }
+        }
         m.vms[0].strict = program.strict
         m.vms[0].code = copy c.code
         m.vms[0].lines = copy c.lines
@@ -2246,6 +2435,10 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
         m.vms[0].rules_entry = rules_entry
         m.vms[0].rules_nregs = rules_nregs
         m.vms[0].last_rule_line = last_rule_line
+        m.vms[0].sole_pat_raw = sole_pat_raw
+        m.vms[0].sole_action_entry = sole_action_entry
+        m.vms[0].sole_action_nregs = sole_action_nregs
+        m.vms[0].sole_pure_inc_g = sole_pure_inc_g
     }
     vm_ensure_regs(mut m.vms[0], init_regs)
 }
@@ -2603,7 +2796,7 @@ fn vm_run_entry(
     m.vms[0].bp = 0
     m.vms[0].fp = 0
     vm_ensure_regs(mut m.vms[0], nregs)
-    var code = vm_exec(program, mut m, mut s, 65536, mut out) else |_| {
+    var code = vm_exec(program, mut m, mut s, 65536, -1, mut out) else |_| {
         vm_cleanup_all(mut m.vms[0], nregs)
         m.vms[0].active = false
         return halt
@@ -2612,7 +2805,7 @@ fn vm_run_entry(
         next_read_workspaces(mut m)
         region turn {
             var inner = pattern.spaces()
-            code = vm_exec(program, mut m, mut inner, TURN_BYTES, mut out) else |_| {
+            code = vm_exec(program, mut m, mut inner, TURN_BYTES, -1, mut out) else |_| {
                 vm_cleanup_all(mut m.vms[0], nregs)
                 m.vms[0].active = false
                 return halt
@@ -2626,6 +2819,157 @@ fn vm_run_entry(
     }
     vm_cleanup_all(mut m.vms[0], nregs)
     m.vms[0].active = false
+    code
+}
+
+// Chunk-level SIMD literal-prefilter skipping for sole-rule `/regex/ { action }` programs
+// when NR/FNR/RT/END-record are unused.
+fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {
+    halt,
+} {
+    let raw = m.vms[0].sole_pat_raw
+    let pk = m.pattern_of[raw]
+    if pk < 0 || pk >= m.const_ws.len { return vm_records(program, mut m, mut out)? }
+    let fk = m.patterns[pk].fast_kind
+    let fl = m.patterns[pk].fast_flags
+    let lit_len = m.patterns[pk].fast_lit.len
+    let can_pref = fk == pattern.FAST_NONE && lit_len > 0 ||
+        fk == pattern.FAST_LITERAL && !m.patterns[pk].folds && fl & 3 == 0 && lit_len > 0
+    if !can_pref { return vm_records(program, mut m, mut out)? }
+    let delim = m.recs[0].record_byte
+    for i in 0..lit_len {
+        if m.patterns[pk].fast_lit[i] == delim { return vm_records(program, mut m, mut out)? }
+    }
+    let term = m.patterns[pk].terminator
+    let rules_entry = m.vms[0].rules_entry
+    let rules_nregs = m.vms[0].rules_nregs
+    let act_entry = m.vms[0].sole_action_entry
+    let act_nregs = m.vms[0].sole_action_nregs
+    let pure_g = m.vms[0].sole_pure_inc_g
+    let last_line = m.vms[0].last_rule_line
+    vm_ensure_regs(mut m.vms[0], if rules_nregs > act_nregs then rules_nregs else act_nregs)
+    var more = true
+    var code = GO
+    while more {
+        sync_workspaces(mut m)
+        region turn {
+            var s = pattern.spaces()
+            var none = List[byte]()
+            var left = TURN
+            while more && left > 0 && s.bytes < TURN_BYTES {
+                // Fast chunk-skip path when inside a NUL-free buffered chunk with unchanged RS/IGNORECASE.
+                if m.recs[0].at < m.recs[0].filled &&
+                    m.recs[0].record_mode == record.BYTE &&
+                    m.recs[0].record_byte == delim &&
+                    !m.folds &&
+                    !record.chunk_has_terminator_range(
+                        mut m.recs[0],
+                        term,
+                        m.recs[0].at,
+                        m.recs[0].filled,
+                    ) {
+                    let filled = m.recs[0].filled
+                    while left > 0 && m.recs[0].at < filled && s.bytes < TURN_BYTES {
+                        let cur_at = m.recs[0].at
+                        let hit = find_lit_simd(
+                            m.recs[0].chunk,
+                            m.patterns[pk].fast_lit,
+                            cur_at,
+                            filled,
+                        )
+                        if hit >= filled {
+                            // No literal in the rest of this chunk; skip all complete lines.
+                            var p = filled - 1
+                            while p >= cur_at && m.recs[0].chunk[p] != delim { p -= 1 }
+                            if p >= cur_at { m.recs[0].at = p + 1 }
+                            break
+                        }
+                        let line_hi = bytes_find(m.recs[0].chunk, delim, hit + lit_len) else filled
+                        if line_hi >= filled {
+                            // Hit lies in the trailing incomplete line spanning the chunk boundary.
+                            var p = hit - 1
+                            while p >= cur_at && m.recs[0].chunk[p] != delim { p -= 1 }
+                            if p >= cur_at { m.recs[0].at = p + 1 }
+                            break
+                        }
+                        var line_lo = hit
+                        while line_lo > cur_at && m.recs[0].chunk[line_lo - 1] != delim {
+                            line_lo -= 1
+                        }
+                        m.recs[0].at = line_hi + 1
+                        left -= 1
+                        let matched = if fk == pattern.FAST_LITERAL && fl == 0 {
+                            true
+                        } else if fk == pattern.FAST_LITERAL {
+                            pattern.fast_lit_find(
+                                m.patterns[pk].fast_lit,
+                                fl,
+                                false,
+                                m.recs[0].chunk,
+                                line_lo,
+                                line_hi,
+                                line_lo,
+                            ) >=
+                                0
+                        } else {
+                            re.line_matches(
+                                m.patterns[pk].regex,
+                                mut m.const_ws[pk],
+                                m.recs[0].chunk,
+                                line_lo,
+                                line_hi,
+                            )
+                        }
+                        if matched {
+                            if pure_g >= 0 && m.kinds[pure_g] == record.NUMBER {
+                                m.numbers[pure_g] += 1.0
+                            } else {
+                                record.set_chunk_slice(mut m.recs[0], line_lo, line_hi)
+                                m.section = parse.RULE
+                                code = vm_run_entry(
+                                    program,
+                                    mut m,
+                                    mut s,
+                                    act_entry,
+                                    act_nregs,
+                                    mut out,
+                                )?
+                                m.line = last_line
+                                if code == NEXTFILE {
+                                    record.finish(mut m.recs[0])
+                                    break
+                                }
+                                if code == EXIT {
+                                    more = false
+                                    break
+                                }
+                            }
+                        }
+                    }
+                    if !more || left <= 0 || s.bytes >= TURN_BYTES { continue }
+                }
+                // Boundary line, chunk refill, next file, or mode change.
+                left -= 1
+                m.section = 0
+                more = read_main(program, mut m, mut out, mut s, false, mut none) else |e| match e {
+                    io => {
+                        let name = str_from_utf8(m.texts[m.file_at]) else "?"
+                        stop(mut m, "{name} cannot be read")?
+                        return halt
+                    },
+                    halt => return halt,
+                }
+                if more {
+                    m.section = parse.RULE
+                    code = vm_run_entry(program, mut m, mut s, rules_entry, rules_nregs, mut out)?
+                    m.line = last_line
+                    if code == NEXTFILE { record.finish(mut m.recs[0]) }
+                    if code == EXIT { more = false }
+                }
+                sound(mut m, s.other_box[0].stuck)?
+            }
+        }
+    }
     code
 }
 
@@ -2656,7 +3000,42 @@ fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> in
                 }
                 if more {
                     m.section = parse.RULE
-                    code = vm_run_entry(program, mut m, mut s, entry, nregs, mut out)?
+                    m.vms[0].active = true
+                    m.vms[0].pc = entry
+                    m.vms[0].bp = 0
+                    m.vms[0].fp = 0
+                    m.vms[0].recs_left = left
+                    code = vm_exec(program, mut m, mut s, TURN_BYTES, entry, mut out) else |_| {
+                        vm_cleanup_all(mut m.vms[0], nregs)
+                        m.vms[0].active = false
+                        return halt
+                    }
+                    left = m.vms[0].recs_left
+                    while code == VM_MORE {
+                        next_read_workspaces(mut m)
+                        region inner_turn {
+                            var inner = pattern.spaces()
+                            code = vm_exec(
+                                program,
+                                mut m,
+                                mut inner,
+                                TURN_BYTES,
+                                -1,
+                                mut out,
+                            ) else |_| {
+                                vm_cleanup_all(mut m.vms[0], nregs)
+                                m.vms[0].active = false
+                                return halt
+                            }
+                            sound(mut m, inner.other_box[0].stuck) else |_| {
+                                vm_cleanup_all(mut m.vms[0], nregs)
+                                m.vms[0].active = false
+                                return halt
+                            }
+                        }
+                    }
+                    vm_cleanup_all(mut m.vms[0], nregs)
+                    m.vms[0].active = false
                     m.line = last_line
                     if code == NEXTFILE { record.finish(mut m.recs[0]) }
                     if code == EXIT { more = false }
@@ -2673,11 +3052,13 @@ fn vm_exec(
     mut m: Machine,
     mut s: pattern.Spaces,
     turn_limit: int,
+    loop_entry: int,
     mut out: List[byte],
 ) -> int ! {halt} {
     var pc: int = m.vms[0].pc
     var bp: int = m.vms[0].bp
     var fp: int = m.vms[0].fp
+    var recs_left: int = m.vms[0].recs_left
     var print_mark: int = 0
     while true {
         let ins: int = m.vms[0].code[pc]
@@ -3090,6 +3471,26 @@ fn vm_exec(
         if op == OP_HALT {
             let line = m.vms[0].lines[pc - 1]
             if line > 0 { m.line = line }
+            if loop_entry >= 0 &&
+                recs_left > 0 &&
+                s.bytes < turn_limit &&
+                !s.other_box[0].stuck &&
+                record.next_in_chunk(mut m.recs[0]) {
+                recs_left -= 1
+                m.nr += 1.0
+                m.fnr += 1.0
+                if m.nr_at >= 0 {
+                    m.kinds[m.nr_at] = record.NUMBER
+                    m.numbers[m.nr_at] = m.nr
+                }
+                if m.fnr_at >= 0 {
+                    m.kinds[m.fnr_at] = record.NUMBER
+                    m.numbers[m.fnr_at] = m.fnr
+                }
+                pc = loop_entry
+                continue
+            }
+            m.vms[0].recs_left = recs_left
             return GO
         }
 
@@ -3389,6 +3790,28 @@ fn vm_exec(
             }
         } else if op == OP_SET_F_STR {
             record.set_field(mut m.recs[0], a, program.pools.strings[b], record.TEXT, 0.0, mut s)
+        } else if op == OP_SET_F_STR_PRINT_DROP {
+            if !record.put_replaced_field(m.recs[0], a, program.pools.strings[b], m.ofs, mut out) {
+                record.set_field(
+                    mut m.recs[0],
+                    a,
+                    program.pools.strings[b],
+                    record.TEXT,
+                    0.0,
+                    mut s,
+                )
+                record.put_rebuilt_fmt(
+                    m.recs[0],
+                    m.ofs,
+                    m.fmts,
+                    1,
+                    mut m.works[0],
+                    mut m.writers[0],
+                    mut out,
+                )
+            }
+            if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
+            if out.len >= FULL || m.live { flush(mut m, mut out)? }
         } else if op == OP_SET_F_R {
             let fx = vm_reg_num(m.vms[0], bp + a)
             if fx < 0.0 {
@@ -3875,6 +4298,7 @@ fn vm_exec(
             if out.len >= FULL || m.live { flush(mut m, mut out)? }
         } else if op == OP_PRINT_BEGIN {
             print_mark = out.len
+            if a > 0 { record.split_to(mut m.recs[0], a, mut s) }
         } else if op == OP_PRINT_ARG_F {
             if b != 0 {
                 if m.ofs.len == 1 {
@@ -3883,9 +4307,21 @@ fn vm_exec(
                     append_bytes(mut out, m.ofs)
                 }
             }
-            append_field(mut m, mut s, a, mut out, true) else |_| {
-                while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
-                return halt
+            if a > 0 && a <= m.recs[0].starts.len {
+                let fstart = m.recs[0].starts[a - 1]
+                if fstart >= 0 && !m.recs[0].apart && m.recs[0].kinds.len < a {
+                    record.put_range(mut out, m.recs[0].chunk, fstart, m.recs[0].ends[a - 1])
+                } else {
+                    append_field(mut m, mut s, a, mut out, true) else |_| {
+                        while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
+                        return halt
+                    }
+                }
+            } else if a == 0 || m.recs[0].next >= 0 {
+                append_field(mut m, mut s, a, mut out, true) else |_| {
+                    while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
+                    return halt
+                }
             }
         } else if op == OP_PRINT_ARG_S {
             if b != 0 {
@@ -3990,6 +4426,28 @@ fn vm_exec(
                 let rule = parse.section_word(m.section)
                 fatal(mut m, line, "`{word}' cannot be called from a `{rule}' rule")?
             }
+            if code == NEXT &&
+                fp == 0 &&
+                loop_entry >= 0 &&
+                recs_left > 0 &&
+                s.bytes < turn_limit &&
+                !s.other_box[0].stuck &&
+                record.next_in_chunk(mut m.recs[0]) {
+                recs_left -= 1
+                m.nr += 1.0
+                m.fnr += 1.0
+                if m.nr_at >= 0 {
+                    m.kinds[m.nr_at] = record.NUMBER
+                    m.numbers[m.nr_at] = m.nr
+                }
+                if m.fnr_at >= 0 {
+                    m.kinds[m.fnr_at] = record.NUMBER
+                    m.numbers[m.fnr_at] = m.fnr
+                }
+                pc = loop_entry
+                continue
+            }
+            m.vms[0].recs_left = recs_left
             return code
         } else if op == OP_AST_STMT {
             m.line = m.vms[0].lines[pc - 1]
@@ -4067,6 +4525,50 @@ fn vm_exec(
                         }
                     }
                     for j2 in 0..plen { m.texts[a][j2] = m.vms[0].line_buf[j2] }
+                }
+            }
+        } else if op == OP_G_APPEND_SUBSTR_FK {
+            if m.kinds[a] != record.TEXT {
+                let line = m.vms[0].lines[pc - 1]
+                m.line = line
+                scalar(program, mut m, a, line)?
+                if m.kinds[a] == record.NUMBER {
+                    let x = m.numbers[a]
+                    (mut m.texts[a]).reset()
+                    vm_append_num_to_global(mut m, a, x)?
+                } else if m.kinds[a] == record.UNSET {
+                    (mut m.texts[a]).reset()
+                }
+                m.kinds[a] = record.TEXT
+                m.numbers[a] = 0.0
+            }
+            if record.has(mut m.recs[0], b, mut s) {
+                let lo = c & 4095
+                let slen = c >> 12
+                if m.recs[0].kinds.len >= b && m.recs[0].kinds[b - 1] == record.NUMBER {
+                    m.line = m.vms[0].lines[pc - 1]
+                    vm_append_num_to_linebuf(mut m, m.recs[0].numbers[b - 1])?
+                    var hi = m.vms[0].line_buf.len
+                    if lo + slen < hi { hi = lo + slen }
+                    record.put_range(mut m.texts[a], m.vms[0].line_buf, lo, hi)
+                } else {
+                    let fstart = m.recs[0].starts[b - 1]
+                    let fend = m.recs[0].ends[b - 1]
+                    let base_off = if fstart < 0 then -fstart - 1 else fstart
+                    let flen = fend - base_off
+                    var hi = flen
+                    if lo + slen < hi { hi = lo + slen }
+                    if lo < hi {
+                        let abs_lo = base_off + lo
+                        let abs_hi = base_off + hi
+                        if fstart < 0 {
+                            record.put_range(mut m.texts[a], m.recs[0].pool, abs_lo, abs_hi)
+                        } else if m.recs[0].apart {
+                            record.put_range(mut m.texts[a], m.recs[0].text, abs_lo, abs_hi)
+                        } else {
+                            record.put_range(mut m.texts[a], m.recs[0].chunk, abs_lo, abs_hi)
+                        }
+                    }
                 }
             }
         }

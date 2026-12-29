@@ -417,6 +417,83 @@ pub fn clear(mut t: Table) {
     t.last = -1
 }
 
+/// Compare the keys of two live entries lexicographically by ASCII bytes.
+pub fn compare_keys(t: Table, ea: int, eb: int) -> int {
+    let ha = t.hashes[ea]
+    let hb = t.hashes[eb]
+    if ha >= 0 && hb >= 0 {
+        let sa = t.starts[ea]
+        let enda = end_of(t.starts, t.keys, ea)
+        let sb = t.starts[eb]
+        let endb = end_of(t.starts, t.keys, eb)
+        let la = enda - sa
+        let lb = endb - sb
+        let n = if la < lb then la else lb
+        for i in 0..n {
+            let d = t.keys[sa + i] as int - t.keys[sb + i] as int
+            if d != 0 { return d }
+        }
+        return la - lb
+    }
+    var ka = List[byte]()
+    if ha <= -2 {
+        num.put_int(mut ka, -2 - ha)
+    } else {
+        let sa = t.starts[ea]
+        let enda = end_of(t.starts, t.keys, ea)
+        for i in sa..enda { (mut ka).push(t.keys[i]) }
+    }
+    var kb = List[byte]()
+    if hb <= -2 {
+        num.put_int(mut kb, -2 - hb)
+    } else {
+        let sb = t.starts[eb]
+        let endb = end_of(t.starts, t.keys, eb)
+        for i in sb..endb { (mut kb).push(t.keys[i]) }
+    }
+    let n = if ka.len < kb.len then ka.len else kb.len
+    for i in 0..n {
+        let d = ka[i] as int - kb[i] as int
+        if d != 0 { return d }
+    }
+    ka.len - kb.len
+}
+
+/// Reindex all live entries as dense 1-based integer keys `1..order.len` in the given entry
+/// order, reusing `t.texts` in place without copying any value strings.
+pub fn reorder_dense_one(mut t: Table, order: List[int]) {
+    let n = order.len
+    if n == 0 {
+        clear(mut t)
+        return
+    }
+    let old_kinds = copy t.kinds
+    let old_numbers = copy t.numbers
+    let old_places = copy t.places
+    (mut t.kinds).reset()
+    (mut t.numbers).reset()
+    (mut t.places).reset()
+    (mut t.hashes).reset()
+    (mut t.starts).reset()
+    (mut t.keys).reset()
+    (mut t.buckets).reset()
+    (mut t.dense).reset()
+    (mut t.dense).reserve(n + 1)
+    (mut t.dense).push(-1)
+    for i in 0..n {
+        let e = order[i]
+        (mut t.kinds).push(old_kinds[e])
+        (mut t.numbers).push(old_numbers[e])
+        (mut t.places).push(old_places[e])
+        (mut t.hashes).push(-2 - (i + 1))
+        (mut t.starts).push(0)
+        (mut t.dense).push(i)
+    }
+    t.live = n
+    t.dense_live = n
+    t.last = -1
+}
+
 // The whole number a key spells as awk writes one, 0 or more, or -1.
 fn whole(keys: List[byte], from: int, to: int) -> int {
     if to - from < 1 || to - from > 18 { return -1 }

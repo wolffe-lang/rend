@@ -196,6 +196,7 @@ fn find_blanks(
     mut starts: List[int],
     mut ends: List[int],
 ) -> int {
+    if from < 0 || hi > bytes.len { return -1 }
     var i = from
     while starts.len < want {
         while i < hi {
@@ -225,6 +226,7 @@ fn find_bytes(
     mut starts: List[int],
     mut ends: List[int],
 ) -> int {
+    if from < 0 || hi > bytes.len { return -1 }
     var i = from
     if !lines_too {
         while starts.len < want {
@@ -546,6 +548,11 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
     r.next = -1
 }
 
+/// Split fields up to at least `want` (1-based) in one call.
+pub fn split_to(mut r: Record, want: int, mut s: pattern.Spaces) {
+    if r.starts.len < want { find(mut r, want, mut s) }
+}
+
 /// Find every field, by the separators as they stand.
 pub fn split_all(mut r: Record, mut s: pattern.Spaces) {
     // No record has this many fields.
@@ -594,9 +601,33 @@ pub fn commit_spare(mut r: Record) {
     r.number = 0.0
 }
 
+/// Advance directly to the next record already inside `r.chunk` for single-byte RS
+/// when RT is not kept; returns false at chunk boundaries or for other record modes.
+pub fn next_in_chunk(mut r: Record) -> bool {
+    if r.record_mode != BYTE || r.tells || r.after_paragraph || r.at >= r.filled { return false }
+    let from = r.at
+    let end = bytes_find(r.chunk, r.record_byte, from) else { return false }
+    if end >= r.filled { return false }
+    r.at = end + 1
+    r.previous = r.record_byte as int
+    begin(mut r, false, from, end)
+    true
+}
+
+/// Position the current record on slice `lo..hi` of `r.chunk`.
+pub fn set_chunk_slice(mut r: Record, lo: int, hi: int) {
+    r.previous = r.record_byte as int
+    begin(mut r, false, lo, hi)
+}
+
 /// Whether byte `b` occurs in the current `$0` inside `chunk`.
 pub fn chunk_has_terminator(mut r: Record, b: byte) -> bool {
     chunk_holds(mut r, b, r.lo, r.lo, r.hi)
+}
+
+/// Whether byte `b` occurs anywhere in `r.chunk[from..hi]`.
+pub fn chunk_has_terminator_range(mut r: Record, b: byte, from: int, hi: int) -> bool {
+    chunk_holds(mut r, b, from, from, hi)
 }
 
 fn put_tail_rebuilt(
@@ -612,7 +643,7 @@ fn put_tail_rebuilt(
     ofs_b: byte,
     mut out: List[byte],
 ) {
-    if hi > buf.len { return }
+    if from < 0 || hi > buf.len { return }
     var pos = from
     var had = emitted
     if mode == BLANKS {
@@ -667,19 +698,165 @@ fn put_tail_rebuilt(
         }
         had = true
         if !lines_too {
-            while pos < hi && buf[pos] != sep {
-                (mut out).push(buf[pos])
+            while pos < hi {
+                let b = buf[pos]
+                if b == sep { break }
+                (mut out).push(b)
                 pos += 1
             }
         } else {
-            while pos < hi && buf[pos] != sep && buf[pos] != nl {
-                (mut out).push(buf[pos])
+            while pos < hi {
+                let b = buf[pos]
+                if b == sep || b == nl { break }
+                (mut out).push(b)
                 pos += 1
             }
         }
         if pos >= hi { break }
         pos += 1
     }
+}
+
+fn put_replaced_slice(
+    buf: List[byte],
+    lo: int,
+    hi: int,
+    mode: int,
+    sep: byte,
+    lines_too: bool,
+    idx: int,
+    repl: List[byte],
+    ofs: List[byte],
+    mut out: List[byte],
+) -> bool {
+    if lo < 0 || hi > buf.len { return false }
+    let one_ofs = ofs.len == 1
+    let ofs_b = if one_ofs then ofs[0] else 0 as byte
+    var pos = lo
+    var f = 0
+    var had = false
+    if mode == BLANKS {
+        while pos < hi {
+            while pos < hi {
+                let c = buf[pos] as int
+                if c > 32 || c != 32 && c != 9 && c != 10 { break }
+                pos += 1
+            }
+            if pos >= hi { break }
+            f += 1
+            if had {
+                if one_ofs {
+                    (mut out).push(ofs_b)
+                } else {
+                    copy_range(mut out, ofs, 0, ofs.len)
+                }
+            }
+            had = true
+            if f == idx {
+                while pos < hi {
+                    let c = buf[pos] as int
+                    if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                    pos += 1
+                }
+                copy_range(mut out, repl, 0, repl.len)
+            } else {
+                while pos < hi {
+                    let b = buf[pos]
+                    let c = b as int
+                    if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                    (mut out).push(b)
+                    pos += 1
+                }
+            }
+        }
+    } else {
+        let nl = 10 as byte
+        if pos < hi {
+            while true {
+                f += 1
+                if had {
+                    if one_ofs {
+                        (mut out).push(ofs_b)
+                    } else {
+                        copy_range(mut out, ofs, 0, ofs.len)
+                    }
+                }
+                had = true
+                if f == idx {
+                    if !lines_too {
+                        while pos < hi && buf[pos] != sep { pos += 1 }
+                    } else {
+                        while pos < hi && buf[pos] != sep && buf[pos] != nl { pos += 1 }
+                    }
+                    copy_range(mut out, repl, 0, repl.len)
+                } else if !lines_too {
+                    while pos < hi {
+                        let b = buf[pos]
+                        if b == sep { break }
+                        (mut out).push(b)
+                        pos += 1
+                    }
+                } else {
+                    while pos < hi {
+                        let b = buf[pos]
+                        if b == sep || b == nl { break }
+                        (mut out).push(b)
+                        pos += 1
+                    }
+                }
+                if pos >= hi { break }
+                pos += 1
+            }
+        }
+    }
+    if f < idx {
+        while f + 1 < idx {
+            if had {
+                if one_ofs {
+                    (mut out).push(ofs_b)
+                } else {
+                    copy_range(mut out, ofs, 0, ofs.len)
+                }
+            }
+            had = true
+            f += 1
+        }
+        if had {
+            if one_ofs {
+                (mut out).push(ofs_b)
+            } else {
+                copy_range(mut out, ofs, 0, ofs.len)
+            }
+        }
+        copy_range(mut out, repl, 0, repl.len)
+    }
+    true
+}
+
+/// Emit the record rebuilt with 1-based field `idx` replaced by `repl` directly into `out`,
+/// returning false when the caller should fall back to `set_field` + `put_rebuilt_fmt`.
+pub fn put_replaced_field(
+    r: Record,
+    idx: int,
+    repl: List[byte],
+    ofs: List[byte],
+    mut out: List[byte],
+) -> bool {
+    if r.stale || r.apart || idx < 1 || r.field_mode != BLANKS && r.field_mode != BYTE {
+        return false
+    }
+    put_replaced_slice(
+        r.chunk,
+        r.lo,
+        r.hi,
+        r.field_mode,
+        r.field_byte,
+        r.lines_too,
+        idx,
+        repl,
+        ofs,
+        mut out,
+    )
 }
 
 /// Write a stale record's rebuilt fields directly into `out` without updating `r.text`,
