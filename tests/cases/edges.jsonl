@@ -55,6 +55,7 @@
 {"name":"edge-069","argv":["/a/ { NF = 0; print $1, ($1 = \"Y\"), $1; for (i = 1; i <= NF; i++) s = s $i } END { print length(s) }"],"section":"edges","stdin":{"text":"a\n"}}
 {"name":"edge-070","argv":["{ NF = 2.5; for (i = 2.2; i <= NF; i++) n++ } END { print n }"],"section":"edges","stdin":{"text":"a b c\n"}}
 {"name":"edge-071","argv":["BEGIN {\nCONVFMT = \"%d %d\"\n}\n{\n$0 = 1.5\nprint\n}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-072","argv":["BEGIN { s = \"a\"; for (i = 0; i < 18; i++) s = s s; print s | \"exit 3\"; print \"after\", close(\"exit 3\") }"],"section":"edges","stdin":{"text":""}}
 {"name":"edge-074","argv":["--posix","$1 { print $1 + 0, ($1 == 16), ($1 < 20) }"],"section":"edges","stdin":{"text":"0x0\n0x10\ninf\nnan\n"}}
 {"name":"edge-075","argv":["-P","{ a[$1] += $2; b[$1]++ } END { print a[\"0x1\"], b[\"0x1\"] }"],"section":"edges","stdin":{"text":"0x1 0x10\n0x1 0x2\n"}}
 {"name":"edge-076","argv":["/a/{ IGNORECASE = 1; print }"],"section":"edges","env":{"POSIXLY_CORRECT":"1"},"stdin":{"text":"a\nA\n"}}
