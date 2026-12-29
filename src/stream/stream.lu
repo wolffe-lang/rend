@@ -118,7 +118,7 @@ fn flush_out(mut o: Out, mut output: List[byte]) -> () ! {io} {
     var restore_pipe = false
     if o.command {
         let was = os_signal_ignored() else 0
-        if was & 2048 == 0 {
+        if was & 2048 == 0 && o.fd < 0 {
             os_signal_ignore(2048) else |_| {}
             restore_pipe = true
         }
