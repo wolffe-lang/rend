@@ -124,6 +124,9 @@ pub struct Machine {
     /// The patterns written in the program, and which of them each constant is.
     patterns: List[pattern.Pattern],
     const_ws: List[re.Workspace],
+    /// Chunk-level mandatory-literal prefilter cache per constant pattern.
+    pref_gen: List[int],
+    pref_pos: List[int],
     pattern_of: List[int],
     /// The same patterns for when a letter is either of its cases, or -1; and whether it is.
     folded_of: List[int],
@@ -721,6 +724,8 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         rlength_at: -1,
         patterns: List[pattern.Pattern](),
         const_ws: List[re.Workspace](),
+        pref_gen: List[int](),
+        pref_pos: List[int](),
         pattern_of: List[int](),
         folded_of: List[int](),
         errors_said: 0,
@@ -1070,6 +1075,8 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         m.pattern_of[node.value] = m.patterns.len
         let w = re.workspace_new(p.regex)
         (mut m.const_ws).push(copy w)
+        (mut m.pref_gen).push(-1)
+        (mut m.pref_pos).push(0)
         (mut m.patterns).push(copy p)
     }
     // After a fault the rest are told of with it.
@@ -1083,6 +1090,8 @@ fn sync_workspaces(mut m: Machine) {
         let idx = m.const_ws.len
         let w = re.workspace_new(m.patterns[idx].regex)
         (mut m.const_ws).push(copy w)
+        (mut m.pref_gen).push(-1)
+        (mut m.pref_pos).push(0)
     }
     for i in 0..m.const_ws.len { re.workspace_next_read(mut m.const_ws[i]) }
     record.sync_ws(mut m.recs[0])
@@ -2163,6 +2172,23 @@ fn matches(mut m: Machine, mut s: pattern.Spaces, k: int, text: List[byte]) -> b
     }
 }
 
+// Find the next occurrence of `lit` in `chunk[from..limit]` using SIMD `bytes_find`, or `limit`.
+fn find_lit_simd(chunk: List[byte], lit: List[byte], from: int, limit: int) -> int {
+    let n = lit.len
+    let b0 = lit[0]
+    let last = limit - n
+    var pos = from
+    while pos <= last {
+        let hit = bytes_find(chunk, b0, pos) else { return limit }
+        if hit > last { return limit }
+        var j = 1
+        while j < n && chunk[hit + j] == lit[j] { j += 1 }
+        if j == n { return hit }
+        pos = hit + 1
+    }
+    limit
+}
+
 // Whether a pattern matches field `i`, searched where it lies.
 fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool ! {halt} {
     var number = false
@@ -2180,6 +2206,29 @@ fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool 
         var text = List[byte]()
         append_field(mut m, mut s, i, mut text, false)?
         return matches(mut m, mut s, k, text)
+    }
+    if i == 0 && k >= 0 && k < m.pref_gen.len && !m.recs[0].apart {
+        let fk = m.patterns[k].fast_kind
+        let fl = m.patterns[k].fast_flags
+        let lit_len = m.patterns[k].fast_lit.len
+        let can_pref = fk == pattern.FAST_NONE && lit_len > 0 ||
+            fk == pattern.FAST_LITERAL && !m.patterns[k].folds && fl & 3 == 0
+        if can_pref && !record.chunk_has_terminator(mut m.recs[0], m.patterns[k].terminator) {
+            let gen = m.recs[0].chunk_gen
+            let rlo = m.recs[0].lo
+            let rhi = m.recs[0].hi
+            if m.pref_gen[k] != gen || m.pref_pos[k] < rlo {
+                m.pref_gen[k] = gen
+                m.pref_pos[k] = find_lit_simd(
+                    m.recs[0].chunk,
+                    m.patterns[k].fast_lit,
+                    rlo,
+                    m.recs[0].filled,
+                )
+            }
+            if m.pref_pos[k] + lit_len > rhi { return false }
+            if fk == pattern.FAST_LITERAL && fl == 0 { return true }
+        }
     }
     if k >= 0 {
         if k < m.const_ws.len {
@@ -2667,57 +2716,204 @@ fn append_replacement(
     }
 }
 
-// Copy `text` into `out` with its matches replaced, the first or `all`; how many
-// there were. Nothing is matched right where a match just ended.
-fn replace(
-    p: pattern.Pattern,
-    mut w: re.Workspace,
-    mut o: pattern.Others,
-    text: List[byte],
-    with: List[byte],
-    all: bool,
-    strict: bool,
-    mut out: List[byte],
-) -> int {
-    let hi = text.len
-    let who = pattern.stand_in(mut o, p, text, 0, hi, pattern.crosses(p, text, 0, hi))
-    let any = pattern.solid_begin(p, mut w, mut o, who, text, 0, hi)
-    var count = 0
-    var copied = 0
-    var from = 0
-    var ended = -1
-    while from <= hi && (all || count == 0) {
-        let span = pattern.find_from(p, mut w, mut o, who, any, text, 0, hi, from) else {
-            break
+const REP_PLAIN: int = 0
+
+const REP_WRAP: int = 1
+
+const REP_GENERAL: int = 2
+
+// Classify a sub/gsub replacement string once: plain (no \ or &), single-& wrap, or general.
+fn classify_replacement(with: List[byte]) -> (int, int) {
+    var amp = -1
+    for i in 0..with.len {
+        let c = with[i] as int
+        if c == 92 { return (REP_GENERAL, -1) }
+        if c == 38 {
+            if amp >= 0 { return (REP_GENERAL, -1) }
+            amp = i
         }
-        if span.lo == span.hi && span.lo == ended {
-            from = span.lo + 1
-            ended = -1
-            continue
-        }
-        for k in copied..span.lo { (mut out).push(text[k]) }
-        append_replacement(mut out, with, text, span.lo, span.hi, strict)
-        count += 1
-        copied = span.hi
-        ended = span.hi
-        from = if span.lo == span.hi then span.hi + 1 else span.hi
     }
-    for k in copied..hi { (mut out).push(text[k]) }
-    count
+    if amp < 0 then (REP_PLAIN, -1) else (REP_WRAP, amp)
 }
 
-fn replace_in(
+fn emit_replacement(
+    mut out: List[byte],
+    with: List[byte],
+    rep_mode: int,
+    amp: int,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    strict: bool,
+) {
+    if rep_mode == REP_PLAIN {
+        record.put_range(mut out, with, 0, with.len)
+    } else if rep_mode == REP_WRAP {
+        record.put_range(mut out, with, 0, amp)
+        record.put_range(mut out, text, lo, hi)
+        record.put_range(mut out, with, amp + 1, with.len)
+    } else {
+        append_replacement(mut out, with, text, lo, hi, strict)
+    }
+}
+
+// Copy `text[lo..hi]` into `out` with its matches replaced, the first or `all`; returns
+// the replacement count. Leaves `out` untouched when nothing matches.
+fn replace_range_in(
     patterns: List[pattern.Pattern],
     k: int,
     mut w: re.Workspace,
     mut o: pattern.Others,
     text: List[byte],
+    lo: int,
+    hi: int,
+    cross: bool,
     with: List[byte],
+    rep_mode: int,
+    amp: int,
     all: bool,
     strict: bool,
     mut out: List[byte],
 ) -> int {
-    replace(patterns[k], mut w, mut o, text, with, all, strict, mut out)
+    let who = pattern.stand_in_at(mut o, patterns, k, text, lo, hi, cross)
+    if who == pattern.ITSELF {
+        let fk = patterns[k].fast_kind
+        if fk == pattern.FAST_CLASS_PLUS || fk == pattern.FAST_CLASS_ONE {
+            let cls = patterns[k].fast_cls
+            var i = lo
+            while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
+            if i >= hi { return 0 }
+            (mut out).reset()
+            var copied = lo
+            var count = 0
+            while i < hi {
+                record.put_range(mut out, text, copied, i)
+                let mlo = i
+                i += 1
+                if fk == pattern.FAST_CLASS_PLUS {
+                    while i < hi && cls[text[i] as int] != 0 as byte { i += 1 }
+                }
+                emit_replacement(mut out, with, rep_mode, amp, text, mlo, i, strict)
+                count += 1
+                copied = i
+                if !all { break }
+                while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
+            }
+            record.put_range(mut out, text, copied, hi)
+            return count
+        }
+        if fk == pattern.FAST_LITERAL {
+            let lit = patterns[k].fast_lit
+            let flags = patterns[k].fast_flags
+            let folds = patterns[k].folds
+            let n = lit.len
+            var pos = pattern.fast_lit_find(lit, flags, folds, text, lo, hi, lo)
+            if pos < 0 { return 0 }
+            (mut out).reset()
+            var copied = lo
+            var count = 0
+            while pos >= 0 {
+                record.put_range(mut out, text, copied, pos)
+                emit_replacement(mut out, with, rep_mode, amp, text, pos, pos + n, strict)
+                count += 1
+                copied = pos + n
+                if !all { break }
+                pos = pattern.fast_lit_find(lit, flags, folds, text, lo, hi, copied)
+            }
+            record.put_range(mut out, text, copied, hi)
+            return count
+        }
+        if fk == pattern.FAST_EMPTY_BOTH {
+            if lo != hi { return 0 }
+            (mut out).reset()
+            emit_replacement(mut out, with, rep_mode, amp, text, lo, hi, strict)
+            return 1
+        }
+    }
+    let any = pattern.solid_begin_in(patterns, k, mut w, mut o, who, text, lo, hi)
+    if !any && patterns[k].empties == 0 { return 0 }
+    let first = pattern.find_from_in(patterns, k, mut w, mut o, who, any, text, lo, hi, lo) else {
+        return 0
+    }
+    (mut out).reset()
+    var count = 0
+    var copied = lo
+    var from = lo
+    var ended = -1
+    var span = first
+    var have = true
+    while have && (all || count == 0) {
+        if span.lo == span.hi && span.lo == ended {
+            from = span.lo + 1
+            ended = -1
+        } else {
+            record.put_range(mut out, text, copied, span.lo)
+            emit_replacement(mut out, with, rep_mode, amp, text, span.lo, span.hi, strict)
+            count += 1
+            copied = span.hi
+            ended = span.hi
+            from = if span.lo == span.hi then span.hi + 1 else span.hi
+        }
+        if from > hi || !all && count > 0 { break }
+        span = pattern.find_from_in(patterns, k, mut w, mut o, who, any, text, lo, hi, from) else {
+            have = false
+            span
+        }
+    }
+    record.put_range(mut out, text, copied, hi)
+    count
+}
+
+// Run sub/gsub directly on `$0` in place, writing into `r.spare` only when a match occurs.
+fn replace_on_record(
+    mut r: record.Record,
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    with: List[byte],
+    rep_mode: int,
+    amp: int,
+    all: bool,
+    strict: bool,
+) -> int {
+    let b = patterns[k].terminator
+    if r.apart {
+        let cross = pattern.holds_in(r.text, b, r.lo, r.hi)
+        return replace_range_in(
+            patterns,
+            k,
+            mut w,
+            mut o,
+            r.text,
+            r.lo,
+            r.hi,
+            cross,
+            with,
+            rep_mode,
+            amp,
+            all,
+            strict,
+            mut r.spare,
+        )
+    }
+    let cross = record.chunk_has_terminator(mut r, b)
+    replace_range_in(
+        patterns,
+        k,
+        mut w,
+        mut o,
+        r.chunk,
+        r.lo,
+        r.hi,
+        cross,
+        with,
+        rep_mode,
+        amp,
+        all,
+        strict,
+        mut r.spare,
+    )
 }
 
 // gensub(r, s, h) or gensub(r, s, h, t): the text with the matches `h` says replaced, all or
@@ -2910,8 +3106,35 @@ fn substitute(
     all: bool,
 ) -> f64 ! {halt} {
     let k = wanted(program, mut m, mut output, mut s, child(program, at, 0))?
+    let rep_node = child(program, at, 1)
+    if program.nodes[rep_node].kind == parse.STRING {
+        return substitute_with(
+            program,
+            mut m,
+            mut output,
+            mut s,
+            at,
+            all,
+            k,
+            program.pools.strings[program.nodes[rep_node].value],
+        )?
+    }
     var with = List[byte]()
-    append(program, mut m, mut output, mut s, child(program, at, 1), mut with, false)?
+    append(program, mut m, mut output, mut s, rep_node, mut with, false)?
+    substitute_with(program, mut m, mut output, mut s, at, all, k, with)?
+}
+
+fn substitute_with(
+    program: parse.Program,
+    mut m: Machine,
+    mut output: List[byte],
+    mut s: pattern.Spaces,
+    at: int,
+    all: bool,
+    k: int,
+    with: List[byte],
+) -> f64 ! {halt} {
+    let (rep_mode, amp) = classify_replacement(with)
     var where = 0
     var text = List[byte]()
     var kept = true
@@ -2924,6 +3147,60 @@ fn substitute(
         } else {
             append(program, mut m, mut output, mut s, third, mut text, false)?
             kept = false
+        }
+    }
+    if kept && where == 0 {
+        stale = m.recs[0].stale
+        if stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
+        if m.recs[0].kind != record.NUMBER {
+            let count = if k >= 0 {
+                if k < m.const_ws.len {
+                    replace_on_record(
+                        mut m.recs[0],
+                        m.patterns,
+                        k,
+                        mut m.const_ws[k],
+                        mut s.other_box[0],
+                        with,
+                        rep_mode,
+                        amp,
+                        all,
+                        m.strict,
+                    )
+                } else {
+                    replace_on_record(
+                        mut m.recs[0],
+                        m.patterns,
+                        k,
+                        mut s.constants[k],
+                        mut s.other_box[0],
+                        with,
+                        rep_mode,
+                        amp,
+                        all,
+                        m.strict,
+                    )
+                }
+            } else {
+                let idx = -1 - k
+                replace_on_record(
+                    mut m.recs[0],
+                    s.made,
+                    idx,
+                    mut s.beside[idx],
+                    mut s.other_box[0],
+                    with,
+                    rep_mode,
+                    amp,
+                    all,
+                    m.strict,
+                )
+            }
+            if count == 0 { m.recs[0].stale = stale }
+            if count > 0 { record.commit_spare(mut m.recs[0]) }
+            return count as f64
         }
     }
     if kept {
@@ -2943,26 +3220,37 @@ fn substitute(
     }
     var out = List[byte]()
     let count = if k >= 0 {
+        let cross = pattern.holds_in(text, m.patterns[k].terminator, 0, text.len)
         if k < m.const_ws.len {
-            replace_in(
+            replace_range_in(
                 m.patterns,
                 k,
                 mut m.const_ws[k],
                 mut s.other_box[0],
                 text,
+                0,
+                text.len,
+                cross,
                 with,
+                rep_mode,
+                amp,
                 all,
                 m.strict,
                 mut out,
             )
         } else {
-            replace_in(
+            replace_range_in(
                 m.patterns,
                 k,
                 mut s.constants[k],
                 mut s.other_box[0],
                 text,
+                0,
+                text.len,
+                cross,
                 with,
+                rep_mode,
+                amp,
                 all,
                 m.strict,
                 mut out,
@@ -2970,13 +3258,19 @@ fn substitute(
         }
     } else {
         let idx = -1 - k
-        replace_in(
+        let cross = pattern.holds_in(text, s.made[idx].terminator, 0, text.len)
+        replace_range_in(
             s.made,
             idx,
             mut s.beside[idx],
             mut s.other_box[0],
             text,
+            0,
+            text.len,
+            cross,
             with,
+            rep_mode,
+            amp,
             all,
             m.strict,
             mut out,

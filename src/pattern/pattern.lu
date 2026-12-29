@@ -16,6 +16,33 @@ const ALWAYS: int = 65535
 /// How deep and how large a pattern may be, in the engine's steps.
 const LIMIT: int = 100000
 
+/// No specialized fast path; falls back to `re` (optionally with mandatory literal `fast_lit`).
+pub const FAST_NONE: int = 0
+
+/// Single byte-class repeated one or more times (`[class]+`).
+pub const FAST_CLASS_PLUS: int = 1
+
+/// Single byte-class matching one byte (`[class]`).
+pub const FAST_CLASS_ONE: int = 2
+
+/// Exact literal sequence with optional start/end/word anchors.
+pub const FAST_LITERAL: int = 3
+
+/// Anchored empty pattern (`^$`).
+pub const FAST_EMPTY_BOTH: int = 4
+
+/// Start-of-subject anchor (`^`).
+pub const FLAG_BOL: int = 1
+
+/// End-of-subject anchor (`$`).
+pub const FLAG_EOL: int = 2
+
+/// Leading word-start boundary (`\<` or `\y` before a word byte).
+pub const FLAG_WSTART: int = 4
+
+/// Trailing word-end boundary (`\>` or `\y` after a word byte).
+pub const FLAG_WEND: int = 8
+
 /// A compiled pattern.
 pub struct Pattern {
     /// As the program wrote it.
@@ -37,6 +64,13 @@ pub struct Pattern {
     opens: List[int],
     /// The letters of its odd escapes when one is warned of at each reading, else none.
     told: List[byte],
+    /// Compiled fast-path shape (`FAST_*`), flags (`FLAG_*`), class bitmap (256 bytes for
+    /// `FAST_CLASS_*`), and exact literal (for `FAST_LITERAL`) or mandatory literal substring
+    /// (for `FAST_NONE` when `!folds && empties == 0`).
+    fast_kind: int,
+    fast_flags: int,
+    fast_cls: List[byte],
+    fast_lit: List[byte],
 }
 
 /// What compiling had to say.
@@ -611,6 +645,406 @@ fn is_letter(c: int) -> bool {
     c >= 65 && c <= 90 || c >= 97 && c <= 122
 }
 
+fn fold_ascii(c: int) -> int {
+    if c >= 65 && c <= 90 then c + 32 else c
+}
+
+fn is_space(c: int) -> bool {
+    c == 32 || c >= 9 && c <= 13
+}
+
+fn is_op_escape(c: int) -> bool {
+    c == 119 ||
+        c == 87 ||
+        c == 115 ||
+        c == 83 ||
+        c == 98 ||
+        c == 66 ||
+        c == 60 ||
+        c == 62 ||
+        c == 96 ||
+        c == 39
+}
+
+fn empty_cls() -> List[byte] {
+    var cls = List[byte]()
+    (mut cls).reserve(256)
+    for _ in 0..256 { (mut cls).push(0 as byte) }
+    cls
+}
+
+// Skip from '[' at `from` to the index after the matching ']' in a canonical `spelled` pattern.
+fn skip_spelled_bracket(spelled: List[byte], from: int) -> int {
+    var i = from + 1
+    if i < spelled.len && spelled[i] as int == 94 { i += 1 }
+    if i < spelled.len && spelled[i] as int == 93 { i += 1 }
+    while i < spelled.len && spelled[i] as int != 93 { i += 1 }
+    if i < spelled.len then i + 1 else spelled.len
+}
+
+fn is_quantifier(c: int) -> bool {
+    c == 42 || c == 43 || c == 63 || c == 123
+}
+
+// Skip one or more chained quantifiers (*, +, ?, {m,n}) starting at `from` in `spelled`.
+fn skip_quantifier(spelled: List[byte], from: int) -> int {
+    var i = from
+    while i < spelled.len {
+        let c = spelled[i] as int
+        if c == 42 || c == 43 || c == 63 {
+            i += 1
+        } else if c == 123 {
+            var j = i + 1
+            while j < spelled.len && spelled[j] as int != 125 { j += 1 }
+            i = if j < spelled.len then j + 1 else spelled.len
+        } else {
+            break
+        }
+    }
+    i
+}
+
+// Parse a single bracket expression at `from` in `spelled` into a 256-byte lookup table,
+// matching `re`'s exact case-folding before negation.
+fn parse_spelled_bracket(spelled: List[byte], from: int, folds: bool) -> (List[byte], int) {
+    var cls = empty_cls()
+    var i = from + 1
+    let negated = i < spelled.len && spelled[i] as int == 94
+    if negated { i += 1 }
+    let first = i
+    while i < spelled.len && (spelled[i] as int != 93 || i == first) {
+        let b = spelled[i] as int
+        cls[b] = 1 as byte
+        if folds && is_letter(b) { cls[b ^ 32] = 1 as byte }
+        i += 1
+    }
+    if negated {
+        for b in 0..256 { cls[b] = if cls[b] == 0 as byte then 1 as byte else 0 as byte }
+    }
+    (cls, if i < spelled.len then i + 1 else spelled.len)
+}
+
+// Try to parse `spelled` as a single class atom (or single literal + '+'), optionally followed
+// by '+'. Returns (FAST_CLASS_ONE | FAST_CLASS_PLUS | FAST_NONE, cls).
+fn classify_class(spelled: List[byte], folds: bool) -> (int, List[byte]) {
+    if spelled.len == 0 { return (FAST_NONE, List[byte]()) }
+    let c0 = spelled[0] as int
+    var cls = List[byte]()
+    var next = 0
+    var from_lit = false
+    if c0 == 91 {
+        let (parsed, end) = parse_spelled_bracket(spelled, 0, folds)
+        cls = parsed
+        next = end
+    } else if c0 == 46 {
+        cls = empty_cls()
+        for b in 0..256 { cls[b] = 1 as byte }
+        next = 1
+    } else if c0 == 92 && spelled.len >= 2 {
+        let c1 = spelled[1] as int
+        if c1 == 119 || c1 == 87 {
+            cls = empty_cls()
+            let want = c1 == 119
+            for b in 0..256 {
+                if is_word(b as byte) == want { cls[b] = 1 as byte }
+            }
+            next = 2
+        } else if c1 == 115 || c1 == 83 {
+            cls = empty_cls()
+            let want = c1 == 115
+            for b in 0..256 {
+                if is_space(b) == want { cls[b] = 1 as byte }
+            }
+            next = 2
+        } else if !is_op_escape(c1) {
+            cls = empty_cls()
+            cls[c1] = 1 as byte
+            if folds && is_letter(c1) { cls[c1 ^ 32] = 1 as byte }
+            next = 2
+            from_lit = true
+        } else {
+            return (FAST_NONE, List[byte]())
+        }
+    } else if c0 != 94 &&
+        c0 != 36 &&
+        c0 != 40 &&
+        c0 != 41 &&
+        c0 != 124 &&
+        c0 != 42 &&
+        c0 != 43 &&
+        c0 != 63 &&
+        c0 != 123 {
+        cls = empty_cls()
+        cls[c0] = 1 as byte
+        if folds && is_letter(c0) { cls[c0 ^ 32] = 1 as byte }
+        next = 1
+        from_lit = true
+    } else {
+        return (FAST_NONE, List[byte]())
+    }
+    if next == spelled.len {
+        if from_lit { return (FAST_NONE, List[byte]()) }
+        return (FAST_CLASS_ONE, cls)
+    }
+    if next + 1 == spelled.len && spelled[next] as int == 43 { return (FAST_CLASS_PLUS, cls) }
+    (FAST_NONE, List[byte]())
+}
+
+// Try to parse `spelled` as optional leading anchors + non-empty literal + optional trailing
+// anchors. Returns (ok, flags, lit).
+fn classify_literal(spelled: List[byte], folds: bool) -> (bool, int, List[byte]) {
+    var i = 0
+    var flags = 0
+    var need_lword = false
+    while i < spelled.len {
+        let c = spelled[i] as int
+        if c == 94 {
+            flags |= FLAG_BOL
+            i += 1
+        } else if c == 92 && i + 1 < spelled.len {
+            let n = spelled[i + 1] as int
+            if n == 96 {
+                flags |= FLAG_BOL
+                i += 2
+            } else if n == 60 || n == 98 {
+                need_lword = true
+                i += 2
+            } else {
+                break
+            }
+        } else {
+            break
+        }
+    }
+    var lit = List[byte]()
+    while i < spelled.len {
+        let c = spelled[i] as int
+        var b = -1
+        var after = i + 1
+        if c == 92 {
+            if i + 1 >= spelled.len { return (false, 0, List[byte]()) }
+            let n = spelled[i + 1] as int
+            if is_op_escape(n) { break }
+            b = n
+            after = i + 2
+        } else if c == 36 ||
+            c == 94 ||
+            c == 46 ||
+            c == 91 ||
+            c == 40 ||
+            c == 41 ||
+            c == 124 ||
+            c == 42 ||
+            c == 43 ||
+            c == 63 ||
+            c == 123 {
+            break
+        } else {
+            b = c
+        }
+        if after < spelled.len {
+            let q = spelled[after] as int
+            if q == 42 || q == 43 || q == 63 || q == 123 { return (false, 0, List[byte]()) }
+        }
+        (mut lit).push((if folds then fold_ascii(b) else b) as byte)
+        i = after
+    }
+    if lit.len == 0 { return (false, 0, List[byte]()) }
+    var need_rword = false
+    while i < spelled.len {
+        let c = spelled[i] as int
+        if c == 36 {
+            flags |= FLAG_EOL
+            i += 1
+        } else if c == 92 && i + 1 < spelled.len {
+            let n = spelled[i + 1] as int
+            if n == 39 {
+                flags |= FLAG_EOL
+                i += 2
+            } else if n == 62 || n == 98 {
+                need_rword = true
+                i += 2
+            } else {
+                return (false, 0, List[byte]())
+            }
+        } else {
+            return (false, 0, List[byte]())
+        }
+    }
+    if need_lword {
+        if !is_word(lit[0]) { return (false, 0, List[byte]()) }
+        flags |= FLAG_WSTART
+    }
+    if need_rword {
+        if !is_word(lit[lit.len - 1]) { return (false, 0, List[byte]()) }
+        flags |= FLAG_WEND
+    }
+    (true, flags, lit)
+}
+
+// Parse `{low}` or `{low,high}` at `from` in `spelled`. Returns (low, exact, after).
+fn parse_interval(spelled: List[byte], from: int) -> (int, bool, int) {
+    var i = from + 1
+    var low = 0
+    while i < spelled.len && is_digit(spelled[i] as int) {
+        if low <= MOST { low = low * 10 + spelled[i] as int - 48 }
+        i += 1
+    }
+    var exact = true
+    if i < spelled.len && spelled[i] as int == 44 {
+        i += 1
+        var high = -1
+        while i < spelled.len && is_digit(spelled[i] as int) {
+            if high <= MOST {
+                high = (if high < 0 then 0 else high * 10) + spelled[i] as int - 48
+            }
+            i += 1
+        }
+        exact = high == low
+    }
+    while i < spelled.len && spelled[i] as int != 125 { i += 1 }
+    (low, exact, if i < spelled.len then i + 1 else spelled.len)
+}
+
+fn keep_longer(mut best: List[byte], cur: List[byte]) {
+    if cur.len <= best.len { return }
+    (mut best).reset()
+    for b in cur { (mut best).push(b) }
+}
+
+// Extract the longest mandatory literal substring at top level (no top-level '|') for
+// non-folding, non-empty-matching patterns.
+fn extract_required(spelled: List[byte]) -> List[byte] {
+    var best = List[byte]()
+    var cur = List[byte]()
+    var depth = 0
+    var i = 0
+    while i < spelled.len {
+        let c = spelled[i] as int
+        if c == 91 {
+            if depth == 0 {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+            }
+            i = skip_spelled_bracket(spelled, i)
+            if depth == 0 { i = skip_quantifier(spelled, i) }
+            continue
+        }
+        if c == 40 {
+            if depth == 0 {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+            }
+            depth += 1
+            i += 1
+            continue
+        }
+        if c == 41 {
+            if depth > 0 { depth -= 1 }
+            i += 1
+            if depth == 0 { i = skip_quantifier(spelled, i) }
+            continue
+        }
+        if depth > 0 {
+            i += if c == 92 && i + 1 < spelled.len then 2 else 1
+            continue
+        }
+        if c == 124 { return List[byte]() }
+        if c == 46 || c == 94 || c == 36 {
+            keep_longer(mut best, cur)
+            (mut cur).reset()
+            i = skip_quantifier(spelled, i + 1)
+            continue
+        }
+        var b = -1
+        var after = i + 1
+        if c == 92 {
+            if i + 1 >= spelled.len { break }
+            let n = spelled[i + 1] as int
+            after = i + 2
+            if is_op_escape(n) {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+                i = skip_quantifier(spelled, after)
+                continue
+            }
+            b = n
+        } else {
+            b = c
+        }
+        if after < spelled.len && is_quantifier(spelled[after] as int) {
+            let q = spelled[after] as int
+            let next_after = if q == 123 {
+                let (_, _, end) = parse_interval(spelled, after)
+                end
+            } else {
+                after + 1
+            }
+            if next_after < spelled.len && is_quantifier(spelled[next_after] as int) {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+                i = skip_quantifier(spelled, next_after)
+                continue
+            }
+            if q == 42 || q == 63 {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+                i = next_after
+                continue
+            }
+            if q == 43 {
+                (mut cur).push(b as byte)
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+                (mut cur).push(b as byte)
+                i = next_after
+                continue
+            }
+            let (low, exact, end) = parse_interval(spelled, after)
+            if low == 0 {
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+            } else if exact {
+                let times = if low > 64 then 64 else low
+                for _ in 0..times { (mut cur).push(b as byte) }
+                if low > 64 {
+                    keep_longer(mut best, cur)
+                    (mut cur).reset()
+                }
+            } else {
+                (mut cur).push(b as byte)
+                keep_longer(mut best, cur)
+                (mut cur).reset()
+                (mut cur).push(b as byte)
+            }
+            i = end
+            continue
+        }
+        (mut cur).push(b as byte)
+        i = after
+    }
+    keep_longer(mut best, cur)
+    best
+}
+
+fn classify(spelled: List[byte], folds: bool, shortest: bool, empties: int) -> (
+    int,
+    int,
+    List[byte],
+    List[byte],
+) {
+    if shortest { return (FAST_NONE, 0, List[byte](), List[byte]()) }
+    if spelled.len == 2 && spelled[0] as int == 94 && spelled[1] as int == 36 {
+        return (FAST_EMPTY_BOTH, 0, List[byte](), List[byte]())
+    }
+    let (ck, cls) = classify_class(spelled, folds)
+    if ck != FAST_NONE { return (ck, 0, cls, List[byte]()) }
+    let (ok, flags, lit) = classify_literal(spelled, folds)
+    if ok { return (FAST_LITERAL, flags, List[byte](), lit) }
+    let req = if !folds && empties == 0 then extract_required(spelled) else List[byte]()
+    (FAST_NONE, 0, List[byte](), req)
+}
+
 /// Compile a pattern; `invalid` leaves the reason in `n`. With `folds` it takes a letter for
 /// either of its cases.
 pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invalid} {
@@ -643,6 +1077,7 @@ pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invali
     }
     let shortest = r.shorts.len > 0
     let ends = if shortest then short.compile(r.out, r.shorts, folds) else short.none_of_them()
+    let (fast_kind, fast_flags, fast_cls, fast_lit) = classify(r.out, folds, shortest, empties)
     Pattern {
         shortest: shortest,
         ends: ends,
@@ -655,6 +1090,10 @@ pub fn compile(text: List[byte], folds: bool, mut n: Notes) -> Pattern ! {invali
         empties: empties,
         spelled: r.out,
         terminator: terminator as byte,
+        fast_kind: fast_kind,
+        fast_flags: fast_flags,
+        fast_cls: fast_cls,
+        fast_lit: fast_lit,
     }
 }
 
@@ -761,6 +1200,166 @@ fn equal(a: List[byte], b: List[byte]) -> bool {
     true
 }
 
+fn lit_eq(lit: List[byte], folds: bool, text: List[byte], pos: int) -> bool {
+    let n = lit.len
+    if !folds {
+        var j = 0
+        while j < n {
+            if text[pos + j] != lit[j] { return false }
+            j += 1
+        }
+        return true
+    }
+    var j = 0
+    while j < n {
+        if fold_ascii(text[pos + j] as int) != lit[j] as int { return false }
+        j += 1
+    }
+    true
+}
+
+/// Find the leftmost match of a `FAST_LITERAL` in `text[lo..hi]` starting at or after `from`,
+/// or -1 if none.
+pub fn fast_lit_find(
+    lit: List[byte],
+    flags: int,
+    folds: bool,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> int {
+    let n = lit.len
+    let start = if from < lo then lo else from
+    if hi - start < n { return -1 }
+    if flags & FLAG_BOL != 0 {
+        if start > lo { return -1 }
+        if flags & FLAG_EOL != 0 && hi - lo != n { return -1 }
+        if !lit_eq(lit, folds, text, lo) { return -1 }
+        if flags & FLAG_WEND != 0 && lo + n < hi && is_word(text[lo + n]) { return -1 }
+        return lo
+    }
+    if flags & FLAG_EOL != 0 {
+        let pos = hi - n
+        if pos < start { return -1 }
+        if !lit_eq(lit, folds, text, pos) { return -1 }
+        if flags & FLAG_WSTART != 0 && pos > lo && is_word(text[pos - 1]) { return -1 }
+        return pos
+    }
+    let limit = hi - n
+    let b0 = lit[0]
+    let wstart = flags & FLAG_WSTART != 0
+    let wend = flags & FLAG_WEND != 0
+    if !folds {
+        var pos = start
+        while pos <= limit {
+            if text[pos] == b0 {
+                var j = 1
+                while j < n && text[pos + j] == lit[j] { j += 1 }
+                if j == n &&
+                    (!wstart || pos == lo || !is_word(text[pos - 1])) &&
+                    (!wend || pos + n == hi || !is_word(text[pos + n])) {
+                    return pos
+                }
+            }
+            pos += 1
+        }
+        return -1
+    }
+    var b0u = b0
+    if b0 as int >= 97 && b0 as int <= 122 { b0u = (b0 as int - 32) as byte }
+    var pos = start
+    while pos <= limit {
+        let c = text[pos]
+        if c == b0 || c == b0u {
+            var j = 1
+            while j < n && fold_ascii(text[pos + j] as int) == lit[j] as int { j += 1 }
+            if j == n &&
+                (!wstart || pos == lo || !is_word(text[pos - 1])) &&
+                (!wend || pos + n == hi || !is_word(text[pos + n])) {
+                return pos
+            }
+        }
+        pos += 1
+    }
+    -1
+}
+
+fn contains_lit(lit: List[byte], text: List[byte], lo: int, hi: int) -> bool {
+    let n = lit.len
+    if hi - lo < n { return false }
+    let limit = hi - n
+    let b0 = lit[0]
+    var pos = lo
+    while pos <= limit {
+        if text[pos] == b0 {
+            var j = 1
+            while j < n && text[pos + j] == lit[j] { j += 1 }
+            if j == n { return true }
+        }
+        pos += 1
+    }
+    false
+}
+
+fn fast_matches(
+    fk: int,
+    flags: int,
+    folds: bool,
+    cls: List[byte],
+    lit: List[byte],
+    text: List[byte],
+    lo: int,
+    hi: int,
+) -> bool {
+    if fk == FAST_EMPTY_BOTH { return lo == hi }
+    if fk == FAST_CLASS_PLUS || fk == FAST_CLASS_ONE {
+        var i = lo
+        while i < hi {
+            if cls[text[i] as int] != 0 as byte { return true }
+            i += 1
+        }
+        return false
+    }
+    if fk == FAST_LITERAL { return fast_lit_find(lit, flags, folds, text, lo, hi, lo) >= 0 }
+    false
+}
+
+fn fast_solid_next(
+    fk: int,
+    flags: int,
+    folds: bool,
+    cls: List[byte],
+    lit: List[byte],
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    if fk == FAST_EMPTY_BOTH { return none }
+    if fk == FAST_CLASS_PLUS {
+        var i = if from < lo then lo else from
+        while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
+        if i >= hi { return none }
+        let start = i
+        i += 1
+        while i < hi && cls[text[i] as int] != 0 as byte { i += 1 }
+        return re.Span { lo: start, hi: i }
+    }
+    if fk == FAST_CLASS_ONE {
+        var i = if from < lo then lo else from
+        while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
+        if i >= hi { return none }
+        return re.Span { lo: i, hi: i + 1 }
+    }
+    if fk == FAST_LITERAL {
+        let pos = fast_lit_find(lit, flags, folds, text, lo, hi, from)
+        if pos < 0 { return none }
+        return re.Span { lo: pos, hi: pos + lit.len }
+    }
+    none
+}
+
 /// Whether bytes lo..hi hold a match that is not empty, before `solid_next`
 /// finds them one after another. `who` is what `stand_in` gave for the bytes.
 pub fn solid_begin(
@@ -773,6 +1372,22 @@ pub fn solid_begin(
     hi: int,
 ) -> bool {
     if who == NONE { return false }
+    if who == ITSELF {
+        if p.fast_kind == FAST_EMPTY_BOTH { return false }
+        if p.fast_kind != FAST_NONE {
+            return fast_matches(
+                p.fast_kind,
+                p.fast_flags,
+                p.folds,
+                p.fast_cls,
+                p.fast_lit,
+                text,
+                lo,
+                hi,
+            )
+        }
+        if p.fast_lit.len > 0 && !contains_lit(p.fast_lit, text, lo, hi) { return false }
+    }
     if who >= 0 { return re.line_matches(o.regexes[who], mut o.spaces[who], text, lo, hi) }
     re.line_matches(p.regex, mut w, text, lo, hi)
 }
@@ -788,6 +1403,19 @@ fn longest_next(
     hi: int,
     from: int,
 ) -> re.Span ! {none} {
+    if who == ITSELF && p.fast_kind != FAST_NONE {
+        return fast_solid_next(
+            p.fast_kind,
+            p.fast_flags,
+            p.folds,
+            p.fast_cls,
+            p.fast_lit,
+            text,
+            lo,
+            hi,
+            from,
+        )?
+    }
     if who >= 0 {
         return re.next_span(o.regexes[who], mut o.spaces[who], text, lo, hi, from)?
     }
@@ -830,6 +1458,18 @@ pub fn matches(
 ) -> bool {
     if p.empties == ALWAYS { return true }
     let who = stand_in(mut o, p, text, lo, hi, cross)
+    if who == ITSELF && p.fast_kind != FAST_NONE {
+        return fast_matches(
+            p.fast_kind,
+            p.fast_flags,
+            p.folds,
+            p.fast_cls,
+            p.fast_lit,
+            text,
+            lo,
+            hi,
+        )
+    }
     if solid_begin(p, mut w, mut o, who, text, lo, hi) { return true }
     first_empty(p, text, lo, hi, lo, hi) >= 0
 }
@@ -844,6 +1484,22 @@ pub fn find(
     hi: int,
 ) -> re.Span ! {none} {
     let who = stand_in(mut o, p, text, lo, hi, crosses(p, text, lo, hi))
+    if who == ITSELF && p.fast_kind != FAST_NONE {
+        if p.fast_kind == FAST_EMPTY_BOTH {
+            return if lo == hi then re.Span { lo: lo, hi: lo } else none
+        }
+        return fast_solid_next(
+            p.fast_kind,
+            p.fast_flags,
+            p.folds,
+            p.fast_cls,
+            p.fast_lit,
+            text,
+            lo,
+            hi,
+            lo,
+        )?
+    }
     let any = solid_begin(p, mut w, mut o, who, text, lo, hi)
     find_from(p, mut w, mut o, who, any, text, lo, hi, lo)?
 }
@@ -861,6 +1517,23 @@ pub fn find_from(
     hi: int,
     from: int,
 ) -> re.Span ! {none} {
+    if who == ITSELF && p.fast_kind != FAST_NONE {
+        if p.fast_kind == FAST_EMPTY_BOTH {
+            return if lo == hi && from == lo then re.Span { lo: lo, hi: lo } else none
+        }
+        if !any { return none }
+        return fast_solid_next(
+            p.fast_kind,
+            p.fast_flags,
+            p.folds,
+            p.fast_cls,
+            p.fast_lit,
+            text,
+            lo,
+            hi,
+            from,
+        )?
+    }
     let beyond = re.Span { lo: hi + 1, hi: hi + 1 }
     var span = re.Span { lo: hi + 1, hi: hi + 1 }
     if any { span = longest_next(p, mut w, mut o, who, text, lo, hi, from) else beyond }
@@ -899,7 +1572,31 @@ pub fn matches_in(
     hi: int,
     cross: bool,
 ) -> bool {
-    matches(patterns[k], mut w, mut o, text, lo, hi, cross)
+    if patterns[k].empties == ALWAYS { return true }
+    let who = if !cross then ITSELF else stand_in(mut o, patterns[k], text, lo, hi, true)
+    if who == ITSELF {
+        let fk = patterns[k].fast_kind
+        if fk != FAST_NONE {
+            return fast_matches(
+                fk,
+                patterns[k].fast_flags,
+                patterns[k].folds,
+                patterns[k].fast_cls,
+                patterns[k].fast_lit,
+                text,
+                lo,
+                hi,
+            )
+        }
+        if patterns[k].fast_lit.len > 0 && !contains_lit(patterns[k].fast_lit, text, lo, hi) {
+            return false
+        }
+        if re.line_matches(patterns[k].regex, mut w, text, lo, hi) { return true }
+        if patterns[k].empties == 0 { return false }
+        return first_empty(patterns[k], text, lo, hi, lo, hi) >= 0
+    }
+    if solid_begin(patterns[k], mut w, mut o, who, text, lo, hi) { return true }
+    first_empty(patterns[k], text, lo, hi, lo, hi) >= 0
 }
 
 /// The leftmost, longest match of `patterns[k]` in bytes lo..hi, without copying `Pattern`.
@@ -912,7 +1609,26 @@ pub fn find_in(
     lo: int,
     hi: int,
 ) -> re.Span ! {none} {
-    find(patterns[k], mut w, mut o, text, lo, hi)?
+    let cross = holds_in(text, patterns[k].terminator, lo, hi)
+    let who = if !cross then ITSELF else stand_in(mut o, patterns[k], text, lo, hi, true)
+    if who == ITSELF && patterns[k].fast_kind != FAST_NONE {
+        if patterns[k].fast_kind == FAST_EMPTY_BOTH {
+            return if lo == hi then re.Span { lo: lo, hi: lo } else none
+        }
+        return fast_solid_next(
+            patterns[k].fast_kind,
+            patterns[k].fast_flags,
+            patterns[k].folds,
+            patterns[k].fast_cls,
+            patterns[k].fast_lit,
+            text,
+            lo,
+            hi,
+            lo,
+        )?
+    }
+    let any = solid_begin(patterns[k], mut w, mut o, who, text, lo, hi)
+    find_from(patterns[k], mut w, mut o, who, any, text, lo, hi, lo)?
 }
 
 /// Whether `patterns[k]` holds a non-empty match in bytes lo..hi, without copying `Pattern`.
@@ -926,7 +1642,28 @@ pub fn solid_begin_in(
     lo: int,
     hi: int,
 ) -> bool {
-    solid_begin(patterns[k], mut w, mut o, who, text, lo, hi)
+    if who == NONE { return false }
+    if who == ITSELF {
+        let fk = patterns[k].fast_kind
+        if fk == FAST_EMPTY_BOTH { return false }
+        if fk != FAST_NONE {
+            return fast_matches(
+                fk,
+                patterns[k].fast_flags,
+                patterns[k].folds,
+                patterns[k].fast_cls,
+                patterns[k].fast_lit,
+                text,
+                lo,
+                hi,
+            )
+        }
+        if patterns[k].fast_lit.len > 0 && !contains_lit(patterns[k].fast_lit, text, lo, hi) {
+            return false
+        }
+        return re.line_matches(patterns[k].regex, mut w, text, lo, hi)
+    }
+    re.line_matches(o.regexes[who], mut o.spaces[who], text, lo, hi)
 }
 
 /// The next match of `patterns[k]` from `from` on, without copying `Pattern`.
@@ -942,6 +1679,23 @@ pub fn find_from_in(
     hi: int,
     from: int,
 ) -> re.Span ! {none} {
+    if who == ITSELF && patterns[k].fast_kind != FAST_NONE {
+        if patterns[k].fast_kind == FAST_EMPTY_BOTH {
+            return if lo == hi && from == lo then re.Span { lo: lo, hi: lo } else none
+        }
+        if !any { return none }
+        return fast_solid_next(
+            patterns[k].fast_kind,
+            patterns[k].fast_flags,
+            patterns[k].folds,
+            patterns[k].fast_cls,
+            patterns[k].fast_lit,
+            text,
+            lo,
+            hi,
+            from,
+        )?
+    }
     find_from(patterns[k], mut w, mut o, who, any, text, lo, hi, from)?
 }
 
@@ -955,7 +1709,8 @@ pub fn stand_in_at(
     hi: int,
     cross: bool,
 ) -> int {
-    stand_in(mut o, patterns[k], text, lo, hi, cross)
+    if !cross { return ITSELF }
+    stand_in(mut o, patterns[k], text, lo, hi, true)
 }
 
 /// Take apart `patterns[k]` into its groups without copying `Pattern`.

@@ -100,6 +100,8 @@ pub struct Record {
     /// Where `chunk` has its first NUL from the record on, or its length; -1 when
     /// that is not known. Records only move forward, so it is found once.
     nul: int,
+    /// Incremented whenever `chunk` contents change (refill, give_back, read_from).
+    chunk_gen: int,
     /// Whether the last record was a paragraph: the empty lines after it are its
     /// own, whatever RS has become.
     after_paragraph: bool,
@@ -143,6 +145,7 @@ pub fn new() -> Record {
         record_pattern: 0,
         previous: -1,
         nul: -1,
+        chunk_gen: 0,
         after_paragraph: false,
         ender: List[byte](),
         tells: false,
@@ -336,7 +339,10 @@ pub fn pieces_between_in(
     mut starts: List[int],
     mut ends: List[int],
 ) {
-    pieces_between(text, patterns[k], mut w, mut o, mut starts, mut ends)
+    let hi = text.len
+    let cross = pattern.holds_in(text, patterns[k].terminator, 0, hi)
+    let who = pattern.stand_in_at(mut o, patterns, k, text, 0, hi, cross)
+    find_matches_in(text, 0, hi, patterns, k, mut w, mut o, who, mut starts, mut ends)
 }
 
 fn find_matches_in(
@@ -351,6 +357,65 @@ fn find_matches_in(
     mut starts: List[int],
     mut ends: List[int],
 ) {
+    if who == pattern.ITSELF {
+        let fk = patterns[k].fast_kind
+        if fk == pattern.FAST_CLASS_PLUS {
+            let cls = patterns[k].fast_cls
+            var i = lo
+            while i < hi {
+                let start = i
+                while i < hi && cls[bytes[i] as int] == 0 as byte { i += 1 }
+                if i >= hi {
+                    (mut starts).push(start)
+                    (mut ends).push(hi)
+                    return
+                }
+                (mut starts).push(start)
+                (mut ends).push(i)
+                i += 1
+                while i < hi && cls[bytes[i] as int] != 0 as byte { i += 1 }
+            }
+            (mut starts).push(hi)
+            (mut ends).push(hi)
+            return
+        }
+        if fk == pattern.FAST_CLASS_ONE {
+            let cls = patterns[k].fast_cls
+            var i = lo
+            while i < hi {
+                let start = i
+                while i < hi && cls[bytes[i] as int] == 0 as byte { i += 1 }
+                if i >= hi {
+                    (mut starts).push(start)
+                    (mut ends).push(hi)
+                    return
+                }
+                (mut starts).push(start)
+                (mut ends).push(i)
+                i += 1
+            }
+            (mut starts).push(hi)
+            (mut ends).push(hi)
+            return
+        }
+        if fk == pattern.FAST_LITERAL {
+            let lit = patterns[k].fast_lit
+            let flags = patterns[k].fast_flags
+            let folds = patterns[k].folds
+            let n = lit.len
+            var i = lo
+            while true {
+                let pos = pattern.fast_lit_find(lit, flags, folds, bytes, lo, hi, i)
+                if pos < 0 { break }
+                (mut starts).push(i)
+                (mut ends).push(pos)
+                i = pos + n
+            }
+            (mut starts).push(i)
+            (mut ends).push(hi)
+            return
+        }
+    }
     find_matches(bytes, lo, hi, patterns[k], mut w, mut o, who, mut starts, mut ends)
 }
 
@@ -507,6 +572,21 @@ pub fn set_whole(mut r: Record, bytes: List[byte], kind: int, number: f64) {
     r.number = number
 }
 
+/// Swap `r.spare` in as the new text of $0 (zero-copy).
+pub fn commit_spare(mut r: Record) {
+    let made = r.spare
+    r.spare = r.text
+    r.text = made
+    begin(mut r, true, 0, r.text.len)
+    r.kind = TEXT
+    r.number = 0.0
+}
+
+/// Whether byte `b` occurs in the current `$0` inside `chunk`.
+pub fn chunk_has_terminator(mut r: Record, b: byte) -> bool {
+    chunk_holds(mut r, b, r.lo, r.lo, r.hi)
+}
+
 /// Make the record's text again when a field has changed, joined by `ofs`, with
 /// its numbers written by `f`.
 pub fn whole(
@@ -620,7 +700,20 @@ pub fn matched_in(
     mut w: re.Workspace,
     mut o: pattern.Others,
 ) -> bool {
-    matched(mut r, i, patterns[k], mut w, mut o)
+    let start = if i == 0 then r.lo else r.starts[i - 1]
+    let end = if i == 0 then r.hi else r.ends[i - 1]
+    let b = patterns[k].terminator
+    if start < 0 {
+        let cross = pattern.holds_in(r.pool, b, -start - 1, end)
+        return pattern.matches_in(patterns, k, mut w, mut o, r.pool, -start - 1, end, cross)
+    }
+    if r.apart {
+        let cross = pattern.holds_in(r.text, b, start, end)
+        pattern.matches_in(patterns, k, mut w, mut o, r.text, start, end, cross)
+    } else {
+        let cross = chunk_holds(mut r, b, r.lo, start, end)
+        pattern.matches_in(patterns, k, mut w, mut o, r.chunk, start, end, cross)
+    }
 }
 
 /// What field `i` is; `has` has found it.
@@ -733,6 +826,7 @@ fn refill(mut r: Record) -> bool ! {io} {
     }
     r.at = 0
     r.nul = -1
+    r.chunk_gen += 1
     true
 }
 
@@ -1009,6 +1103,7 @@ fn give_back(mut r: Record, from: int) {
     r.at = 1
     r.filled = n
     r.nul = -1
+    r.chunk_gen += 1
 }
 
 /// Keep the current record in a buffer of its own: another input is about to be read into
@@ -1037,6 +1132,7 @@ pub fn read_from(mut r: Record, fd: int) {
     r.ended = false
     r.previous = -1
     r.nul = -1
+    r.chunk_gen += 1
     r.after_paragraph = false
 }
 
