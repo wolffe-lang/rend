@@ -5,8 +5,10 @@ use form
 use lex
 use parse
 use pattern
+use re
 use record
 use run
+use steps
 
 fn is(a: List[byte], text: str) -> bool {
     lex.spells(a, 0, a.len, text)
@@ -100,4 +102,22 @@ fn main() {
     assert(is(whole(mut r, ":"), "a:2.2:c") && r.kind == record.TEXT)
     record.set_whole(mut r, "7".bytes(), record.NUMBER, 7.0)
     assert(record.kind_of(r, 1) == record.INPUT && r.kind == record.NUMBER)
+
+    // Matching a constant pattern reuses a persistent workspace instead of building one per turn.
+    let raw = parse.program("BEGIN {{ if (\"error12\" ~ /err(or|no)[0-9]+/) n++ }}".bytes())
+    let prog = steps.lower_program(take raw)
+    var m = run.new(prog, "awk")
+    assert(run.prepare(prog, mut m) == 0)
+    var ws_bytes = 0
+    region ref_ws {
+        let _w = re.workspace_new(m.patterns[0].regex)
+        ws_bytes = region_bytes(ref_ws)
+    }
+    var run_bytes = 0
+    var out = List[byte]()
+    region probe {
+        run.run(prog, mut m, mut out) else |_| { assert(false, "regex run failed") }
+        run_bytes = region_bytes(probe)
+    }
+    assert(run_bytes * 4 < ws_bytes, "regex match rebuilt workspace during run")
 }
