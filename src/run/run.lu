@@ -1595,11 +1595,12 @@ fn in_order(
         if e >= 0 { append_element(mut m, ELEMENT + t * PER_TABLE + e, mut how, false)? }
     }
     if how.len == 0 || lex.spells(how, 0, how.len, "@unsorted") || m.tables[k].live == 0 {
-        table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+        table.list_tables(m.tables, k, mut keys, mut ends)
         return
     }
-    let items = items_of(mut m, k)?
-    for i in ranked(program, mut m, mut out, mut s, items, how, line)? {
+    let (way, item) = sort_mode(program, mut m, how, line)?
+    let items = items_of(mut m, k, way, true)?
+    for i in ranked_with(program, mut m, mut out, mut s, items, way, item, line)? {
         append_bytes(mut keys, items.keys[i])
         (mut ends).push(keys.len)
     }
@@ -1717,6 +1718,11 @@ fn append_key(
     }
 }
 
+// Whether `x` formats as a canonical non-negative integer key fitting in dense table range.
+fn is_int_key(x: f64) -> bool {
+    x >= 0.0 && x < 1000000000.0 && x as int as f64 == x
+}
+
 // The place of the element a node names, which is made when it was not there.
 fn element(
     program: parse.Program,
@@ -1725,6 +1731,113 @@ fn element(
     mut s: pattern.Spaces,
     at: int,
 ) -> int ! {halt} {
+    if program.nodes[at].count == 1 {
+        let sub = child(program, at, 0)
+        let sk = program.nodes[sub].kind
+        let arr_slot = slot_at(m.slots, m.frame, at)
+        let line = program.nodes[at].line
+        if sk == parse.FIELD {
+            var fi = const_field_index(program, m, sub)
+            if fi < 0 { fi = field_number(program, mut m, mut output, mut s, sub)? }
+            if fi == 0 {
+                if m.recs[0].stale {
+                    record.whole_fmt(
+                        mut m.recs[0],
+                        m.ofs,
+                        m.fmts,
+                        1,
+                        mut m.works[0],
+                        mut m.writers[0],
+                    )
+                }
+                if m.recs[0].kind != record.NUMBER {
+                    let k = array_of(program, mut m, arr_slot, line)?
+                    let e = if m.recs[0].apart {
+                        table.make_slice(
+                            mut m.tables[k],
+                            m.recs[0].text,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                        )
+                    } else {
+                        table.make_slice(
+                            mut m.tables[k],
+                            m.recs[0].chunk,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                        )
+                    }
+                    return ELEMENT + k * PER_TABLE + e
+                }
+            } else if !record.has(mut m.recs[0], fi, mut s) {
+                let k = array_of(program, mut m, arr_slot, line)?
+                let e = table.make_slice(mut m.tables[k], m.ofs, 0, 0)
+                return ELEMENT + k * PER_TABLE + e
+            } else if m.recs[0].kinds.len < fi || m.recs[0].kinds[fi - 1] != record.NUMBER {
+                let k = array_of(program, mut m, arr_slot, line)?
+                let start = m.recs[0].starts[fi - 1]
+                let end = m.recs[0].ends[fi - 1]
+                let e = if start < 0 {
+                    table.make_slice(mut m.tables[k], m.recs[0].pool, -start - 1, end)
+                } else if m.recs[0].apart {
+                    table.make_slice(mut m.tables[k], m.recs[0].text, start, end)
+                } else {
+                    table.make_slice(mut m.tables[k], m.recs[0].chunk, start, end)
+                }
+                return ELEMENT + k * PER_TABLE + e
+            }
+        } else if sk == parse.NAME {
+            let slot = slot_at(m.slots, m.frame, sub)
+            if m.roles[slot] == NF && !nf_kept(mut m, mut s) {
+                let n = record.count(mut m.recs[0], mut s)
+                let k = array_of(program, mut m, arr_slot, line)?
+                return ELEMENT + k * PER_TABLE + table.make_int(mut m.tables[k], n)
+            }
+            let kind = m.kinds[slot]
+            if kind == record.NUMBER {
+                let x = m.numbers[slot]
+                if is_int_key(x) {
+                    let k = array_of(program, mut m, arr_slot, line)?
+                    return ELEMENT + k * PER_TABLE + table.make_int(mut m.tables[k], x as int)
+                }
+            } else if kind == record.TEXT || kind == record.INPUT {
+                let k = array_of(program, mut m, arr_slot, line)?
+                let e = table.make_slice(mut m.tables[k], m.texts[slot], 0, m.texts[slot].len)
+                return ELEMENT + k * PER_TABLE + e
+            } else if kind == record.UNSET {
+                scalar(program, mut m, slot, program.nodes[sub].line)?
+                let k = array_of(program, mut m, arr_slot, line)?
+                let e = table.make_slice(mut m.tables[k], m.ofs, 0, 0)
+                return ELEMENT + k * PER_TABLE + e
+            }
+        } else if sk == parse.NUMBER {
+            let x = m.constants[program.nodes[sub].value]
+            if is_int_key(x) {
+                let k = array_of(program, mut m, arr_slot, line)?
+                return ELEMENT + k * PER_TABLE + table.make_int(mut m.tables[k], x as int)
+            }
+        } else if sk == parse.STRING {
+            let sid = program.nodes[sub].value
+            let k = array_of(program, mut m, arr_slot, line)?
+            let e = table.make_slice(
+                mut m.tables[k],
+                program.pools.strings[sid],
+                0,
+                program.pools.strings[sid].len,
+            )
+            return ELEMENT + k * PER_TABLE + e
+        } else if sk == parse.BINARY {
+            let x = number(program, mut m, mut output, mut s, sub)?
+            if is_int_key(x) {
+                let k = array_of(program, mut m, arr_slot, line)?
+                return ELEMENT + k * PER_TABLE + table.make_int(mut m.tables[k], x as int)
+            }
+            var key = List[byte]()
+            append_number(mut m, mut key, x, false)?
+            let k = array_of(program, mut m, arr_slot, line)?
+            return ELEMENT + k * PER_TABLE + table.make(mut m.tables[k], key)
+        }
+    }
     var key = List[byte]()
     append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, slot_at(m.slots, m.frame, at), program.nodes[at].line)?
@@ -1732,8 +1845,8 @@ fn element(
 }
 
 fn append_element(mut m: Machine, place: int, mut out: List[byte], printed: bool) -> () ! {halt} {
-    let k = (place - ELEMENT) / PER_TABLE
-    let e = (place - ELEMENT) % PER_TABLE
+    let k = place - ELEMENT >> 32
+    let e = place - ELEMENT & 4294967295
     let kind = m.tables[k].kinds[e]
     if kind == record.NUMBER {
         let x = m.tables[k].numbers[e]
@@ -1744,8 +1857,8 @@ fn append_element(mut m: Machine, place: int, mut out: List[byte], printed: bool
 }
 
 fn element_number(tables: List[table.Table], place: int, strict: bool) -> f64 {
-    let k = (place - ELEMENT) / PER_TABLE
-    let e = (place - ELEMENT) % PER_TABLE
+    let k = place - ELEMENT >> 32
+    let e = place - ELEMENT & 4294967295
     let kind = tables[k].kinds[e]
     if kind != record.TEXT && kind != record.INPUT { return tables[k].numbers[e] }
     let t = tables[k].places[e]
@@ -1753,8 +1866,8 @@ fn element_number(tables: List[table.Table], place: int, strict: bool) -> f64 {
 }
 
 fn element_value(tables: List[table.Table], place: int) -> form.Value {
-    let k = (place - ELEMENT) / PER_TABLE
-    let e = (place - ELEMENT) % PER_TABLE
+    let k = place - ELEMENT >> 32
+    let e = place - ELEMENT & 4294967295
     let kind = tables[k].kinds[e]
     let worded = kind == record.TEXT || kind == record.INPUT
     form.Value {
@@ -1772,6 +1885,92 @@ fn has_key(
     mut s: pattern.Spaces,
     at: int,
 ) -> bool ! {halt} {
+    if program.nodes[at].count == 1 {
+        let sub = child(program, at, 0)
+        let sk = program.nodes[sub].kind
+        let arr_slot = slot_at(m.slots, m.frame, at)
+        let line = program.nodes[at].line
+        if sk == parse.NAME {
+            let slot = slot_at(m.slots, m.frame, sub)
+            if m.roles[slot] != NF {
+                let kind = m.kinds[slot]
+                if kind == record.NUMBER && is_int_key(m.numbers[slot]) {
+                    let n = m.numbers[slot] as int
+                    let k = array_of(program, mut m, arr_slot, line)?
+                    return table.find_int(mut m.tables[k], n) >= 0
+                }
+                if kind == record.TEXT || kind == record.INPUT {
+                    let k = array_of(program, mut m, arr_slot, line)?
+                    let found = table.find_slice(
+                        mut m.tables[k],
+                        m.texts[slot],
+                        0,
+                        m.texts[slot].len,
+                    )
+                    return found >= 0
+                }
+            }
+        } else if sk == parse.FIELD {
+            var fi = const_field_index(program, m, sub)
+            if fi < 0 { fi = field_number(program, mut m, mut output, mut s, sub)? }
+            if fi == 0 {
+                if m.recs[0].stale {
+                    record.whole_fmt(
+                        mut m.recs[0],
+                        m.ofs,
+                        m.fmts,
+                        1,
+                        mut m.works[0],
+                        mut m.writers[0],
+                    )
+                }
+                if m.recs[0].kind != record.NUMBER {
+                    let k = array_of(program, mut m, arr_slot, line)?
+                    let found = if m.recs[0].apart {
+                        table.find_slice(
+                            mut m.tables[k],
+                            m.recs[0].text,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                        )
+                    } else {
+                        table.find_slice(
+                            mut m.tables[k],
+                            m.recs[0].chunk,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                        )
+                    }
+                    return found >= 0
+                }
+            } else if !record.has(mut m.recs[0], fi, mut s) {
+                let k = array_of(program, mut m, arr_slot, line)?
+                return table.find_slice(mut m.tables[k], m.ofs, 0, 0) >= 0
+            } else if m.recs[0].kinds.len < fi || m.recs[0].kinds[fi - 1] != record.NUMBER {
+                let k = array_of(program, mut m, arr_slot, line)?
+                let start = m.recs[0].starts[fi - 1]
+                let end = m.recs[0].ends[fi - 1]
+                let found = if start < 0 {
+                    table.find_slice(mut m.tables[k], m.recs[0].pool, -start - 1, end)
+                } else if m.recs[0].apart {
+                    table.find_slice(mut m.tables[k], m.recs[0].text, start, end)
+                } else {
+                    table.find_slice(mut m.tables[k], m.recs[0].chunk, start, end)
+                }
+                return found >= 0
+            }
+        } else if sk == parse.STRING {
+            let sid = program.nodes[sub].value
+            let k = array_of(program, mut m, arr_slot, line)?
+            let found = table.find_slice(
+                mut m.tables[k],
+                program.pools.strings[sid],
+                0,
+                program.pools.strings[sid].len,
+            )
+            return found >= 0
+        }
+    }
     var key = List[byte]()
     append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, slot_at(m.slots, m.frame, at), program.nodes[at].line)?
@@ -1786,14 +1985,34 @@ fn delete_statement(
     mut s: pattern.Spaces,
     at: int,
 ) -> () ! {halt} {
+    if program.nodes[at].count == 0 {
+        let k = array_of(program, mut m, slot_at(m.slots, m.frame, at), program.nodes[at].line)?
+        table.clear(mut m.tables[k])
+        return
+    }
+    if program.nodes[at].count == 1 {
+        let sub = child(program, at, 0)
+        if program.nodes[sub].kind == parse.NAME {
+            let slot = slot_at(m.slots, m.frame, sub)
+            if m.roles[slot] != NF &&
+                m.kinds[slot] == record.NUMBER &&
+                is_int_key(m.numbers[slot]) {
+                let n = m.numbers[slot] as int
+                let k = array_of(
+                    program,
+                    mut m,
+                    slot_at(m.slots, m.frame, at),
+                    program.nodes[at].line,
+                )?
+                table.drop_int(mut m.tables[k], n)
+                return
+            }
+        }
+    }
     var key = List[byte]()
     append_key(program, mut m, mut output, mut s, at, mut key)?
     let k = array_of(program, mut m, slot_at(m.slots, m.frame, at), program.nodes[at].line)?
-    if program.nodes[at].count == 0 {
-        table.clear(mut m.tables[k])
-    } else {
-        table.drop(mut m.tables[k], key)
-    }
+    table.drop(mut m.tables[k], key)
 }
 
 fn append_bytes(mut out: List[byte], bytes: List[byte]) {
@@ -2048,8 +2267,8 @@ fn assign_number(
     line: int,
 ) -> () ! {halt} {
     if place >= ELEMENT {
-        let k = (place - ELEMENT) / PER_TABLE
-        let e = (place - ELEMENT) % PER_TABLE
+        let k = place - ELEMENT >> 32
+        let e = place - ELEMENT & 4294967295
         m.tables[k].kinds[e] = record.NUMBER
         m.tables[k].numbers[e] = x
         return
@@ -2569,8 +2788,8 @@ fn number_function(
         if wk == parse.INDEX {
             // A text is counted where it lies.
             let place = element(program, mut m, mut output, mut s, what)?
-            let k = (place - ELEMENT) / PER_TABLE
-            let e = (place - ELEMENT) % PER_TABLE
+            let k = place - ELEMENT >> 32
+            let e = place - ELEMENT & 4294967295
             let kind = m.tables[k].kinds[e]
             if kind == record.TEXT || kind == record.INPUT {
                 return m.tables[k].texts[m.tables[k].places[e]].len as f64
@@ -3432,29 +3651,122 @@ fn substitute_with(
 struct Items {
     keys: List[List[byte]],
     values: List[form.Value],
-    /// Each value as text and as a number, and each key as one.
+    /// Each value as text and as a number, whether it is numeric, and each key as a number.
     texts: List[List[byte]],
     numbers: List[f64],
+    is_num: List[bool],
     indexes: List[f64],
 }
 
-fn items_of(mut m: Machine, k: int) -> Items ! {halt} {
-    var keys = List[byte]()
-    var ends = List[int]()
-    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+// Resolve a sort specification name: (way >= 0 for built-in, -2 for @unsorted, or -1 with
+// user comparison function index `item >= 0`).
+fn sort_mode(program: parse.Program, mut m: Machine, how: List[byte], line: int) -> (int, int) ! {
+    halt,
+} {
+    if lex.spells(how, 0, how.len, "@unsorted") { return (-2, -1) }
+    var way = -1
+    let names = ["@ind_str_", "@ind_num_", "@val_type_", "@val_str_", "@val_num_"]
+    for i in 0..names.len {
+        if lex.spells(how, 0, how.len, "{names[i]}asc") { way = 2 * i }
+        if lex.spells(how, 0, how.len, "{names[i]}desc") { way = 2 * i + 1 }
+    }
+    if way >= 0 { return (way, -1) }
+    var item = -1
+    for i in 0..program.items.len {
+        let node = program.items[i]
+        if program.nodes[node].kind == parse.FUNCTION &&
+            order(program.pools.names[program.nodes[node].value], how) == 0 {
+            item = i
+        }
+    }
+    if item < 0 {
+        let shown = str_from_utf8(how) else "?"
+        fatal(mut m, line, "sort comparison function `{shown}' is not defined")?
+    }
+    (-1, item)
+}
+
+fn items_of(mut m: Machine, k: int, way: int, want_keys: bool) -> Items ! {halt} {
     var items = Items {
         keys: List[List[byte]](),
         values: List[form.Value](),
         texts: List[List[byte]](),
         numbers: List[f64](),
+        is_num: List[bool](),
         indexes: List[f64](),
     }
+    if way >= 0 {
+        let kind_way = way / 2
+        let need_idx = kind_way == BY_KEY_NUMBER
+        let need_num = kind_way == BY_NUMBER
+        let need_type = kind_way == BY_TYPE
+        let need_text = kind_way == BY_TEXT || need_num || need_type
+        let need_keys = want_keys || kind_way == 0 || need_idx
+        let all = m.tables[k].hashes.len
+        for e in 0..all {
+            let h = m.tables[k].hashes[e]
+            if h == -1 { continue }
+            var key = List[byte]()
+            var idx_val = 0.0
+            if need_keys {
+                if h <= -2 {
+                    let n = -2 - h
+                    num.put_int(mut key, n)
+                    if need_idx { idx_val = n as f64 }
+                } else {
+                    let start = m.tables[k].starts[e]
+                    let end = if e + 1 < all {
+                        m.tables[k].starts[e + 1]
+                    } else {
+                        m.tables[k].keys.len
+                    }
+                    for j in start..end { (mut key).push(m.tables[k].keys[j]) }
+                    if need_idx { idx_val = num.parse(key, 0, key.len, m.strict) }
+                }
+            }
+            let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
+            var text = List[byte]()
+            if need_text {
+                if v.kind == record.TEXT || v.kind == record.INPUT {
+                    text = copy v.text
+                } else {
+                    text = text_of(mut m, v)?
+                }
+            }
+            var nv = 0.0
+            var num_flag = false
+            if need_num {
+                nv = number_of(v, m.strict)
+            } else if need_type {
+                if v.kind == record.NUMBER {
+                    num_flag = true
+                    nv = v.number
+                } else if v.kind == record.UNSET {
+                    num_flag = true
+                } else if v.kind == record.INPUT && num.looks(v.text, 0, v.text.len, m.strict) {
+                    num_flag = true
+                    nv = num.parse(v.text, 0, v.text.len, m.strict)
+                }
+            }
+            (mut items.numbers).push(nv)
+            (mut items.is_num).push(num_flag)
+            (mut items.indexes).push(idx_val)
+            (mut items.texts).push(text)
+            (mut items.values).push(v)
+            (mut items.keys).push(key)
+        }
+        return items
+    }
+    var keys = List[byte]()
+    var ends = List[int]()
+    table.list_tables(m.tables, k, mut keys, mut ends)
     for i in 0..ends.len {
         let key = lex.slice(keys, if i == 0 then 0 else ends[i - 1], ends[i])
         let e = table.find(mut m.tables[k], key)
         let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
         let text = text_of(mut m, v)?
         (mut items.numbers).push(number_of(v, m.strict))
+        (mut items.is_num).push(is_number(v, m.strict))
         (mut items.indexes).push(num.parse(key, 0, key.len, m.strict))
         (mut items.texts).push(text)
         (mut items.values).push(v)
@@ -3473,40 +3785,20 @@ const BY_TEXT: int = 3
 
 const BY_NUMBER: int = 4
 
-// The places of some items in the order `how` asks for, one of gawk's names or a
-// function of the program's.
-fn ranked(
+// The places of some items in the order `(way, item)` asks for.
+fn ranked_with(
     program: parse.Program,
     mut m: Machine,
     mut out: List[byte],
     mut s: pattern.Spaces,
     items: Items,
-    how: List[byte],
+    way: int,
+    item: int,
     line: int,
 ) -> List[int] ! {halt} {
     var from = List[int]()
     for i in 0..items.keys.len { (mut from).push(i) }
-    if lex.spells(how, 0, how.len, "@unsorted") { return from }
-    var way = -1
-    let names = ["@ind_str_", "@ind_num_", "@val_type_", "@val_str_", "@val_num_"]
-    for i in 0..names.len {
-        if lex.spells(how, 0, how.len, "{names[i]}asc") { way = 2 * i }
-        if lex.spells(how, 0, how.len, "{names[i]}desc") { way = 2 * i + 1 }
-    }
-    var item = -1
-    if way < 0 {
-        for i in 0..program.items.len {
-            let node = program.items[i]
-            if program.nodes[node].kind == parse.FUNCTION &&
-                order(program.pools.names[program.nodes[node].value], how) == 0 {
-                item = i
-            }
-        }
-        if item < 0 {
-            let shown = str_from_utf8(how) else "?"
-            fatal(mut m, line, "sort comparison function `{shown}' is not defined")?
-        }
-    }
+    if way == -2 { return from }
     // Runs that are in order, merged into runs of twice the length each time.
     var to = copy from
     let all = from.len
@@ -3577,9 +3869,8 @@ fn ranks(items: Items, way: int, folds: bool, a: int, b: int) -> f64 {
     if way == BY_KEY_NUMBER { c = differ(items.indexes[a], items.indexes[b]) }
     if way == BY_NUMBER { c = differ(items.numbers[a], items.numbers[b]) }
     if way == BY_TYPE {
-        // POSIX has none of what sorts.
-        let x = is_number(items.values[a], false)
-        let y = is_number(items.values[b], false)
+        let x = items.is_num[a]
+        let y = items.is_num[b]
         if x != y { return if x then -1.0 else 1.0 }
         c = if x {
             differ(items.numbers[a], items.numbers[b])
@@ -3680,14 +3971,12 @@ fn sort(
     var how = List[byte]()
     if count > 2 { how = argument_text(program, mut m, mut output, mut s, at, 2)? }
     if how.len == 0 { how = (if by_key then "@ind_str_asc" else "@val_type_asc").bytes() }
-    let items = items_of(mut m, from)?
-    let places = ranked(program, mut m, mut output, mut s, items, how, line)?
+    let (way, item) = sort_mode(program, mut m, how, line)?
+    let items = items_of(mut m, from, way, by_key)?
+    let places = ranked_with(program, mut m, mut output, mut s, items, way, item, line)?
     table.clear(mut m.tables[to])
-    var key = List[byte]()
     for i in 0..places.len {
-        (mut key).reset()
-        num.put_int(mut key, i + 1)
-        let e = table.make(mut m.tables[to], key)
+        let e = table.make_int(mut m.tables[to], i + 1)
         if by_key {
             table.put(mut m.tables[to], e, record.TEXT, 0.0, items.keys[places[i]])
         } else {
@@ -3866,15 +4155,9 @@ fn split(
         record.pieces(text, mode, by, mut starts, mut ends)
     }
     table.clear(mut m.tables[t])
-    var key = List[byte]()
-    var piece = List[byte]()
     for i in 0..starts.len {
-        (mut key).reset()
-        num.put_int(mut key, i + 1)
-        (mut piece).reset()
-        for j in starts[i]..ends[i] { (mut piece).push(text[j]) }
-        let e = table.make(mut m.tables[t], key)
-        table.put(mut m.tables[t], e, record.INPUT, 0.0, piece)
+        let e = table.make_int(mut m.tables[t], i + 1)
+        table.put_slice(mut m.tables[t], e, record.INPUT, 0.0, text, starts[i], ends[i])
     }
     s.bytes += hi
     starts.len
@@ -4345,8 +4628,8 @@ fn assign(
     line: int,
 ) -> () ! {halt} {
     if place >= ELEMENT {
-        let k = (place - ELEMENT) / PER_TABLE
-        table.put(mut m.tables[k], (place - ELEMENT) % PER_TABLE, v.kind, v.number, v.text)
+        let k = place - ELEMENT >> 32
+        table.put(mut m.tables[k], place - ELEMENT & 4294967295, v.kind, v.number, v.text)
         return
     }
     if place >= 0 {
@@ -5153,8 +5436,8 @@ fn grow(
     let first = child(program, at, 0)
     if program.nodes[first].kind == parse.INDEX {
         let place = element(program, mut m, mut output, mut s, first)?
-        let k = (place - ELEMENT) / PER_TABLE
-        var e = (place - ELEMENT) % PER_TABLE
+        let k = place - ELEMENT >> 32
+        var e = place - ELEMENT & 4294967295
         if m.tables[k].kinds[e] != record.TEXT { return false }
         let moves = m.tables[k].moves
         var added = List[byte]()
@@ -5162,7 +5445,7 @@ fn grow(
         s.bytes += added.len
         // Making another element may have moved this one.
         if m.tables[k].moves != moves {
-            e = (element(program, mut m, mut output, mut s, first)? - ELEMENT) % PER_TABLE
+            e = element(program, mut m, mut output, mut s, first)? - ELEMENT & 4294967295
         }
         append_bytes(mut m.tables[k].texts[m.tables[k].places[e]], added)
         return true
@@ -5783,9 +6066,7 @@ pub fn given(
     }
     let argv = array_of(program, mut m, m.argv_at, 0)?
     for i in 0..arguments.len {
-        var key = List[byte]()
-        num.put_int(mut key, i)
-        let e = table.make(mut m.tables[argv], key)
+        let e = table.make_int(mut m.tables[argv], i)
         table.put(mut m.tables[argv], e, record.INPUT, 0.0, arguments[i])
     }
     m.kinds[m.argc_at] = record.NUMBER
@@ -5802,7 +6083,7 @@ fn tell(mut m: Machine) {
     (mut m.told).reset()
     var keys = List[byte]()
     var ends = List[int]()
-    table.list(m.tables[k].hashes, m.tables[k].starts, m.tables[k].keys, mut keys, mut ends)
+    table.list_tables(m.tables, k, mut keys, mut ends)
     for i in 0..ends.len {
         let key = lex.slice(keys, if i == 0 then 0 else ends[i - 1], ends[i])
         let name = str_from_utf8(key) else { continue }
@@ -5925,11 +6206,10 @@ fn open_next(
             if m.opened { return false }
             append_bytes(mut name, "-".bytes())
         } else {
-            var key = List[byte]()
-            num.put_int(mut key, m.argument)
+            let arg_i = m.argument
             m.argument += 1
             let k = m.table_of[m.argv_at]
-            let e = table.find(mut m.tables[k], key)
+            let e = table.find_int(mut m.tables[k], arg_i)
             if e < 0 { continue }
             append_element(mut m, ELEMENT + k * PER_TABLE + e, mut name, false)?
             if name.len == 0 { continue }

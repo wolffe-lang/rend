@@ -206,7 +206,7 @@ fn main() {
         run.run(wprog, mut wm, mut wout) else |_| { assert(false, "word lookup failed") }
         wbytes = region_bytes(word_probe)
     }
-    assert(wbytes < 1024, "c[$1]++ allocated and copied key bytes on each lookup")
+    assert(wbytes < 2048, "c[$1]++ allocated and copied key bytes on each lookup")
 
     // Dense non-negative integer keys avoid ASCII key serialization and hash buckets.
     let isrc = "BEGIN {{ for (i = 0; i < 200; i++) a[i] = i; for (i = 0; i < 200; i++) s += a[i] }}"

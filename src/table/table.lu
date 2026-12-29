@@ -17,11 +17,15 @@ pub struct Table {
     /// An entry's hash times SPAN and its place plus 1, or 0: a power of two of them,
     /// or none.
     buckets: List[int],
-    /// Each entry's hash, or -1 when it is deleted; where its key starts in `keys`,
-    /// ending where the next one's starts.
+    /// Each entry's hash (>= 0 for hash-table entries, -1 when deleted, -2 - n for dense
+    /// non-negative integer key `n`); where its key starts in `keys`, ending where the
+    /// next one's starts.
     hashes: List[int],
     starts: List[int],
     keys: List[byte],
+    /// Direct map from canonical non-negative integer key `n` to entry index `e`, or -1.
+    dense: List[int],
+    dense_live: int,
     /// Its value: one of record's kinds, its number, and which of `texts` is its
     /// text, or -1.
     kinds: List[int],
@@ -45,6 +49,8 @@ pub fn new() -> Table {
         hashes: List[int](),
         starts: List[int](),
         keys: List[byte](),
+        dense: List[int](),
+        dense_live: 0,
         kinds: List[int](),
         numbers: List[f64](),
         places: List[int](),
@@ -56,17 +62,20 @@ pub fn new() -> Table {
     }
 }
 
-fn hash(key: List[byte]) -> int {
+fn hash_slice(src: List[byte], lo: int, hi: int) -> int {
     var h: int = 2166136261
-    for b in key { h = (h ^ b as int) * 16777619 & 4294967295 }
+    if lo >= 0 && hi <= src.len {
+        for i in lo..hi { h = (h ^ src[i] as int) * 16777619 & 4294967295 }
+    }
     (h ^ h >> 15) & 2147483647
 }
 
-// Whether the key that starts at `start` and ends at `end` is this one.
-fn same(keys: List[byte], start: int, end: int, key: List[byte]) -> bool {
-    if end - start != key.len { return false }
-    for i in 0..key.len {
-        if keys[start + i] != key[i] { return false }
+// Whether the key that starts at `start` and ends at `end` equals `src[lo..hi]`.
+fn same_slice(keys: List[byte], start: int, end: int, src: List[byte], lo: int, hi: int) -> bool {
+    let n = hi - lo
+    if end - start != n { return false }
+    for i in 0..n {
+        if keys[start + i] != src[lo + i] { return false }
     }
     true
 }
@@ -75,14 +84,15 @@ fn end_of(starts: List[int], keys: List[byte], e: int) -> int {
     if e + 1 < starts.len then starts[e + 1] else keys.len
 }
 
-fn search(mut t: Table, key: List[byte], h: int) -> int {
+fn search_slice(mut t: Table, src: List[byte], lo: int, hi: int, h: int) -> int {
     let mask = t.buckets.len - 1
     var b = h & mask
     while t.buckets[b] != 0 {
         if t.buckets[b] >> 32 == h {
             let e = (t.buckets[b] & SPAN - 1) - 1
             // A deleted entry is still in its bucket.
-            if t.hashes[e] == h && same(t.keys, t.starts[e], end_of(t.starts, t.keys, e), key) {
+            if t.hashes[e] == h &&
+                same_slice(t.keys, t.starts[e], end_of(t.starts, t.keys, e), src, lo, hi) {
                 t.last = e
                 return e
             }
@@ -92,32 +102,40 @@ fn search(mut t: Table, key: List[byte], h: int) -> int {
     -1
 }
 
-fn is_last(t: List[int], keys: List[byte], e: int, key: List[byte]) -> bool {
-    e >= 0 && same(keys, t[e], end_of(t, keys, e), key)
+fn is_last_slice(
+    hashes: List[int],
+    starts: List[int],
+    keys: List[byte],
+    e: int,
+    src: List[byte],
+    lo: int,
+    hi: int,
+) -> bool {
+    e >= 0 && hashes[e] >= 0 && same_slice(keys, starts[e], end_of(starts, keys, e), src, lo, hi)
 }
 
-/// The entry with that key, or -1.
-pub fn find(mut t: Table, key: List[byte]) -> int {
-    if t.live == 0 { return -1 }
-    if is_last(t.starts, t.keys, t.last, key) { return t.last }
-    let h = hash(key)
-    search(mut t, key, h)
+fn find_hash_slice(mut t: Table, src: List[byte], lo: int, hi: int) -> int {
+    if t.buckets.len == 0 { return -1 }
+    if is_last_slice(t.hashes, t.starts, t.keys, t.last, src, lo, hi) { return t.last }
+    let h = hash_slice(src, lo, hi)
+    search_slice(mut t, src, lo, hi, h)
 }
 
-/// The entry with that key, made and unset when there was none.
-pub fn make(mut t: Table, key: List[byte]) -> int {
-    if is_last(t.starts, t.keys, t.last, key) { return t.last }
-    let h = hash(key)
-    if t.live > 0 {
-        let found = search(mut t, key, h)
+fn make_hash_slice(mut t: Table, src: List[byte], lo: int, hi: int) -> int {
+    if is_last_slice(t.hashes, t.starts, t.keys, t.last, src, lo, hi) { return t.last }
+    let h = hash_slice(src, lo, hi)
+    if t.buckets.len > 0 {
+        let found = search_slice(mut t, src, lo, hi, h)
         if found >= 0 { return found }
     }
-    // At most three entries to four buckets, the deleted ones counted.
-    if (t.hashes.len + 1) * 4 > t.buckets.len * 3 { enlarge(mut t) }
+    // At most three hash entries to four buckets, the deleted ones counted.
+    if (t.hashes.len - t.dense_live + 1) * 4 > t.buckets.len * 3 { enlarge(mut t) }
     let e = t.hashes.len
     (mut t.hashes).push(h)
     (mut t.starts).push(t.keys.len)
-    for b in key { (mut t.keys).push(b) }
+    if lo >= 0 && hi <= src.len {
+        for i in lo..hi { (mut t.keys).push(src[i]) }
+    }
     (mut t.kinds).push(record.UNSET)
     (mut t.numbers).push(0.0)
     (mut t.places).push(-1)
@@ -125,6 +143,121 @@ pub fn make(mut t: Table, key: List[byte]) -> int {
     link(mut t, e)
     t.last = e
     e
+}
+
+fn delete_dense(mut t: Table, n: int) {
+    let e = t.dense[n]
+    t.dense[n] = -1
+    t.hashes[e] = -1
+    t.live -= 1
+    t.dense_live -= 1
+    if t.places[e] >= 0 {
+        (mut t.texts[t.places[e]]).reset()
+        (mut t.free).push(t.places[e])
+    }
+    if t.live == 0 { clear(mut t) }
+}
+
+/// The entry with key `src[lo..hi]`, or -1.
+pub fn find_slice(mut t: Table, src: List[byte], lo: int, hi: int) -> int {
+    if t.live == 0 { return -1 }
+    if t.dense_live > 0 {
+        let dn = whole(src, lo, hi)
+        if dn >= 0 && dn < t.dense.len && t.dense[dn] >= 0 { return t.dense[dn] }
+    }
+    find_hash_slice(mut t, src, lo, hi)
+}
+
+/// The entry with key `src[lo..hi]`, made and unset when there was none.
+pub fn make_slice(mut t: Table, src: List[byte], lo: int, hi: int) -> int {
+    if t.dense_live > 0 {
+        let dn = whole(src, lo, hi)
+        if dn >= 0 && dn < t.dense.len && t.dense[dn] >= 0 { return t.dense[dn] }
+    }
+    make_hash_slice(mut t, src, lo, hi)
+}
+
+/// Delete the entry with key `src[lo..hi]`, when there is one.
+pub fn drop_slice(mut t: Table, src: List[byte], lo: int, hi: int) {
+    if t.live == 0 { return }
+    if t.dense_live > 0 {
+        let dn = whole(src, lo, hi)
+        if dn >= 0 && dn < t.dense.len && t.dense[dn] >= 0 {
+            delete_dense(mut t, dn)
+            return
+        }
+    }
+    let e = find_hash_slice(mut t, src, lo, hi)
+    if e < 0 { return }
+    t.hashes[e] = -1
+    t.last = -1
+    t.live -= 1
+    if t.places[e] >= 0 {
+        (mut t.texts[t.places[e]]).reset()
+        (mut t.free).push(t.places[e])
+    }
+    if t.live == 0 { clear(mut t) }
+}
+
+/// The entry with non-negative canonical integer key `n`, or -1.
+pub fn find_int(mut t: Table, n: int) -> int {
+    if t.live == 0 { return -1 }
+    if n >= 0 && n < t.dense.len && t.dense[n] >= 0 { return t.dense[n] }
+    if t.buckets.len == 0 { return -1 }
+    var buf = List[byte]()
+    num.put_int(mut buf, n)
+    find_hash_slice(mut t, buf, 0, buf.len)
+}
+
+/// The entry with canonical integer key `n`, made and unset when there was none.
+/// Dense non-negative keys stay in `t.dense` without ASCII serialization or hash buckets.
+pub fn make_int(mut t: Table, n: int) -> int {
+    if n >= 0 && n < t.dense.len && t.dense[n] >= 0 { return t.dense[n] }
+    if t.buckets.len > 0 {
+        var buf = List[byte]()
+        num.put_int(mut buf, n)
+        let found = find_hash_slice(mut t, buf, 0, buf.len)
+        if found >= 0 { return found }
+    }
+    if n >= 0 && n <= 2 * t.live + 1024 && n < 16777216 {
+        while t.dense.len <= n { (mut t.dense).push(-1) }
+        let e = t.hashes.len
+        (mut t.hashes).push(-2 - n)
+        (mut t.starts).push(t.keys.len)
+        (mut t.kinds).push(record.UNSET)
+        (mut t.numbers).push(0.0)
+        (mut t.places).push(-1)
+        t.dense[n] = e
+        t.live += 1
+        t.dense_live += 1
+        return e
+    }
+    var buf = List[byte]()
+    num.put_int(mut buf, n)
+    make_hash_slice(mut t, buf, 0, buf.len)
+}
+
+/// Delete the entry with canonical integer key `n`, when there is one.
+pub fn drop_int(mut t: Table, n: int) {
+    if t.live == 0 { return }
+    if n >= 0 && n < t.dense.len && t.dense[n] >= 0 {
+        delete_dense(mut t, n)
+        return
+    }
+    if t.buckets.len == 0 { return }
+    var buf = List[byte]()
+    num.put_int(mut buf, n)
+    drop_slice(mut t, buf, 0, buf.len)
+}
+
+/// The entry with that key, or -1.
+pub fn find(mut t: Table, key: List[byte]) -> int {
+    find_slice(mut t, key, 0, key.len)
+}
+
+/// The entry with that key, made and unset when there was none.
+pub fn make(mut t: Table, key: List[byte]) -> int {
+    make_slice(mut t, key, 0, key.len)
 }
 
 // Put an entry in the first empty bucket from its own.
@@ -139,14 +272,17 @@ fn link(mut t: Table, e: int) {
 fn enlarge(mut t: Table) {
     if t.live < t.hashes.len { compact(mut t) }
     var size = if t.buckets.len == 0 then 8 else t.buckets.len
-    if t.live * 2 >= size { size = size * 2 }
+    let hash_live = t.live - t.dense_live
+    if hash_live * 2 >= size { size = size * 2 }
     if size == t.buckets.len {
         for b in 0..size { t.buckets[b] = 0 }
     } else {
         (mut t.buckets).reset()
         for _ in 0..size { (mut t.buckets).push(0) }
     }
-    for e in 0..t.hashes.len { link(mut t, e) }
+    for e in 0..t.hashes.len {
+        if t.hashes[e] >= 0 { link(mut t, e) }
+    }
 }
 
 // Move every entry down over the deleted ones, in place.
@@ -159,15 +295,20 @@ fn compact(mut t: Table) {
     for e in 0..all {
         let from = t.starts[e]
         let to = if e + 1 < all then t.starts[e + 1] else t.keys.len
-        if t.hashes[e] < 0 { continue }
-        t.hashes[kept] = t.hashes[e]
+        let h = t.hashes[e]
+        if h == -1 { continue }
+        t.hashes[kept] = h
         t.starts[kept] = end
         t.kinds[kept] = t.kinds[e]
         t.numbers[kept] = t.numbers[e]
         t.places[kept] = t.places[e]
-        for i in from..to {
-            t.keys[end] = t.keys[i]
-            end += 1
+        if h <= -2 {
+            t.dense[-2 - h] = kept
+        } else {
+            for i in from..to {
+                t.keys[end] = t.keys[i]
+                end += 1
+            }
         }
         kept += 1
     }
@@ -202,6 +343,41 @@ pub fn put(mut t: Table, e: int, kind: int, number: f64, text: List[byte]) {
     keep(mut t.texts[t.places[e]], text)
 }
 
+/// Give entry `e` a value whose text is `src[lo..hi]`, avoiding an intermediate slice copy.
+pub fn put_slice(mut t: Table, e: int, kind: int, number: f64, src: List[byte], lo: int, hi: int) {
+    t.kinds[e] = kind
+    t.numbers[e] = number
+    if kind != record.TEXT && kind != record.INPUT { return }
+    if t.places[e] < 0 {
+        if t.free.len > 0 {
+            t.places[e] = (mut t.free).pop() else -1
+        } else {
+            var copied = List[byte]()
+            if lo >= 0 && hi <= src.len {
+                for i in lo..hi { (mut copied).push(src[i]) }
+            }
+            t.places[e] = t.texts.len
+            (mut t.texts).push(copy copied)
+            return
+        }
+    }
+    keep_slice(mut t.texts[t.places[e]], src, lo, hi)
+}
+
+fn keep_slice(mut place: List[byte], src: List[byte], lo: int, hi: int) {
+    let n = hi - lo
+    if n <= 0 {
+        (mut place).reset()
+        return
+    }
+    while place.len > n { let _gone = (mut place).pop() else 0 as byte }
+    let same = place.len
+    if lo >= 0 && hi <= src.len {
+        for i in 0..same { place[i] = src[lo + i] }
+        for i in same..n { (mut place).push(src[lo + i]) }
+    }
+}
+
 /// Make `place` hold `bytes`, in the space it has. Stores by index over what is
 /// there become one block copy; only the difference in length costs a step a byte.
 pub fn keep(mut place: List[byte], bytes: List[byte]) {
@@ -217,22 +393,12 @@ pub fn keep(mut place: List[byte], bytes: List[byte]) {
 
 /// Delete the entry with that key, when there is one.
 pub fn drop(mut t: Table, key: List[byte]) {
-    let e = find(mut t, key)
-    if e < 0 { return }
-    t.hashes[e] = -1
-    t.last = -1
-    t.live -= 1
-    if t.places[e] >= 0 {
-        (mut t.texts[t.places[e]]).reset()
-        (mut t.free).push(t.places[e])
-    }
-    // The last one out leaves nothing behind.
-    if t.live == 0 { clear(mut t) }
+    drop_slice(mut t, key, 0, key.len)
 }
 
 /// Delete every entry.
 pub fn clear(mut t: Table) {
-    if t.hashes.len == 0 { return }
+    if t.hashes.len == 0 && t.dense.len == 0 { return }
     (mut t.free).reset()
     for k in 0..t.texts.len {
         (mut t.texts[k]).reset()
@@ -241,6 +407,8 @@ pub fn clear(mut t: Table) {
     (mut t.hashes).reset()
     (mut t.starts).reset()
     (mut t.keys).reset()
+    (mut t.dense).reset()
+    t.dense_live = 0
     (mut t.kinds).reset()
     (mut t.numbers).reset()
     (mut t.places).reset()
@@ -262,6 +430,49 @@ fn whole(keys: List[byte], from: int, to: int) -> int {
     n
 }
 
+/// Every key of `tables[k]` (including dense integer keys), one after another in `keys`
+/// with its end in `ends`: non-whole-number keys in insertion order, then whole numbers
+/// ascending.
+pub fn list_tables(tables: List[Table], k: int, mut keys: List[byte], mut ends: List[int]) {
+    if tables[k].buckets.len == 0 {
+        for n in 0..tables[k].dense.len {
+            if tables[k].dense[n] >= 0 {
+                num.put_int(mut keys, n)
+                (mut ends).push(keys.len)
+            }
+        }
+        return
+    }
+    var numbers = List[int]()
+    var sorted = true
+    let all = tables[k].hashes.len
+    for e in 0..all {
+        let h = tables[k].hashes[e]
+        if h == -1 { continue }
+        if h <= -2 {
+            let n = -2 - h
+            if numbers.len > 0 && numbers[numbers.len - 1] > n { sorted = false }
+            (mut numbers).push(n)
+            continue
+        }
+        let from = tables[k].starts[e]
+        let to = end_of(tables[k].starts, tables[k].keys, e)
+        let n = whole(tables[k].keys, from, to)
+        if n >= 0 {
+            if numbers.len > 0 && numbers[numbers.len - 1] > n { sorted = false }
+            (mut numbers).push(n)
+            continue
+        }
+        for i in from..to { (mut keys).push(tables[k].keys[i]) }
+        (mut ends).push(keys.len)
+    }
+    if !sorted { numbers = ordered(numbers) }
+    for n in numbers {
+        num.put_int(mut keys, n)
+        (mut ends).push(keys.len)
+    }
+}
+
 /// Every key of a table's `hashes`, `starts` and `old` keys, one after another in
 /// `keys` with its end in `ends`: first those that are no whole number, as they were
 /// made, then the whole numbers from the least.
@@ -275,7 +486,14 @@ pub fn list(
     var numbers = List[int]()
     var sorted = true
     for e in 0..hashes.len {
-        if hashes[e] < 0 { continue }
+        let h = hashes[e]
+        if h == -1 { continue }
+        if h <= -2 {
+            let n = -2 - h
+            if numbers.len > 0 && numbers[numbers.len - 1] > n { sorted = false }
+            (mut numbers).push(n)
+            continue
+        }
         let from = starts[e]
         let to = end_of(starts, old, e)
         let n = whole(old, from, to)
