@@ -46,3 +46,8 @@
 - `and`, `or` and the others on what is no number, as gawk on x86-64.
 - `\u` for a character the C locale has not is a `?` with a warning, in strings and patterns.
   Warnings about what `-v` and `-F` say come before the program's.
+- A register bytecode machine (`src/run/vm.lu`), specialized fast paths for common
+  regular expressions and `FS` patterns, direct `$0` rebuild and `printf`/`%d`/`%f`
+  formatting, zero-copy slice array lookups with dense integer keys, lazy `ENVIRON`,
+  and chunk-level prefiltering for single-pattern rules; the node walker stays as the
+  fallback and both engines agree across the oracle corpus.

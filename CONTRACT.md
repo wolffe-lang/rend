@@ -643,8 +643,25 @@ Design rules that follow. The first two come from open compiler issues.
   state is only ever passed as `mut`. What a call merely reads, the program and
   the compiled patterns, is bound without `mut` and is never inside the run
   state.
-- The program is a flat pool of small nodes that name each other by index.
-  Running it reads a node's fields in place; no subtree is owned or copied.
+- The program is parsed into a flat pool of small nodes that name each other by
+  index; no subtree is owned or copied.
+- Two execution engines share the same machine state and must agree byte for
+  byte on output, warnings, errors, line numbers, and exit status:
+  - The **bytecode machine** (`src/run/vm.lu`) compiles eligible rules,
+    functions, and larger or looping `BEGIN`/`END`/`BEGINFILE`/`ENDFILE` blocks
+    into compact register bytecode once before running, chaining all rules into
+    one record loop when every rule compiles and using a chunk-level prefilter
+    for a sole `/regex/ { action }` rule when `NR`/`FNR` and record state allow
+    it.
+  - The **node walker** (`src/run/run.lu`, reading the flat node pool in place,
+    with `stepwise` for deeply nested calls) runs everything the machine leaves
+    out: small one-shot `BEGIN`/`END`/`BEGINFILE`/`ENDFILE` blocks without
+    loops or calls, range patterns, functions with array parameters or
+    untranslated calls, `switch`, trees deeper than 80 levels or pools past
+    65,000 entries, and individual statements or expressions that the bytecode
+    machine hands back through its AST escape opcodes (redirected `print`,
+    dynamic `printf` formats, dynamic regular expressions, `for (k in a)`,
+    `getline` variants, time functions, and bitwise operations).
 - Names become slots when the program is parsed: no variable is looked up by name
   while running.
 - A record is split only when a field or `NF` is asked for, and `$0` is rebuilt
