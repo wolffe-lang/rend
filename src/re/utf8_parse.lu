@@ -1,4 +1,4 @@
-//! Vendored from wolffe-lang/scent src/re at f29100f9287ff0899dcbfd69d09781ccf71ae97d.
+//! Vendored from wolffe-lang/scent src/re at 42ef57ef25918c07d783092959b9cabc055128df.
 //! Only these two lines differ from upstream; tools/check-vendor compares the rest.
 //! UTF-8 bracket syntax measured by tools/utf8-probe. C.UTF-8 in the
 //! pinned build rejects non-ASCII range endpoints/collation elements;

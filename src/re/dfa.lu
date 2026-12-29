@@ -1,20 +1,36 @@
-//! Vendored from wolffe-lang/scent src/re at f29100f9287ff0899dcbfd69d09781ccf71ae97d.
+//! Vendored from wolffe-lang/scent src/re at 42ef57ef25918c07d783092959b9cabc055128df.
 //! Only these two lines differ from upstream; tools/check-vendor compares the rest.
 //! Clean-room lazy subset construction for boolean selection. No matcher
-//! implementation consulted. A state is the sorted set of raw successor pcs;
-//! transitions include start/end/word context and the exact decoded unit.
+//! implementation consulted. A state is the sorted set of raw successor pcs
+//! plus whether a word character precedes it; state 0 is the line's start.
+//! One flat table answers a state's next byte, or the line's end, with one
+//! read; only characters outside ASCII under UTF-8 go through a hash map.
 //! The program owns locale, class predicates and fold closure, so caches cannot
 //! alias those identities. Spans and backreferences retain the original VM.
 
+// A row holds a next row's offset for each byte and, last, for the line's end.
+// Offsets are multiples of DFA_ROW; no transition leads back to the start row.
+const DFA_ROW: int = 257
+
+const DFA_UNKNOWN: int = 0
+
+const DFA_ACCEPT: int = -1
+
+// The row of the empty set away from the line's start: nothing is under way.
+const DFA_IDLE: int = 257
+
 struct Dfa {
-    states: List[List[int]],
-    dense: List[List[int]],
-    simple: bool,
+    table: List[int],
+    members: List[int],
+    first: List[int],
+    size: List[int],
+    left: List[bool],
     edges: Map[int, int],
     entries: int,
-    cells: int,
     limit: int,
     enabled: bool,
+    full: bool,
+    carried: bool,
     words: bool,
 }
 
@@ -22,51 +38,89 @@ fn dfa_new(re: Regex) -> Dfa {
     var enabled = re.prog.len <= 2048 && (env_get("SCENT_MATCH_ENGINE") else "") != "vm"
     for refs in re.backrefs { if refs { enabled = false } }
     var words = re.options.word
-    var simple = !re.options.utf8 && !re.options.word && !re.options.whole
     for inst in re.prog {
-        if inst.op >= BOL && inst.op <= WORD_END { simple = false }
         if inst.op >= BOUND && inst.op <= WORD_END { words = true }
     }
     let requested = (env_get("SCENT_DFA_LIMIT") else "128").to_int() else 128
     let limit = if requested >= 1 && requested <= 128 then requested else 128
-    var states = List[List[int]]()
-    (mut states).push(List[int]())
     Dfa {
-        dense: if simple then [zeros(257)] else List[List[int]](),
-        simple: simple,
-        states: states,
+        table: zeros(2 * DFA_ROW),
+        members: List[int](),
+        first: [0, 0],
+        size: [0, 0],
+        left: [false, false],
         edges: Map[int, int](),
         entries: 0,
-        cells: 0,
-        limit: limit,
+        // Word context splits a set in two at most.
+        limit: if words then 2 * limit else limit,
         enabled: enabled,
+        full: false,
+        carried: false,
         words: words,
     }
 }
 
-fn dfa_intern(mut ws: Workspace, count: int) -> int ! {fallback} {
-    var state: int = 0
-    while state < ws.dfa.states.len {
-        if ws.dfa.states[state].len == count {
+// Forget every state but the start and idle rows, in the storage already held,
+// and put the automaton back to work. Only for one that has run.
+fn dfa_clear(mut ws: Workspace) {
+    (mut ws.dfa.table).clear()
+    var i = 0
+    while i < 2 * DFA_ROW { (mut ws.dfa.table).push(DFA_UNKNOWN); i += 1 }
+    (mut ws.dfa.members).clear()
+    (mut ws.dfa.first).clear()
+    (mut ws.dfa.size).clear()
+    (mut ws.dfa.left).clear()
+    i = 0
+    while i < 2 {
+        (mut ws.dfa.first).push(0)
+        (mut ws.dfa.size).push(0)
+        (mut ws.dfa.left).push(false)
+        i += 1
+    }
+    (mut ws.dfa.edges).clear()
+    ws.dfa.entries = 0
+    ws.dfa.enabled = true
+    ws.dfa.full = false
+    ws.dfa.carried = false
+}
+
+// A new read: states learnt so far stay. One that filled the cache on its own
+// kept only itself off the automaton, so the next one starts empty.
+fn dfa_next_read(mut ws: Workspace) {
+    if ws.dfa.full { dfa_clear(mut ws) }
+    ws.dfa.carried = ws.dfa.entries > 0
+}
+
+// The row of the set in next_origins, added when it is new. The start row is
+// never the answer: its context belongs to the line's first position.
+fn dfa_intern(mut ws: Workspace, count: int, left: bool) -> int ! {fallback} {
+    var state: int = 1
+    while state < ws.dfa.size.len {
+        if ws.dfa.size[state] == count && ws.dfa.left[state] == left {
+            let first = ws.dfa.first[state]
             var i = 0
-            while i < count && ws.dfa.states[state][i] == ws.next_origins[i] { i += 1 }
-            if i == count { return state }
+            while i < count && ws.dfa.members[first + i] == ws.next_origins[i] { i += 1 }
+            if i == count { return state * DFA_ROW }
         }
         state += 1
     }
-    if ws.dfa.states.len >= ws.dfa.limit || ws.dfa.cells + count > 65536 {
+    if state > ws.dfa.limit || ws.dfa.members.len + count > 65536 {
         ws.dfa.enabled = false
+        ws.dfa.full = true
         return fallback
     }
-    var pcs = List[int]()
+    (mut ws.dfa.first).push(ws.dfa.members.len)
+    (mut ws.dfa.size).push(count)
+    (mut ws.dfa.left).push(left)
     var i = 0
-    while i < count { (mut pcs).push(ws.next_origins[i]); i += 1 }
-    ws.dfa.cells += count
-    (mut ws.dfa.states).push(pcs)
-    if ws.dfa.simple { (mut ws.dfa.dense).push(zeros(257)) }
-    ws.dfa.states.len - 1
+    while i < count { (mut ws.dfa.members).push(ws.next_origins[i]); i += 1 }
+    i = 0
+    while i < DFA_ROW { (mut ws.dfa.table).push(DFA_UNKNOWN); i += 1 }
+    state * DFA_ROW
 }
 
+// Compute one transition: DFA_ACCEPT, or the next row. cp is -1 at the line's
+// end, where any row means "not selected".
 fn dfa_step(
     re: Regex,
     mut ws: Workspace,
@@ -76,13 +130,20 @@ fn dfa_step(
     hi: int,
     pos: int,
     cp: int,
-    left: bool,
-    right: bool,
+    width: int,
 ) -> int ! {fallback} {
+    if ws.dfa.entries >= 4096 {
+        ws.dfa.enabled = false
+        ws.dfa.full = true
+        return fallback
+    }
+    ws.dfa.entries += 1
+    let left = ws.dfa.left[state]
+    let right = ws.dfa.words && word_at(re, bytes, pos, hi)
     new_generation(mut ws)
     var i = 0
-    while i < ws.dfa.states[state].len {
-        let pc = ws.dfa.states[state][i]
+    while i < ws.dfa.size[state] {
+        let pc = ws.dfa.members[ws.dfa.first[state] + i]
         closure(re, mut ws, pc, 0, bytes, lo, hi, pos, false)
         i += 1
     }
@@ -101,64 +162,73 @@ fn dfa_step(
         if inst.op == ACCEPT &&
             (!re.options.whole || pos == hi) &&
             (!re.options.word || re.options.whole || !right) {
-            return -2
+            return DFA_ACCEPT
         }
         if pos < hi && consumes(re, inst, cp) { ws.pcs[inst.x] = 1 }
         i += 1
     }
+    if pos == hi { return DFA_IDLE }
     var count = 0
     i = 0
     while i < re.prog.len {
         if ws.pcs[i] != 0 { ws.next_origins[count] = i; count += 1 }
         i += 1
     }
-    dfa_intern(mut ws, count)?
+    dfa_intern(mut ws, count, ws.dfa.words && word_before(re, bytes, lo, pos + width))?
 }
 
+/// Boolean selection of one window, or fallback once this read alone has filled
+/// the cache. Earlier reads' states make room first: the limits stay per read.
 fn dfa_matches(re: Regex, mut ws: Workspace, bytes: List[byte], lo: int, hi: int) -> bool ! {
     fallback,
 } {
     if !ws.dfa.enabled { return fallback }
-    var state: int = 0
+    dfa_walk(re, mut ws, bytes, lo, hi) else |_| {
+        if !ws.dfa.carried { return fallback }
+        dfa_clear(mut ws)
+        return dfa_walk(re, mut ws, bytes, lo, hi)?
+    }
+}
+
+fn dfa_walk(re: Regex, mut ws: Workspace, bytes: List[byte], lo: int, hi: int) -> bool ! {
+    fallback,
+} {
+    let utf8 = re.options.utf8
+    var row = 0
     var pos = lo
-    while pos <= hi {
-        var cp = -1
+    while pos < hi {
+        let unit = bytes[pos] as int
+        var next = DFA_UNKNOWN
         var width = 1
-        if pos < hi {
-            let unit = character(re, bytes, pos, hi)
-            cp = unit.0
-            width = unit.1
-        }
-        let left = ws.dfa.words && word_before(re, bytes, lo, pos)
-        let right = ws.dfa.words && word_at(re, bytes, pos, hi)
-        let context: int = (if pos == lo then 1 else 0) +
-            (if pos == hi then 2 else 0) +
-            (if left then 4 else 0) +
-            (if right then 8 else 0)
-        // Decoder sentinels extend through 2^31+255; use a 2^32 radix.
-        let radix: int = 4294967296
-        let key: int = (state * 16 + context) * radix + cp + 1
-        var next = -1
-        if ws.dfa.simple {
-            let slot = ws.dfa.dense[state][cp + 1]
-            if slot > 0 { next = slot - 3 }
-        } else {
-            next = ws.dfa.edges[key] else -1
-        }
-        if next == -1 {
-            if ws.dfa.entries >= 4096 { ws.dfa.enabled = false; return fallback }
-            next = dfa_step(re, mut ws, state, bytes, lo, hi, pos, cp, left, right)?
-            if ws.dfa.simple {
-                ws.dfa.dense[state][cp + 1] = next + 3
-            } else {
-                ws.dfa.edges[key] = next
+        if !utf8 || unit < 128 {
+            next = ws.dfa.table[row + unit]
+            if next == DFA_UNKNOWN {
+                next = dfa_step(re, mut ws, row / DFA_ROW, bytes, lo, hi, pos, unit, 1)?
+                ws.dfa.table[row + unit] = next
             }
-            ws.dfa.entries += 1
+        } else {
+            let decoded = character(re, bytes, pos, hi)
+            let cp = decoded.0
+            width = decoded.1
+            // Decoder sentinels extend through 2^31+255; use a 2^32 radix. The
+            // next state's word context is read back from the bytes.
+            let after = ws.dfa.words && word_before(re, bytes, lo, pos + width)
+            let key: int = (row * 2 + (if after then 1 else 0)) * 4294967296 + cp
+            next = ws.dfa.edges[key] else -1
+            if next == -1 {
+                next = dfa_step(re, mut ws, row / DFA_ROW, bytes, lo, hi, pos, cp, width)?
+                ws.dfa.edges[key] = if next == DFA_ACCEPT then -2 else next
+            }
+            if next == -2 { next = DFA_ACCEPT }
         }
-        if next == -2 { return true }
-        if pos == hi { return false }
-        state = next
+        if next == DFA_ACCEPT { return true }
+        row = next
         pos += width
     }
-    false
+    var last = ws.dfa.table[row + 256]
+    if last == DFA_UNKNOWN {
+        last = dfa_step(re, mut ws, row / DFA_ROW, bytes, lo, hi, hi, -1, 0)?
+        ws.dfa.table[row + 256] = last
+    }
+    last == DFA_ACCEPT
 }

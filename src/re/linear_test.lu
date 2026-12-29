@@ -1,4 +1,4 @@
-//! Vendored from wolffe-lang/scent src/re at f29100f9287ff0899dcbfd69d09781ccf71ae97d.
+//! Vendored from wolffe-lang/scent src/re at 42ef57ef25918c07d783092959b9cabc055128df.
 //! Only these two lines differ from upstream; tools/check-vendor compares the rest.
 //! Hand units from XBD 9.1 and yew src/search_re_match_test.lu:171-209,
 //! remeasured with GNU: yew's a|ab preference is deliberately NOT copied.

@@ -1,4 +1,4 @@
-//! Vendored from wolffe-lang/scent src/re at f29100f9287ff0899dcbfd69d09781ccf71ae97d.
+//! Vendored from wolffe-lang/scent src/re at 42ef57ef25918c07d783092959b9cabc055128df.
 //! Only these two lines differ from upstream; tools/check-vendor compares the rest.
 //! C-locale overall-span regex representation, clean-room from POSIX XBD 9,
 //! GNU grep 3.12's manual and measured probes. Design inputs: yew at
@@ -148,6 +148,11 @@ pub fn workspace_new(re: Regex) -> Workspace {
         peak: 0,
         feasible: zeros(re.starts.len),
     }
+}
+
+/// Start a new read with the same program: keep what the automaton has learnt.
+pub fn workspace_next_read(mut ws: Workspace) {
+    dfa_next_read(mut ws)
 }
 
 fn ascii_fold(c: int) -> int {

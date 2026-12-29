@@ -1,4 +1,4 @@
-//! Vendored from wolffe-lang/scent src/re at f29100f9287ff0899dcbfd69d09781ccf71ae97d.
+//! Vendored from wolffe-lang/scent src/re at 42ef57ef25918c07d783092959b9cabc055128df.
 //! Only these two lines differ from upstream; tools/check-vendor compares the rest.
 //! Cache controls exercise result-preserving fallback and context identity.
 
@@ -28,6 +28,44 @@ fn test_dfa_context_and_units() {
                 line_matches(re, mut fast, b, 0, b.len) == line_matches(re, mut slow, b, 0, b.len),
                 "dfa-context identity",
             )
+        }
+    }
+}
+
+// One workspace over many windows of one buffer: a state learnt under one context
+// (line start, line end, a word byte on the left) must never answer for another.
+fn test_dfa_contexts_share_one_cache() {
+    // The lone 0xe9 is a rejected byte under UTF-8; the pair c3 a9 is one character.
+    var b = "a_b-a".bytes()
+    for unit in [233, 97, 195, 169, 98] { (mut b).push(unit as byte) }
+    for mode in 0..8 {
+        for pattern in ["^a", "a$", "\\ba", "\\Ba", "b\\>", "[^a]b"] {
+            var d = diagnostics_new()
+            let options = Options {
+                extended: true,
+                icase: false,
+                word: mode & 1 != 0,
+                whole: mode & 2 != 0,
+                utf8: mode & 4 != 0,
+                terminator: 10 as byte,
+            }
+            let re = compile([pattern.bytes()], options, mut d) else { assert(false); return }
+            var kept = workspace_new(re)
+            var slow = workspace_new(re)
+            slow.dfa.enabled = false
+            var lo = 0
+            while lo <= b.len {
+                var hi = lo
+                while hi <= b.len && hi < lo + 4 {
+                    let a = dfa_matches(re, mut kept, b, lo, hi) else {
+                        assert(false, "a small pattern must stay on the automaton")
+                        return
+                    }
+                    assert(a == line_matches_mode(re, mut slow, b, lo, hi, true), "shared contexts")
+                    hi += 1
+                }
+                lo += 1
+            }
         }
     }
 }
