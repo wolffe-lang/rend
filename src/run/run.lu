@@ -997,8 +997,8 @@ fn stop(mut m: Machine, problem: str) -> () ! {halt} {
 // Where the run is, as gawk says it: the program's line, and the input's when a
 // record has been read.
 fn place(m: Machine, line: int) -> str {
+    if line == 0 || !(m.fnr >= 1.0 && m.fnr < 9223372036854775808.0) { return source(m, line) }
     let n = m.fnr as int
-    if n <= 0 || line == 0 { return source(m, line) }
     let name = str_from_utf8(m.texts[m.file_at]) else "?"
     "{source(m, line)}(FILENAME={name} FNR={n}) "
 }
@@ -2130,6 +2130,21 @@ fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> 
     }
 }
 
+// Convert a field index number to a non-negative 64-bit integer, matching 64-bit signed
+// truncation (`NaN`, `>= 2^63`, and `<= -2^63` produce INT64_MIN and halt with gawk's message).
+fn checked_field_index(mut m: Machine, fx: f64, line: int) -> int ! {halt} {
+    if !(fx > -9223372036854775808.0 && fx < 9223372036854775808.0) {
+        m.line = line
+        fatal(mut m, line, "attempt to access field -9223372036854775808")?
+    }
+    let fi = fx as int
+    if fi < 0 {
+        m.line = line
+        fatal(mut m, line, "attempt to access field {fi}")?
+    }
+    fi
+}
+
 // The field number an operand of `$` gives.
 fn field_number(
     program: parse.Program,
@@ -2140,9 +2155,7 @@ fn field_number(
 ) -> int ! {halt} {
     let operand = child(program, at, 0)
     let x = number(program, mut m, mut output, mut s, operand)?
-    if x <= -1.0 { fatal(mut m, program.nodes[at].line, "attempt to access field {x as int}")? }
-    if x > 1e9 { return 1000000000 }
-    x as int
+    checked_field_index(mut m, x, program.nodes[at].line)
 }
 
 fn append_field(
@@ -5026,10 +5039,13 @@ fn assign_special(
         m.fnr = whole_part(number_of(v, m.strict))
     } else if role == NF {
         let n = number_of(v, m.strict)
-        if n < 0.0 { fatal(mut m, line, "NF set to negative value")? }
-        record.resize(mut m.recs[0], n as int, mut s)
+        if !(n > -9223372036854775808.0 && n < 9223372036854775808.0) || n < 0.0 {
+            fatal(mut m, line, "NF set to negative value")?
+        }
+        let ni = n as int
+        record.resize(mut m.recs[0], ni, mut s)
         m.nf_turn = m.recs[0].turn
-        m.nf_count = n as int
+        m.nf_count = ni
     } else if role == ORS {
         let text = text_of(mut m, v)?
         table.keep(mut m.ors, text)

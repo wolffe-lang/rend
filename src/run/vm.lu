@@ -3232,11 +3232,7 @@ fn vm_op_set_f_r(
     line: int,
 ) -> () ! {halt} {
     let fx = vm_reg_num(m.vms[0], bp + a)
-    if fx < 0.0 {
-        m.line = line
-        fatal(mut m, line, "attempt to access field {fx as int}")?
-    }
-    let fi = fx as int
+    let fi = checked_field_index(mut m, fx, line)?
     let v = vm_reg_to_value(m.vms[0], bp + b)
     if fi == 0 {
         let text = text_of(mut m, v)?
@@ -4184,16 +4180,10 @@ fn vm_exec(
                     m.line = line
                     variable_number(program, mut m, mut s, field_arg, line)?
                 }
-                if fx < 0.0 {
-                    fatal(mut m, line, "attempt to access field {fx as int}")?
-                }
-                fx as int
+                checked_field_index(mut m, fx, line)?
             } else {
                 let fx = vm_reg_num(m.vms[0], bp + field_arg)
-                if fx < 0.0 {
-                    fatal(mut m, line, "attempt to access field {fx as int}")?
-                }
-                fx as int
+                checked_field_index(mut m, fx, line)?
             }
             let k = if m.kinds[b] == ARRAY {
                 m.table_of[b]
@@ -4746,12 +4736,8 @@ fn vm_exec(
             vm_load_field_into(mut m, mut s, bp + a, b)?
         } else if op == OP_LOAD_F_R {
             let fx = vm_reg_num(m.vms[0], bp + b)
-            if fx < 0.0 {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                fatal(mut m, line, "attempt to access field {fx as int}")?
-            }
-            vm_load_field_into(mut m, mut s, bp + a, fx as int)?
+            let fi = checked_field_index(mut m, fx, m.vms[0].lines[cur_pc])?
+            vm_load_field_into(mut m, mut s, bp + a, fi)?
         } else if op == OP_LOAD_F_NUM {
             let x = if b > 0 {
                 record.number(mut m.recs[0], b, mut s)
