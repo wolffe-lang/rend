@@ -120,4 +120,36 @@ fn main() {
         run_bytes = region_bytes(probe)
     }
     assert(run_bytes * 4 < ws_bytes, "regex match rebuilt workspace during run")
+
+    // gsub on $0 scans directly without copying $0 or allocating output when nothing matches,
+    // and class+ patterns skip the regex VM.
+    let graw = parse.program("BEGIN {{ gsub(/[aeiou]+/, \"<&>\") }}".bytes())
+    let gprog = steps.lower_program(take graw)
+    var gm = run.new(gprog, "awk")
+    assert(run.prepare(gprog, mut gm) == 0)
+    var big = List[byte]()
+    for _ in 0..4000 { (mut big).push(98 as byte) }
+    record.set_whole(mut gm.recs[0], big, record.INPUT, 0.0)
+    var gsub_bytes = 0
+    var gout = List[byte]()
+    region gsub_probe {
+        run.run(gprog, mut gm, mut gout) else |_| { assert(false, "gsub run failed") }
+        gsub_bytes = region_bytes(gsub_probe)
+    }
+    assert(gsub_bytes < 1024, "gsub copied $0 or output when nothing matched")
+    assert(gm.const_ws[0].generation == 0, "gsub class+ fell back to regex VM")
+
+    // FS class+ pattern splits fields directly without invoking the regex VM.
+    var fr = record.new()
+    var fn_notes = pattern.notes(false)
+    fr.field_pattern = record.separator(mut fr, "[: /]+".bytes(), false, mut fn_notes) else |_| {
+        assert(false, "FS compile failed")
+        return
+    }
+    fr.field_mode = record.PATTERN
+    record.sync_ws(mut fr)
+    record.set_whole(mut fr, "alpha: /beta//gamma".bytes(), record.INPUT, 0.0)
+    var fs_spaces = pattern.spaces()
+    assert(record.count(mut fr, mut fs_spaces) == 3)
+    assert(fr.sep_ws[0].generation == 0, "FS class+ fell back to regex VM")
 }

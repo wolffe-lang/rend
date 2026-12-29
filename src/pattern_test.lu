@@ -185,5 +185,31 @@ fn main() {
     var v = re.workspace_new(q.regex)
     let two = pattern.find(q, mut v, mut o, all, 0, 200) else re.Span { lo: 0, hi: 0 }
     assert(two.lo == 66 && two.hi == 68 && o.stops.len == 0)
+
+    // Simple shapes (class+, class, anchored empty, literals, word-bounded literals) run
+    // without invoking the regex VM on ordinary text.
+    let shapes = ["[aeiou]+", "[: /]+", "[0-9]", "^$", "9$", "^abc", "abc", "\\<word\\>"]
+    let samples = ["bcdaeix", "a: /b", "x5z", "", "x9", "abcd", "xxabcy", "a word!"]
+    let expected = [306, 104, 102, 0, 102, 3, 205, 206]
+    for idx in 0..shapes.len {
+        var sn = pattern.notes(false)
+        let sp = pattern.compile(shapes[idx].bytes(), false, mut sn) else |_| {
+            assert(false, shapes[idx])
+            return
+        }
+        var sw = re.workspace_new(sp.regex)
+        var so = pattern.others()
+        let sb = samples[idx].bytes()
+        assert(
+            pattern.matches(sp, mut sw, mut so, sb, 0, sb.len, pattern.crosses(sp, sb, 0, sb.len)),
+            shapes[idx],
+        )
+        let sspan = pattern.find(sp, mut sw, mut so, sb, 0, sb.len) else {
+            assert(false, shapes[idx])
+            return
+        }
+        assert(sspan.lo * 100 + sspan.hi == expected[idx], shapes[idx])
+        assert(sw.generation == 0 && sw.visits == 0, shapes[idx])
+    }
     print("pattern: ok")
 }
