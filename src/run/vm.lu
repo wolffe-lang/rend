@@ -183,6 +183,26 @@ const OP_SET_F_STR_PRINT_DROP: int = 91
 
 const OP_LINE: int = 92
 
+const OP_JNLT_RR: int = 93
+
+const OP_JNLE_RR: int = 94
+
+const OP_JNGT_RR: int = 95
+
+const OP_JNGE_RR: int = 96
+
+const OP_JNLT_RK: int = 97
+
+const OP_JNLE_RK: int = 98
+
+const OP_JNGT_RK: int = 99
+
+const OP_JNGE_RK: int = 100
+
+const OP_G_JNLT_K: int = 101
+
+const OP_G_JNLE_NF: int = 102
+
 const OP_SUBSTR_R: int = 61
 
 const OP_SUBSTR_G: int = 62
@@ -427,15 +447,6 @@ fn c_cmp_code(op: int) -> int {
     if op == lex.NOT_EQUAL { return CMP_NE }
     if op == lex.GREATER { return CMP_GT }
     CMP_GE
-}
-
-fn c_cmp_invert(op: int) -> int {
-    if op == lex.LESS { return lex.GREATER_EQUAL }
-    if op == lex.LESS_EQUAL { return lex.GREATER }
-    if op == lex.EQUAL { return lex.NOT_EQUAL }
-    if op == lex.NOT_EQUAL { return lex.EQUAL }
-    if op == lex.GREATER { return lex.LESS_EQUAL }
-    lex.LESS
 }
 
 fn c_node_height(program: parse.Program, at: int, limit: int) -> int {
@@ -1623,44 +1634,69 @@ fn c_jump_if(
         return c_emit(mut c, OP_MATCH_REC_JMP, val, if want_true then 1 else 0, 0, line)
     }
     if kind == parse.COMPARE {
-        let op = if want_true then val else c_cmp_invert(val)
+        // Equality is its own logical complement even for NaN; relational operators are not.
+        var op = val
+        var pos = want_true
+        if !pos && op == lex.EQUAL {
+            op = lex.NOT_EQUAL
+            pos = true
+        } else if !pos && op == lex.NOT_EQUAL {
+            op = lex.EQUAL
+            pos = true
+        }
         let left = c_strip_paren(program, child(program, at, 0))
         let right = c_strip_paren(program, child(program, at, 1))
-        // Direct `global < const` / `global >= const` for loop headers.
+        // Direct `global < const`, `!(global < const)`, `global >= const` for loop headers.
         if program.nodes[left].kind == parse.NAME && c_is_num_const(program, right) {
             let g = c_plain_global(m, left)
-            if g >= 0 && (op == lex.LESS || op == lex.GREATER_EQUAL) {
+            if g >= 0 {
                 let ki = c_const(mut c, m.constants[program.nodes[right].value])
-                let jop = if op == lex.LESS then OP_G_JLT_K else OP_G_JGE_K
-                return c_emit(mut c, jop, g, ki, 0, line)
+                if pos && op == lex.LESS { return c_emit(mut c, OP_G_JLT_K, g, ki, 0, line) }
+                if !pos && op == lex.LESS { return c_emit(mut c, OP_G_JNLT_K, g, ki, 0, line) }
+                if pos && op == lex.GREATER_EQUAL {
+                    return c_emit(mut c, OP_G_JGE_K, g, ki, 0, line)
+                }
             }
         }
-        // Direct `global <= NF` / `global > NF` for `for (i = 1; i <= NF; i++)`.
+        // Direct `global <= NF`, `!(global <= NF)`, `global > NF` for `for (i = 1; i <= NF; i++)`.
         if program.nodes[left].kind == parse.NAME && program.nodes[right].kind == parse.NAME {
             let g = c_plain_global(m, left)
             let rs = m.slots[right]
             if g >= 0 && rs >= 0 && rs < m.globals && m.roles[rs] == NF {
-                if op == lex.LESS_EQUAL {
+                if pos && op == lex.LESS_EQUAL {
                     return c_emit(mut c, OP_G_JLE_NF, g, 0, 0, line)
                 }
-                if op == lex.GREATER { return c_emit(mut c, OP_G_JGT_NF, g, 0, 0, line) }
+                if !pos && op == lex.LESS_EQUAL {
+                    return c_emit(mut c, OP_G_JNLE_NF, g, 0, 0, line)
+                }
+                if pos && op == lex.GREATER { return c_emit(mut c, OP_G_JGT_NF, g, 0, 0, line) }
             }
         }
         // `expr op const`.
         if c_is_num_const(program, right) {
             let ki = c_const(mut c, m.constants[program.nodes[right].value])
-            let jop = if op == lex.LESS {
-                OP_JLT_RK
+            let jop = if pos {
+                if op == lex.LESS {
+                    OP_JLT_RK
+                } else if op == lex.LESS_EQUAL {
+                    OP_JLE_RK
+                } else if op == lex.GREATER {
+                    OP_JGT_RK
+                } else if op == lex.GREATER_EQUAL {
+                    OP_JGE_RK
+                } else if op == lex.EQUAL {
+                    OP_JEQ_RK
+                } else {
+                    OP_JNE_RK
+                }
+            } else if op == lex.LESS {
+                OP_JNLT_RK
             } else if op == lex.LESS_EQUAL {
-                OP_JLE_RK
+                OP_JNLE_RK
             } else if op == lex.GREATER {
-                OP_JGT_RK
-            } else if op == lex.GREATER_EQUAL {
-                OP_JGE_RK
-            } else if op == lex.EQUAL {
-                OP_JEQ_RK
+                OP_JNGT_RK
             } else {
-                OP_JNE_RK
+                OP_JNGE_RK
             }
             let lreg = if program.nodes[left].kind == parse.NAME {
                 c_local_reg(m, left)
@@ -1701,18 +1737,28 @@ fn c_jump_if(
             c_expr(program, m, mut c, right, r, true)
             r
         }
-        let jop = if op == lex.LESS {
-            OP_JLT_RR
+        let jop = if pos {
+            if op == lex.LESS {
+                OP_JLT_RR
+            } else if op == lex.LESS_EQUAL {
+                OP_JLE_RR
+            } else if op == lex.GREATER {
+                OP_JGT_RR
+            } else if op == lex.GREATER_EQUAL {
+                OP_JGE_RR
+            } else if op == lex.EQUAL {
+                OP_JEQ_RR
+            } else {
+                OP_JNE_RR
+            }
+        } else if op == lex.LESS {
+            OP_JNLT_RR
         } else if op == lex.LESS_EQUAL {
-            OP_JLE_RR
+            OP_JNLE_RR
         } else if op == lex.GREATER {
-            OP_JGT_RR
-        } else if op == lex.GREATER_EQUAL {
-            OP_JGE_RR
-        } else if op == lex.EQUAL {
-            OP_JEQ_RR
+            OP_JNGT_RR
         } else {
-            OP_JNE_RR
+            OP_JNGE_RR
         }
         let jpc = c_emit(mut c, jop, lr, rr, 0, line)
         c.next_reg = saved
@@ -4050,16 +4096,48 @@ fn vm_exec(
             vm_set_num(mut m.vms[0], bp + a, x + y)
             continue
         }
+        if op == OP_JNLT_RK {
+            let r1 = bp + a
+            let y = m.vms[0].consts[b]
+            let take_j = if m.vms[0].r_kind[r1] == RK_NUM {
+                !(m.vms[0].r_num[r1] < y)
+            } else {
+                m.line = m.vms[0].lines[cur_pc]
+                !vm_compare_rk(mut m, r1, y, CMP_LT)?
+            }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
+            }
+            continue
+        }
         if op == OP_JGE_RK {
             let r1 = bp + a
             let y = m.vms[0].consts[b]
             let take_j = if m.vms[0].r_kind[r1] == RK_NUM {
                 m.vms[0].r_num[r1] >= y
             } else {
-                m.line = m.vms[0].lines[pc - 1]
+                m.line = m.vms[0].lines[cur_pc]
                 vm_compare_rk(mut m, r1, y, CMP_GE)?
             }
-            if take_j { pc = c }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
+            }
             continue
         }
         if op == OP_JFALSE {
@@ -4255,6 +4333,42 @@ fn vm_exec(
                     (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) > 0
                 }
                 if take_j { pc = c }
+            }
+            continue
+        }
+        if op == OP_G_JNLE_NF {
+            let nf = if m.nf_turn == m.recs[0].turn {
+                m.nf_count as f64
+            } else {
+                record.count(mut m.recs[0], mut s) as f64
+            }
+            let take_j = if m.kinds[a] == record.NUMBER {
+                !(m.numbers[a] <= nf)
+            } else {
+                let line = m.vms[0].lines[cur_pc]
+                m.line = line
+                let x = variable_number(program, mut m, mut s, a, line)?
+                let k = m.kinds[a]
+                if k == record.NUMBER ||
+                    k == record.UNSET ||
+                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
+                    !(x <= nf)
+                } else {
+                    var t2 = List[byte]()
+                    append_number(mut m, mut t2, nf, false)?
+                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) > 0
+                }
+            }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
             }
             continue
         }
@@ -4524,6 +4638,79 @@ fn vm_exec(
             } else {
                 m.line = m.vms[0].lines[pc - 1]
                 vm_compare_rk(mut m, r1, y, cmp)?
+            }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
+            }
+        } else if op >= OP_JNLT_RR && op <= OP_JNGE_RR {
+            let cmp = op - OP_JNLT_RR
+            let r1 = bp + a
+            let r2 = bp + b
+            let k1 = m.vms[0].r_kind[r1]
+            let k2 = m.vms[0].r_kind[r2]
+            let take_j = if k1 == RK_NUM && k2 == RK_NUM {
+                !vm_cmp_f64(cmp, m.vms[0].r_num[r1], m.vms[0].r_num[r2])
+            } else {
+                m.line = m.vms[0].lines[cur_pc]
+                !vm_compare_regs(mut m, r1, r2, cmp)?
+            }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
+            }
+        } else if op >= OP_JNLE_RK && op <= OP_JNGE_RK {
+            let cmp = op - OP_JNLT_RK
+            let r1 = bp + a
+            let y = m.vms[0].consts[b]
+            let take_j = if m.vms[0].r_kind[r1] == RK_NUM {
+                !vm_cmp_f64(cmp, m.vms[0].r_num[r1], y)
+            } else {
+                m.line = m.vms[0].lines[cur_pc]
+                !vm_compare_rk(mut m, r1, y, cmp)?
+            }
+            if take_j {
+                let back = c < pc
+                pc = c
+                if back && s.bytes >= turn_limit {
+                    m.vms[0].pc = pc
+                    m.vms[0].bp = bp
+                    m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
+                    return VM_MORE
+                }
+            }
+        } else if op == OP_G_JNLT_K {
+            let take_j = if m.kinds[a] == record.NUMBER {
+                !(m.numbers[a] < m.vms[0].consts[b])
+            } else {
+                let line = m.vms[0].lines[cur_pc]
+                m.line = line
+                let x = variable_number(program, mut m, mut s, a, line)?
+                let k = m.kinds[a]
+                if k == record.NUMBER ||
+                    k == record.UNSET ||
+                    k == record.INPUT && num.looks(m.texts[a], 0, m.texts[a].len, m.strict) {
+                    !(x < m.vms[0].consts[b])
+                } else {
+                    var t2 = List[byte]()
+                    append_number(mut m, mut t2, m.vms[0].consts[b], false)?
+                    (if m.folds then order_folded(m.texts[a], t2) else order(m.texts[a], t2)) >= 0
+                }
             }
             if take_j {
                 let back = c < pc
