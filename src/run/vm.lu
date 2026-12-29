@@ -2092,6 +2092,18 @@ fn c_pure_inc_global(program: parse.Program, m: Machine, maybe_array: List[bool]
     -1
 }
 
+fn c_item_worth_vm(program: parse.Program, at: int, depth: int) -> bool {
+    if depth <= 0 { return true }
+    let k = program.nodes[at].kind
+    if k == parse.WHILE || k == parse.FOR || k == parse.DO || k == parse.FOR_IN || k == parse.CALL {
+        return true
+    }
+    for i in 0..program.nodes[at].count {
+        if c_item_worth_vm(program, child(program, at, i), depth - 1) { return true }
+    }
+    false
+}
+
 // Compile the program's eligible items into `m.vms[0]` once before running.
 fn vm_prepare(program: parse.Program, mut m: Machine) {
     if m.vms[0].compiled { return }
@@ -2101,6 +2113,28 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
         program.pools.raws.len >= 65000 ||
         program.items.len >= 65000 {
         return
+    }
+    // Skip bytecode compilation for tiny one-shot programs (no rules, no user functions,
+    // and no loops) to avoid startup overhead and code-page faults.
+    if program.nodes.len < 32 {
+        var needs_vm = false
+        for item in program.items {
+            let ik = program.nodes[item].kind
+            if ik == parse.RULE || ik == parse.FUNCTION {
+                needs_vm = true
+                break
+            }
+        }
+        if !needs_vm {
+            for at in 0..program.nodes.len {
+                let k = program.nodes[at].kind
+                if k == parse.WHILE || k == parse.FOR || k == parse.DO || k == parse.FOR_IN {
+                    needs_vm = true
+                    break
+                }
+            }
+        }
+        if !needs_vm { return }
     }
     var init_regs = 4
     region vm_build {
@@ -2262,6 +2296,8 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
                     all_rules_ok = false
                     continue
                 }
+            } else if !c_item_worth_vm(program, item, 80) && c_node_size(program, item, 32) < 32 {
+                continue
             }
             let tall = c_node_height(program, item, 80) > 80
             if tall {
@@ -2923,6 +2959,11 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                         if matched {
                             if pure_g >= 0 && m.kinds[pure_g] == record.NUMBER {
                                 m.numbers[pure_g] += 1.0
+                            } else if pure_g >= 0 && m.kinds[pure_g] == record.UNSET {
+                                m.kinds[pure_g] = record.NUMBER
+                                m.numbers[pure_g] = 1.0
+                                m.read[pure_g] = true
+                                m.read[m.roots[pure_g]] = true
                             } else {
                                 record.set_chunk_slice(mut m.recs[0], line_lo, line_hi)
                                 m.section = parse.RULE
@@ -2960,11 +3001,34 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                     halt => return halt,
                 }
                 if more {
-                    m.section = parse.RULE
-                    code = vm_run_entry(program, mut m, mut s, rules_entry, rules_nregs, mut out)?
-                    m.line = last_line
-                    if code == NEXTFILE { record.finish(mut m.recs[0]) }
-                    if code == EXIT { more = false }
+                    if pure_g >= 0 &&
+                        (m.kinds[pure_g] == record.NUMBER || m.kinds[pure_g] == record.UNSET) &&
+                        !m.folds {
+                        let matched = field_matches(mut m, mut s, pk, 0)?
+                        if matched {
+                            if m.kinds[pure_g] == record.NUMBER {
+                                m.numbers[pure_g] += 1.0
+                            } else {
+                                m.kinds[pure_g] = record.NUMBER
+                                m.numbers[pure_g] = 1.0
+                                m.read[pure_g] = true
+                                m.read[m.roots[pure_g]] = true
+                            }
+                        }
+                    } else {
+                        m.section = parse.RULE
+                        code = vm_run_entry(
+                            program,
+                            mut m,
+                            mut s,
+                            rules_entry,
+                            rules_nregs,
+                            mut out,
+                        )?
+                        m.line = last_line
+                        if code == NEXTFILE { record.finish(mut m.recs[0]) }
+                        if code == EXIT { more = false }
+                    }
                 }
                 sound(mut m, s.other_box[0].stuck)?
             }
@@ -3045,6 +3109,658 @@ fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> in
         }
     }
     code
+}
+
+fn vm_op_set_f_r(
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    bp: int,
+    a: int,
+    b: int,
+    line: int,
+) -> () ! {halt} {
+    let fx = vm_reg_num(m.vms[0], bp + a)
+    if fx < 0.0 {
+        m.line = line
+        fatal(mut m, line, "attempt to access field {fx as int}")?
+    }
+    let fi = fx as int
+    let v = vm_reg_to_value(m.vms[0], bp + b)
+    if fi == 0 {
+        let text = text_of(mut m, v)?
+        record.set_whole(mut m.recs[0], text, v.kind, v.number)
+    } else {
+        record.set_field(mut m.recs[0], fi, v.text, v.kind, v.number, mut s)
+    }
+}
+
+fn vm_op_len_r(mut m: Machine, bp: int, a: int, b: int, line: int) -> () ! {halt} {
+    let src = bp + b
+    let sk = m.vms[0].r_kind[src]
+    var nlen = 0
+    if sk == RK_TEXT || sk == RK_INPUT {
+        let tid = m.vms[0].r_tidx[src] as int
+        nlen = if tid >= 0 then m.vms[0].r_texts[tid].len else 0
+    } else if sk == RK_NUM {
+        let x = m.vms[0].r_num[src]
+        if m.fmts[1].known && x >= 0.0 && x < 1e18 && x as int as f64 == x {
+            nlen = vm_digit_count(x as int)
+        } else {
+            m.line = line
+            vm_append_num_to_linebuf(mut m, x)?
+            nlen = m.vms[0].line_buf.len
+        }
+    }
+    vm_set_num(mut m.vms[0], bp + a, nlen as f64)
+}
+
+fn vm_op_len_g(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    bp: int,
+    a: int,
+    b: int,
+    line: int,
+) -> () ! {halt} {
+    settle(mut m, b)
+    var nlen = 0
+    if m.kinds[b] == ARRAY {
+        nlen = m.tables[m.table_of[b]].live
+    } else if m.roles[b] == NF && !nf_kept(mut m, mut s) {
+        nlen = vm_digit_count(record.count(mut m.recs[0], mut s))
+    } else {
+        let k = m.kinds[b]
+        if k == record.TEXT || k == record.INPUT {
+            nlen = m.texts[b].len
+        } else if k == record.NUMBER {
+            let x = m.numbers[b]
+            if m.fmts[1].known && x >= 0.0 && x < 1e18 && x as int as f64 == x {
+                nlen = vm_digit_count(x as int)
+            } else {
+                m.line = line
+                vm_append_num_to_linebuf(mut m, x)?
+                nlen = m.vms[0].line_buf.len
+            }
+        } else {
+            m.line = line
+            scalar(program, mut m, b, line)?
+            nlen = 0
+        }
+    }
+    vm_set_num(mut m.vms[0], bp + a, nlen as f64)
+}
+
+fn vm_op_prepend_k(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    line: int,
+) -> () ! {halt} {
+    let reg = bp + a
+    let plen = program.pools.strings[b].len
+    let rk = m.vms[0].r_kind[reg]
+    if rk == RK_TEXT || rk == RK_INPUT {
+        let tid = m.vms[0].r_tidx[reg] as int
+        m.vms[0].r_kind[reg] = RK_TEXT
+        if plen > 0 {
+            let old_len = m.vms[0].r_texts[tid].len
+            for _ in 0..plen { (mut m.vms[0].r_texts[tid]).push(0 as byte) }
+            if old_len >= LONG {
+                (mut m.vms[0].r_texts[tid]).copy_within(0..old_len, plen)
+            } else {
+                var j = old_len
+                while j > 0 {
+                    j -= 1
+                    m.vms[0].r_texts[tid][j + plen] = m.vms[0].r_texts[tid][j]
+                }
+            }
+            for j2 in 0..plen { m.vms[0].r_texts[tid][j2] = program.pools.strings[b][j2] }
+        }
+    } else if rk == RK_NUM {
+        let x = m.vms[0].r_num[reg]
+        let tid = vm_claim_buf(mut m.vms[0], reg)
+        m.vms[0].r_kind[reg] = RK_TEXT
+        m.vms[0].r_num[reg] = 0.0
+        record.put_range(mut m.vms[0].r_texts[tid], program.pools.strings[b], 0, plen)
+        m.line = line
+        vm_append_num_to_rtext(mut m, tid, x)?
+    } else {
+        vm_set_bytes(mut m.vms[0], reg, RK_TEXT, program.pools.strings[b], 0, plen)
+    }
+}
+
+fn vm_op_append_r(mut m: Machine, bp: int, a: int, b: int, line: int) -> () ! {halt} {
+    let dst = bp + a
+    let src = bp + b
+    let dk = m.vms[0].r_kind[dst]
+    if dk != RK_TEXT && dk != RK_INPUT {
+        let x = m.vms[0].r_num[dst]
+        let tid = vm_claim_buf(mut m.vms[0], dst)
+        m.vms[0].r_kind[dst] = RK_TEXT
+        m.vms[0].r_num[dst] = 0.0
+        if dk == RK_NUM {
+            m.line = line
+            vm_append_num_to_rtext(mut m, tid, x)?
+        }
+    } else {
+        m.vms[0].r_kind[dst] = RK_TEXT
+    }
+    let dtid = m.vms[0].r_tidx[dst] as int
+    let sk = m.vms[0].r_kind[src]
+    if sk == RK_TEXT || sk == RK_INPUT {
+        let stid = m.vms[0].r_tidx[src] as int
+        if stid >= 0 {
+            let n = m.vms[0].r_texts[stid].len
+            for i in 0..n {
+                let ch = m.vms[0].r_texts[stid][i]
+                (mut m.vms[0].r_texts[dtid]).push(ch)
+            }
+        }
+    } else if sk == RK_NUM {
+        m.line = line
+        vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[src])?
+    }
+}
+
+fn vm_op_concat(mut m: Machine, bp: int, a: int, b: int, c: int, line: int) -> () ! {halt} {
+    let dst = bp + a
+    let r1 = bp + b
+    let r2 = bp + c
+    m.line = line
+    if dst != r1 && dst != r2 {
+        let dtid = vm_claim_buf(mut m.vms[0], dst)
+        m.vms[0].r_kind[dst] = RK_TEXT
+        m.vms[0].r_num[dst] = 0.0
+        let k1 = m.vms[0].r_kind[r1]
+        if k1 == RK_TEXT || k1 == RK_INPUT {
+            let t1 = m.vms[0].r_tidx[r1] as int
+            if t1 >= 0 {
+                let n1 = m.vms[0].r_texts[t1].len
+                for i in 0..n1 {
+                    let ch = m.vms[0].r_texts[t1][i]
+                    (mut m.vms[0].r_texts[dtid]).push(ch)
+                }
+            }
+        } else if k1 == RK_NUM {
+            vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[r1])?
+        }
+        let k2 = m.vms[0].r_kind[r2]
+        if k2 == RK_TEXT || k2 == RK_INPUT {
+            let t2 = m.vms[0].r_tidx[r2] as int
+            if t2 >= 0 {
+                let n2 = m.vms[0].r_texts[t2].len
+                for i in 0..n2 {
+                    let ch = m.vms[0].r_texts[t2][i]
+                    (mut m.vms[0].r_texts[dtid]).push(ch)
+                }
+            }
+        } else if k2 == RK_NUM {
+            vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[r2])?
+        }
+    } else {
+        var tmp = List[byte]()
+        vm_append_reg(mut m, r1, mut tmp, false)?
+        vm_append_reg(mut m, r2, mut tmp, false)?
+        vm_set_bytes(mut m.vms[0], dst, RK_TEXT, tmp, 0, tmp.len)
+    }
+}
+
+fn vm_op_g_append_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    line: int,
+) -> () ! {halt} {
+    let src = bp + b
+    if m.kinds[a] != record.TEXT {
+        m.line = line
+        scalar(program, mut m, a, line)?
+        if m.kinds[a] == record.NUMBER {
+            let x = m.numbers[a]
+            (mut m.texts[a]).reset()
+            vm_append_num_to_global(mut m, a, x)?
+        } else if m.kinds[a] == record.UNSET {
+            (mut m.texts[a]).reset()
+        }
+        m.kinds[a] = record.TEXT
+        m.numbers[a] = 0.0
+    }
+    let sk = m.vms[0].r_kind[src]
+    if sk == RK_TEXT || sk == RK_INPUT {
+        let stid = m.vms[0].r_tidx[src] as int
+        if stid >= 0 {
+            record.put_range(mut m.texts[a], m.vms[0].r_texts[stid], 0, m.vms[0].r_texts[stid].len)
+        }
+    } else if sk == RK_NUM {
+        m.line = line
+        vm_append_num_to_global(mut m, a, m.vms[0].r_num[src])?
+    }
+}
+
+fn vm_op_g_prepend_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    line: int,
+) -> () ! {halt} {
+    m.line = line
+    let src = bp + b
+    if m.kinds[a] != record.TEXT {
+        scalar(program, mut m, a, line)?
+        if m.kinds[a] == record.NUMBER {
+            let x = m.numbers[a]
+            (mut m.texts[a]).reset()
+            vm_append_num_to_global(mut m, a, x)?
+        } else if m.kinds[a] == record.UNSET {
+            (mut m.texts[a]).reset()
+        }
+        m.kinds[a] = record.TEXT
+        m.numbers[a] = 0.0
+    }
+    let sk = m.vms[0].r_kind[src]
+    if sk == RK_TEXT || sk == RK_INPUT {
+        let stid = m.vms[0].r_tidx[src] as int
+        if stid >= 0 {
+            let plen = m.vms[0].r_texts[stid].len
+            if plen > 0 {
+                let old_len = m.texts[a].len
+                for _ in 0..plen { (mut m.texts[a]).push(0 as byte) }
+                if old_len >= LONG {
+                    (mut m.texts[a]).copy_within(0..old_len, plen)
+                } else {
+                    var j = old_len
+                    while j > 0 {
+                        j -= 1
+                        m.texts[a][j + plen] = m.texts[a][j]
+                    }
+                }
+                for j2 in 0..plen { m.texts[a][j2] = m.vms[0].r_texts[stid][j2] }
+            }
+        }
+    } else if sk == RK_NUM {
+        vm_append_num_to_linebuf(mut m, m.vms[0].r_num[src])?
+        let plen = m.vms[0].line_buf.len
+        if plen > 0 {
+            let old_len = m.texts[a].len
+            for _ in 0..plen { (mut m.texts[a]).push(0 as byte) }
+            if old_len >= LONG {
+                (mut m.texts[a]).copy_within(0..old_len, plen)
+            } else {
+                var j = old_len
+                while j > 0 {
+                    j -= 1
+                    m.texts[a][j + plen] = m.texts[a][j]
+                }
+            }
+            for j2 in 0..plen { m.texts[a][j2] = m.vms[0].line_buf[j2] }
+        }
+    }
+}
+
+fn vm_op_substr_g(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let base = c & 65535
+    let argc = c >> 16
+    let start = cut_at(vm_reg_num(m.vms[0], bp + base))
+    let lo = if start < 1 then 0 else start - 1
+    let gk = m.kinds[b]
+    if gk == record.TEXT || gk == record.INPUT {
+        var hi = m.texts[b].len
+        if argc == 3 {
+            let slen = cut_at(vm_reg_num(m.vms[0], bp + base + 1))
+            if lo + slen < hi { hi = lo + slen }
+        }
+        vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.texts[b], lo, hi)
+    } else {
+        m.line = line
+        scalar(program, mut m, b, line)?
+        if gk == record.NUMBER {
+            vm_append_num_to_linebuf(mut m, m.numbers[b])?
+        } else {
+            (mut m.vms[0].line_buf).reset()
+        }
+        var hi = m.vms[0].line_buf.len
+        if argc == 3 {
+            let slen = cut_at(vm_reg_num(m.vms[0], bp + base + 1))
+            if lo + slen < hi { hi = lo + slen }
+        }
+        let dtid = vm_claim_buf(mut m.vms[0], bp + a)
+        m.vms[0].r_kind[bp + a] = RK_TEXT
+        m.vms[0].r_num[bp + a] = 0.0
+        if lo < hi {
+            for i in lo..hi {
+                let ch = m.vms[0].line_buf[i]
+                (mut m.vms[0].r_texts[dtid]).push(ch)
+            }
+        }
+    }
+}
+
+fn vm_op_substr_f(
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let base = c & 65535
+    let argc = c >> 16
+    let start = cut_at(vm_reg_num(m.vms[0], bp + base))
+    let lo = if start < 1 then 0 else start - 1
+    let has_len = argc == 3
+    let slen = if has_len then cut_at(vm_reg_num(m.vms[0], bp + base + 1)) else 0
+    if b == 0 {
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
+        if m.recs[0].kind == record.NUMBER {
+            m.line = line
+            vm_append_num_to_linebuf(mut m, m.recs[0].number)?
+            var hi = m.vms[0].line_buf.len
+            if has_len && lo + slen < hi { hi = lo + slen }
+            let dtid = vm_claim_buf(mut m.vms[0], bp + a)
+            m.vms[0].r_kind[bp + a] = RK_TEXT
+            m.vms[0].r_num[bp + a] = 0.0
+            if lo < hi {
+                for i in lo..hi {
+                    let ch = m.vms[0].line_buf[i]
+                    (mut m.vms[0].r_texts[dtid]).push(ch)
+                }
+            }
+        } else {
+            let flen = m.recs[0].hi - m.recs[0].lo
+            var hi = flen
+            if has_len && lo + slen < hi { hi = lo + slen }
+            let abs_lo = m.recs[0].lo + lo
+            let abs_hi = m.recs[0].lo + hi
+            if m.recs[0].apart {
+                vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].text, abs_lo, abs_hi)
+            } else {
+                vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].chunk, abs_lo, abs_hi)
+            }
+        }
+    } else if !record.has(mut m.recs[0], b, mut s) {
+        let _dtid = vm_claim_buf(mut m.vms[0], bp + a)
+        m.vms[0].r_kind[bp + a] = RK_TEXT
+        m.vms[0].r_num[bp + a] = 0.0
+    } else if m.recs[0].kinds.len >= b && m.recs[0].kinds[b - 1] == record.NUMBER {
+        m.line = line
+        vm_append_num_to_linebuf(mut m, m.recs[0].numbers[b - 1])?
+        var hi = m.vms[0].line_buf.len
+        if has_len && lo + slen < hi { hi = lo + slen }
+        let dtid = vm_claim_buf(mut m.vms[0], bp + a)
+        m.vms[0].r_kind[bp + a] = RK_TEXT
+        m.vms[0].r_num[bp + a] = 0.0
+        if lo < hi {
+            for i in lo..hi {
+                let ch = m.vms[0].line_buf[i]
+                (mut m.vms[0].r_texts[dtid]).push(ch)
+            }
+        }
+    } else {
+        let fstart = m.recs[0].starts[b - 1]
+        let fend = m.recs[0].ends[b - 1]
+        let base_off = if fstart < 0 then -fstart - 1 else fstart
+        let flen = fend - base_off
+        var hi = flen
+        if has_len && lo + slen < hi { hi = lo + slen }
+        let abs_lo = base_off + lo
+        let abs_hi = base_off + hi
+        if fstart < 0 {
+            vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].pool, abs_lo, abs_hi)
+        } else if m.recs[0].apart {
+            vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].text, abs_lo, abs_hi)
+        } else {
+            vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].chunk, abs_lo, abs_hi)
+        }
+    }
+}
+
+fn vm_op_substr_r(mut m: Machine, bp: int, a: int, b: int, c: int, line: int) -> () ! {halt} {
+    let src = bp + b
+    let dst = bp + a
+    let start = cut_at(vm_reg_num(m.vms[0], bp + b + 1))
+    let lo = if start < 1 then 0 else start - 1
+    let has_len = c == 3
+    let slen = if has_len then cut_at(vm_reg_num(m.vms[0], bp + b + 2)) else 0
+    let sk = m.vms[0].r_kind[src]
+    if dst != src && (sk == RK_TEXT || sk == RK_INPUT) {
+        let stid = m.vms[0].r_tidx[src] as int
+        var hi = if stid >= 0 then m.vms[0].r_texts[stid].len else 0
+        if has_len && lo + slen < hi { hi = lo + slen }
+        let dtid = vm_claim_buf(mut m.vms[0], dst)
+        m.vms[0].r_kind[dst] = RK_TEXT
+        m.vms[0].r_num[dst] = 0.0
+        if stid >= 0 && lo < hi {
+            for i in lo..hi {
+                let ch = m.vms[0].r_texts[stid][i]
+                (mut m.vms[0].r_texts[dtid]).push(ch)
+            }
+        }
+    } else {
+        var tmp = List[byte]()
+        m.line = line
+        vm_append_reg(mut m, src, mut tmp, false)?
+        var hi = tmp.len
+        if has_len && lo + slen < hi { hi = lo + slen }
+        vm_set_bytes(mut m.vms[0], dst, RK_TEXT, tmp, lo, hi)
+    }
+}
+
+fn vm_op_arr_get_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let k = if m.kinds[b] == ARRAY {
+        m.table_of[b]
+    } else {
+        m.line = line
+        array_of(program, mut m, b, line)?
+    }
+    let e = vm_table_make_reg(mut m, k, bp + c, line)?
+    let ek = m.tables[k].kinds[e]
+    if ek == record.NUMBER {
+        vm_set_num(mut m.vms[0], bp + a, m.tables[k].numbers[e])
+    } else if ek == record.UNSET {
+        vm_set_unset(mut m.vms[0], bp + a)
+    } else {
+        let p = m.tables[k].places[e]
+        vm_set_bytes(
+            mut m.vms[0],
+            bp + a,
+            ek as u8,
+            m.tables[k].texts[p],
+            0,
+            m.tables[k].texts[p].len,
+        )
+    }
+}
+
+fn vm_op_arr_set_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let k = if m.kinds[a] == ARRAY {
+        m.table_of[a]
+    } else {
+        m.line = line
+        array_of(program, mut m, a, line)?
+    }
+    let e = vm_table_make_reg(mut m, k, bp + b, line)?
+    let vr = bp + c
+    let vk = m.vms[0].r_kind[vr]
+    if vk == RK_NUM {
+        m.tables[k].kinds[e] = record.NUMBER
+        m.tables[k].numbers[e] = m.vms[0].r_num[vr]
+    } else if vk == RK_UNSET {
+        m.tables[k].kinds[e] = record.UNSET
+        m.tables[k].numbers[e] = 0.0
+    } else {
+        let tid = m.vms[0].r_tidx[vr] as int
+        if tid >= 0 {
+            table.put_slice(
+                mut m.tables[k],
+                e,
+                vk as int,
+                0.0,
+                m.vms[0].r_texts[tid],
+                0,
+                m.vms[0].r_texts[tid].len,
+            )
+        } else {
+            table.put_slice(mut m.tables[k], e, vk as int, 0.0, m.ofs, 0, 0)
+        }
+    }
+}
+
+fn vm_op_arr_step_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let kreg = c & 65535
+    let flags = c >> 16
+    let dec = flags & SF_DEC != 0
+    let pre = flags & SF_PRE != 0
+    let discard = flags & SF_DISCARD != 0
+    let k = if m.kinds[b] == ARRAY {
+        m.table_of[b]
+    } else {
+        m.line = line
+        array_of(program, mut m, b, line)?
+    }
+    let e = vm_table_make_reg(mut m, k, bp + kreg, line)?
+    let ek = m.tables[k].kinds[e]
+    let old = if ek == record.NUMBER {
+        m.tables[k].numbers[e]
+    } else if ek == record.UNSET {
+        0.0
+    } else {
+        let p = m.tables[k].places[e]
+        num.parse(m.tables[k].texts[p], 0, m.tables[k].texts[p].len, m.strict)
+    }
+    let nv = if dec then old - 1.0 else old + 1.0
+    m.tables[k].kinds[e] = record.NUMBER
+    m.tables[k].numbers[e] = nv
+    if !discard { vm_set_num(mut m.vms[0], bp + a, if pre then nv else old) }
+}
+
+fn vm_op_arr_in_r(
+    program: parse.Program,
+    mut m: Machine,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    let k = if m.kinds[b] == ARRAY {
+        m.table_of[b]
+    } else {
+        m.line = line
+        array_of(program, mut m, b, line)?
+    }
+    let e = vm_table_find_reg(mut m, k, bp + c, line)?
+    vm_set_num(mut m.vms[0], bp + a, if e >= 0 then 1.0 else 0.0)
+}
+
+fn vm_op_getline_file_g(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    bp: int,
+    a: int,
+    b: int,
+    c: int,
+    line: int,
+) -> () ! {halt} {
+    m.line = line
+    let g = c & 65535
+    let is_const = c >> 16 != 0
+    var k = -1
+    if is_const {
+        k = stream.find_in_cached(mut m.stream_box[0], program.pools.strings[b], false)
+        if k < 0 {
+            if program.pools.strings[b].len == 0 {
+                fatal(mut m, line, "expression for `<' redirection has null string value")?
+            }
+            k = stream.open_in(mut m.stream_box[0], program.pools.strings[b], false) else |_| {
+                went_wrong(mut m, os_error_text(os_error()))
+                vm_set_num(mut m.vms[0], bp + a, -1.0)
+                return
+            }
+        }
+    } else {
+        var fname = List[byte]()
+        vm_append_reg(mut m, bp + b, mut fname, false)?
+        k = stream.find_in_cached(mut m.stream_box[0], fname, false)
+        if k < 0 {
+            if fname.len == 0 {
+                fatal(mut m, line, "expression for `<' redirection has null string value")?
+            }
+            k = stream.open_in(mut m.stream_box[0], fname, false) else |_| {
+                went_wrong(mut m, os_error_text(os_error()))
+                vm_set_num(mut m.vms[0], bp + a, -1.0)
+                return
+            }
+        }
+    }
+    let more = stream.next_into(
+        mut m.stream_box[0],
+        k,
+        m.rt_at >= 0,
+        m.recs[0].record_mode,
+        m.recs[0].record_byte,
+        m.recs[0].record_pattern,
+        m.recs[0].patterns,
+        mut s,
+        mut m.texts[g],
+    ) else |_| {
+        went_wrong(mut m, os_error_text(os_error()))
+        vm_set_num(mut m.vms[0], bp + a, -1.0)
+        return
+    }
+    if !more {
+        vm_set_num(mut m.vms[0], bp + a, 0.0)
+    } else {
+        if m.kinds[g] == ARRAY { scalar(program, mut m, g, line)? }
+        m.kinds[g] = record.INPUT
+        m.numbers[g] = 0.0
+        m.read[g] = true
+        m.read[m.roots[g]] = true
+        if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].in_recs[k].ender) }
+        vm_set_num(mut m.vms[0], bp + a, 1.0)
+    }
 }
 
 fn vm_exec(
@@ -3811,461 +4527,35 @@ fn vm_exec(
                 )
             }
             if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
-            if out.len >= FULL || m.live { flush(mut m, mut out)? }
+            if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         } else if op == OP_SET_F_R {
-            let fx = vm_reg_num(m.vms[0], bp + a)
-            if fx < 0.0 {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                fatal(mut m, line, "attempt to access field {fx as int}")?
-            }
-            let fi = fx as int
-            let v = vm_reg_to_value(m.vms[0], bp + b)
-            if fi == 0 {
-                let text = text_of(mut m, v)?
-                record.set_whole(mut m.recs[0], text, v.kind, v.number)
-            } else {
-                record.set_field(mut m.recs[0], fi, v.text, v.kind, v.number, mut s)
-            }
+            vm_op_set_f_r(mut m, mut s, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_LEN_R {
-            let src = bp + b
-            let sk = m.vms[0].r_kind[src]
-            var nlen = 0
-            if sk == RK_TEXT || sk == RK_INPUT {
-                let tid = m.vms[0].r_tidx[src] as int
-                nlen = if tid >= 0 then m.vms[0].r_texts[tid].len else 0
-            } else if sk == RK_NUM {
-                let x = m.vms[0].r_num[src]
-                if m.fmts[1].known && x >= 0.0 && x < 1e18 && x as int as f64 == x {
-                    nlen = vm_digit_count(x as int)
-                } else {
-                    m.line = m.vms[0].lines[pc - 1]
-                    vm_append_num_to_linebuf(mut m, x)?
-                    nlen = m.vms[0].line_buf.len
-                }
-            }
-            vm_set_num(mut m.vms[0], bp + a, nlen as f64)
+            vm_op_len_r(mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_LEN_G {
-            let line = m.vms[0].lines[pc - 1]
-            settle(mut m, b)
-            var nlen = 0
-            if m.kinds[b] == ARRAY {
-                nlen = m.tables[m.table_of[b]].live
-            } else if m.roles[b] == NF && !nf_kept(mut m, mut s) {
-                nlen = vm_digit_count(record.count(mut m.recs[0], mut s))
-            } else {
-                let k = m.kinds[b]
-                if k == record.TEXT || k == record.INPUT {
-                    nlen = m.texts[b].len
-                } else if k == record.NUMBER {
-                    let x = m.numbers[b]
-                    if m.fmts[1].known && x >= 0.0 && x < 1e18 && x as int as f64 == x {
-                        nlen = vm_digit_count(x as int)
-                    } else {
-                        m.line = line
-                        vm_append_num_to_linebuf(mut m, x)?
-                        nlen = m.vms[0].line_buf.len
-                    }
-                } else {
-                    m.line = line
-                    scalar(program, mut m, b, line)?
-                    nlen = 0
-                }
-            }
-            vm_set_num(mut m.vms[0], bp + a, nlen as f64)
+            vm_op_len_g(program, mut m, mut s, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_PREPEND_K {
-            let reg = bp + a
-            let plen = program.pools.strings[b].len
-            let rk = m.vms[0].r_kind[reg]
-            if rk == RK_TEXT || rk == RK_INPUT {
-                let tid = m.vms[0].r_tidx[reg] as int
-                m.vms[0].r_kind[reg] = RK_TEXT
-                if plen > 0 {
-                    let old_len = m.vms[0].r_texts[tid].len
-                    for _ in 0..plen { (mut m.vms[0].r_texts[tid]).push(0 as byte) }
-                    if old_len >= LONG {
-                        (mut m.vms[0].r_texts[tid]).copy_within(0..old_len, plen)
-                    } else {
-                        var j = old_len
-                        while j > 0 {
-                            j -= 1
-                            m.vms[0].r_texts[tid][j + plen] = m.vms[0].r_texts[tid][j]
-                        }
-                    }
-                    for j2 in 0..plen {
-                        m.vms[0].r_texts[tid][j2] = program.pools.strings[b][j2]
-                    }
-                }
-            } else if rk == RK_NUM {
-                let x = m.vms[0].r_num[reg]
-                let tid = vm_claim_buf(mut m.vms[0], reg)
-                m.vms[0].r_kind[reg] = RK_TEXT
-                m.vms[0].r_num[reg] = 0.0
-                record.put_range(mut m.vms[0].r_texts[tid], program.pools.strings[b], 0, plen)
-                m.line = m.vms[0].lines[pc - 1]
-                vm_append_num_to_rtext(mut m, tid, x)?
-            } else {
-                vm_set_bytes(mut m.vms[0], reg, RK_TEXT, program.pools.strings[b], 0, plen)
-            }
+            vm_op_prepend_k(program, mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_APPEND_R {
-            let dst = bp + a
-            let src = bp + b
-            let dk = m.vms[0].r_kind[dst]
-            if dk != RK_TEXT && dk != RK_INPUT {
-                let x = m.vms[0].r_num[dst]
-                let tid = vm_claim_buf(mut m.vms[0], dst)
-                m.vms[0].r_kind[dst] = RK_TEXT
-                m.vms[0].r_num[dst] = 0.0
-                if dk == RK_NUM {
-                    m.line = m.vms[0].lines[pc - 1]
-                    vm_append_num_to_rtext(mut m, tid, x)?
-                }
-            } else {
-                m.vms[0].r_kind[dst] = RK_TEXT
-            }
-            let dtid = m.vms[0].r_tidx[dst] as int
-            let sk = m.vms[0].r_kind[src]
-            if sk == RK_TEXT || sk == RK_INPUT {
-                let stid = m.vms[0].r_tidx[src] as int
-                if stid >= 0 {
-                    let n = m.vms[0].r_texts[stid].len
-                    for i in 0..n {
-                        let ch = m.vms[0].r_texts[stid][i]
-                        (mut m.vms[0].r_texts[dtid]).push(ch)
-                    }
-                }
-            } else if sk == RK_NUM {
-                m.line = m.vms[0].lines[pc - 1]
-                vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[src])?
-            }
+            vm_op_append_r(mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_CONCAT {
-            let dst = bp + a
-            let r1 = bp + b
-            let r2 = bp + c
-            m.line = m.vms[0].lines[pc - 1]
-            if dst != r1 && dst != r2 {
-                let dtid = vm_claim_buf(mut m.vms[0], dst)
-                m.vms[0].r_kind[dst] = RK_TEXT
-                m.vms[0].r_num[dst] = 0.0
-                // Append r1 then r2 directly into r_texts[dtid].
-                let k1 = m.vms[0].r_kind[r1]
-                if k1 == RK_TEXT || k1 == RK_INPUT {
-                    let t1 = m.vms[0].r_tidx[r1] as int
-                    if t1 >= 0 {
-                        let n1 = m.vms[0].r_texts[t1].len
-                        for i in 0..n1 {
-                            let ch = m.vms[0].r_texts[t1][i]
-                            (mut m.vms[0].r_texts[dtid]).push(ch)
-                        }
-                    }
-                } else if k1 == RK_NUM {
-                    vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[r1])?
-                }
-                let k2 = m.vms[0].r_kind[r2]
-                if k2 == RK_TEXT || k2 == RK_INPUT {
-                    let t2 = m.vms[0].r_tidx[r2] as int
-                    if t2 >= 0 {
-                        let n2 = m.vms[0].r_texts[t2].len
-                        for i in 0..n2 {
-                            let ch = m.vms[0].r_texts[t2][i]
-                            (mut m.vms[0].r_texts[dtid]).push(ch)
-                        }
-                    }
-                } else if k2 == RK_NUM {
-                    vm_append_num_to_rtext(mut m, dtid, m.vms[0].r_num[r2])?
-                }
-            } else {
-                var tmp = List[byte]()
-                vm_append_reg(mut m, r1, mut tmp, false)?
-                vm_append_reg(mut m, r2, mut tmp, false)?
-                vm_set_bytes(mut m.vms[0], dst, RK_TEXT, tmp, 0, tmp.len)
-            }
+            vm_op_concat(mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_G_APPEND_R {
-            let src = bp + b
-            if m.kinds[a] == record.TEXT {
-                let sk = m.vms[0].r_kind[src]
-                if sk == RK_TEXT || sk == RK_INPUT {
-                    let stid = m.vms[0].r_tidx[src] as int
-                    if stid >= 0 {
-                        record.put_range(
-                            mut m.texts[a],
-                            m.vms[0].r_texts[stid],
-                            0,
-                            m.vms[0].r_texts[stid].len,
-                        )
-                    }
-                } else if sk == RK_NUM {
-                    m.line = m.vms[0].lines[pc - 1]
-                    vm_append_num_to_global(mut m, a, m.vms[0].r_num[src])?
-                }
-            } else {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                scalar(program, mut m, a, line)?
-                if m.kinds[a] == record.NUMBER {
-                    let x = m.numbers[a]
-                    (mut m.texts[a]).reset()
-                    vm_append_num_to_global(mut m, a, x)?
-                } else if m.kinds[a] == record.UNSET {
-                    (mut m.texts[a]).reset()
-                }
-                m.kinds[a] = record.TEXT
-                m.numbers[a] = 0.0
-                let sk = m.vms[0].r_kind[src]
-                if sk == RK_TEXT || sk == RK_INPUT {
-                    let stid = m.vms[0].r_tidx[src] as int
-                    if stid >= 0 {
-                        record.put_range(
-                            mut m.texts[a],
-                            m.vms[0].r_texts[stid],
-                            0,
-                            m.vms[0].r_texts[stid].len,
-                        )
-                    }
-                } else if sk == RK_NUM {
-                    vm_append_num_to_global(mut m, a, m.vms[0].r_num[src])?
-                }
-            }
+            vm_op_g_append_r(program, mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_SUBSTR_G {
-            let base = c & 65535
-            let argc = c >> 16
-            let start = cut_at(vm_reg_num(m.vms[0], bp + base))
-            let lo = if start < 1 then 0 else start - 1
-            let gk = m.kinds[b]
-            if gk == record.TEXT || gk == record.INPUT {
-                var hi = m.texts[b].len
-                if argc == 3 {
-                    let slen = cut_at(vm_reg_num(m.vms[0], bp + base + 1))
-                    if lo + slen < hi { hi = lo + slen }
-                }
-                vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.texts[b], lo, hi)
-            } else {
-                let line = m.vms[0].lines[pc - 1]
-                m.line = line
-                scalar(program, mut m, b, line)?
-                if gk == record.NUMBER {
-                    vm_append_num_to_linebuf(mut m, m.numbers[b])?
-                } else {
-                    (mut m.vms[0].line_buf).reset()
-                }
-                var hi = m.vms[0].line_buf.len
-                if argc == 3 {
-                    let slen = cut_at(vm_reg_num(m.vms[0], bp + base + 1))
-                    if lo + slen < hi { hi = lo + slen }
-                }
-                let dtid = vm_claim_buf(mut m.vms[0], bp + a)
-                m.vms[0].r_kind[bp + a] = RK_TEXT
-                m.vms[0].r_num[bp + a] = 0.0
-                if lo < hi {
-                    for i in lo..hi {
-                        let ch = m.vms[0].line_buf[i]
-                        (mut m.vms[0].r_texts[dtid]).push(ch)
-                    }
-                }
-            }
+            vm_op_substr_g(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_SUBSTR_F {
-            let base = c & 65535
-            let argc = c >> 16
-            let start = cut_at(vm_reg_num(m.vms[0], bp + base))
-            let lo = if start < 1 then 0 else start - 1
-            let has_len = argc == 3
-            let slen = if has_len then cut_at(vm_reg_num(m.vms[0], bp + base + 1)) else 0
-            if b == 0 {
-                if m.recs[0].stale {
-                    record.whole_fmt(
-                        mut m.recs[0],
-                        m.ofs,
-                        m.fmts,
-                        1,
-                        mut m.works[0],
-                        mut m.writers[0],
-                    )
-                }
-                if m.recs[0].kind == record.NUMBER {
-                    m.line = m.vms[0].lines[pc - 1]
-                    vm_append_num_to_linebuf(mut m, m.recs[0].number)?
-                    var hi = m.vms[0].line_buf.len
-                    if has_len && lo + slen < hi { hi = lo + slen }
-                    let dtid = vm_claim_buf(mut m.vms[0], bp + a)
-                    m.vms[0].r_kind[bp + a] = RK_TEXT
-                    m.vms[0].r_num[bp + a] = 0.0
-                    if lo < hi {
-                        for i in lo..hi {
-                            let ch = m.vms[0].line_buf[i]
-                            (mut m.vms[0].r_texts[dtid]).push(ch)
-                        }
-                    }
-                } else {
-                    let flen = m.recs[0].hi - m.recs[0].lo
-                    var hi = flen
-                    if has_len && lo + slen < hi { hi = lo + slen }
-                    let abs_lo = m.recs[0].lo + lo
-                    let abs_hi = m.recs[0].lo + hi
-                    if m.recs[0].apart {
-                        vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].text, abs_lo, abs_hi)
-                    } else {
-                        vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].chunk, abs_lo, abs_hi)
-                    }
-                }
-            } else if !record.has(mut m.recs[0], b, mut s) {
-                let _dtid = vm_claim_buf(mut m.vms[0], bp + a)
-                m.vms[0].r_kind[bp + a] = RK_TEXT
-                m.vms[0].r_num[bp + a] = 0.0
-            } else if m.recs[0].kinds.len >= b && m.recs[0].kinds[b - 1] == record.NUMBER {
-                m.line = m.vms[0].lines[pc - 1]
-                vm_append_num_to_linebuf(mut m, m.recs[0].numbers[b - 1])?
-                var hi = m.vms[0].line_buf.len
-                if has_len && lo + slen < hi { hi = lo + slen }
-                let dtid = vm_claim_buf(mut m.vms[0], bp + a)
-                m.vms[0].r_kind[bp + a] = RK_TEXT
-                m.vms[0].r_num[bp + a] = 0.0
-                if lo < hi {
-                    for i in lo..hi {
-                        let ch = m.vms[0].line_buf[i]
-                        (mut m.vms[0].r_texts[dtid]).push(ch)
-                    }
-                }
-            } else {
-                let fstart = m.recs[0].starts[b - 1]
-                let fend = m.recs[0].ends[b - 1]
-                let base_off = if fstart < 0 then -fstart - 1 else fstart
-                let flen = fend - base_off
-                var hi = flen
-                if has_len && lo + slen < hi { hi = lo + slen }
-                let abs_lo = base_off + lo
-                let abs_hi = base_off + hi
-                if fstart < 0 {
-                    vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].pool, abs_lo, abs_hi)
-                } else if m.recs[0].apart {
-                    vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].text, abs_lo, abs_hi)
-                } else {
-                    vm_set_bytes(mut m.vms[0], bp + a, RK_TEXT, m.recs[0].chunk, abs_lo, abs_hi)
-                }
-            }
+            vm_op_substr_f(mut m, mut s, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_SUBSTR_R {
-            let src = bp + b
-            let dst = bp + a
-            let start = cut_at(vm_reg_num(m.vms[0], bp + b + 1))
-            let lo = if start < 1 then 0 else start - 1
-            let has_len = c == 3
-            let slen = if has_len then cut_at(vm_reg_num(m.vms[0], bp + b + 2)) else 0
-            let sk = m.vms[0].r_kind[src]
-            if dst != src && (sk == RK_TEXT || sk == RK_INPUT) {
-                let stid = m.vms[0].r_tidx[src] as int
-                var hi = if stid >= 0 then m.vms[0].r_texts[stid].len else 0
-                if has_len && lo + slen < hi { hi = lo + slen }
-                let dtid = vm_claim_buf(mut m.vms[0], dst)
-                m.vms[0].r_kind[dst] = RK_TEXT
-                m.vms[0].r_num[dst] = 0.0
-                if stid >= 0 && lo < hi {
-                    for i in lo..hi {
-                        let ch = m.vms[0].r_texts[stid][i]
-                        (mut m.vms[0].r_texts[dtid]).push(ch)
-                    }
-                }
-            } else {
-                var tmp = List[byte]()
-                m.line = m.vms[0].lines[pc - 1]
-                vm_append_reg(mut m, src, mut tmp, false)?
-                var hi = tmp.len
-                if has_len && lo + slen < hi { hi = lo + slen }
-                vm_set_bytes(mut m.vms[0], dst, RK_TEXT, tmp, lo, hi)
-            }
+            vm_op_substr_r(mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_ARR_GET_R {
-            let line = m.vms[0].lines[pc - 1]
-            let k = if m.kinds[b] == ARRAY {
-                m.table_of[b]
-            } else {
-                m.line = line
-                array_of(program, mut m, b, line)?
-            }
-            let e = vm_table_make_reg(mut m, k, bp + c, line)?
-            let ek = m.tables[k].kinds[e]
-            if ek == record.NUMBER {
-                vm_set_num(mut m.vms[0], bp + a, m.tables[k].numbers[e])
-            } else if ek == record.UNSET {
-                vm_set_unset(mut m.vms[0], bp + a)
-            } else {
-                let p = m.tables[k].places[e]
-                vm_set_bytes(
-                    mut m.vms[0],
-                    bp + a,
-                    ek as u8,
-                    m.tables[k].texts[p],
-                    0,
-                    m.tables[k].texts[p].len,
-                )
-            }
+            vm_op_arr_get_r(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_ARR_SET_R {
-            let line = m.vms[0].lines[pc - 1]
-            let k = if m.kinds[a] == ARRAY {
-                m.table_of[a]
-            } else {
-                m.line = line
-                array_of(program, mut m, a, line)?
-            }
-            let e = vm_table_make_reg(mut m, k, bp + b, line)?
-            let vr = bp + c
-            let vk = m.vms[0].r_kind[vr]
-            if vk == RK_NUM {
-                m.tables[k].kinds[e] = record.NUMBER
-                m.tables[k].numbers[e] = m.vms[0].r_num[vr]
-            } else if vk == RK_UNSET {
-                m.tables[k].kinds[e] = record.UNSET
-                m.tables[k].numbers[e] = 0.0
-            } else {
-                let tid = m.vms[0].r_tidx[vr] as int
-                if tid >= 0 {
-                    table.put_slice(
-                        mut m.tables[k],
-                        e,
-                        vk as int,
-                        0.0,
-                        m.vms[0].r_texts[tid],
-                        0,
-                        m.vms[0].r_texts[tid].len,
-                    )
-                } else {
-                    table.put_slice(mut m.tables[k], e, vk as int, 0.0, m.ofs, 0, 0)
-                }
-            }
+            vm_op_arr_set_r(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_ARR_STEP_R {
-            let kreg = c & 65535
-            let flags = c >> 16
-            let dec = flags & SF_DEC != 0
-            let pre = flags & SF_PRE != 0
-            let discard = flags & SF_DISCARD != 0
-            let line = m.vms[0].lines[pc - 1]
-            let k = if m.kinds[b] == ARRAY {
-                m.table_of[b]
-            } else {
-                m.line = line
-                array_of(program, mut m, b, line)?
-            }
-            let e = vm_table_make_reg(mut m, k, bp + kreg, line)?
-            let ek = m.tables[k].kinds[e]
-            let old = if ek == record.NUMBER {
-                m.tables[k].numbers[e]
-            } else if ek == record.UNSET {
-                0.0
-            } else {
-                let p = m.tables[k].places[e]
-                num.parse(m.tables[k].texts[p], 0, m.tables[k].texts[p].len, m.strict)
-            }
-            let nv = if dec then old - 1.0 else old + 1.0
-            m.tables[k].kinds[e] = record.NUMBER
-            m.tables[k].numbers[e] = nv
-            if !discard { vm_set_num(mut m.vms[0], bp + a, if pre then nv else old) }
+            vm_op_arr_step_r(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_ARR_IN_R {
-            let line = m.vms[0].lines[pc - 1]
-            let k = if m.kinds[b] == ARRAY {
-                m.table_of[b]
-            } else {
-                m.line = line
-                array_of(program, mut m, b, line)?
-            }
-            let e = vm_table_find_reg(mut m, k, bp + c, line)?
-            vm_set_num(mut m.vms[0], bp + a, if e >= 0 then 1.0 else 0.0)
+            vm_op_arr_in_r(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_MATCH_REC_JMP {
             let line = m.vms[0].lines[pc - 1]
             let pk = vm_regex_index(program, mut m, mut s, a, line)?
@@ -4295,7 +4585,7 @@ fn vm_exec(
                 }
             }
             if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
-            if out.len >= FULL || m.live { flush(mut m, mut out)? }
+            if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         } else if op == OP_PRINT_BEGIN {
             print_mark = out.len
             if a > 0 { record.split_to(mut m.recs[0], a, mut s) }
@@ -4347,70 +4637,9 @@ fn vm_exec(
             }
         } else if op == OP_PRINT_END {
             if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
-            if out.len >= FULL || m.live { flush(mut m, mut out)? }
+            if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         } else if op == OP_GETLINE_FILE_G {
-            let line = m.vms[0].lines[pc - 1]
-            m.line = line
-            let g = c & 65535
-            let is_const = c >> 16 != 0
-            var k = -1
-            if is_const {
-                k = stream.find_in_cached(mut m.stream_box[0], program.pools.strings[b], false)
-                if k < 0 {
-                    if program.pools.strings[b].len == 0 {
-                        fatal(mut m, line, "expression for `<' redirection has null string value")?
-                    }
-                    k = stream.open_in(
-                        mut m.stream_box[0],
-                        program.pools.strings[b],
-                        false,
-                    ) else |_| {
-                        went_wrong(mut m, os_error_text(os_error()))
-                        vm_set_num(mut m.vms[0], bp + a, -1.0)
-                        continue
-                    }
-                }
-            } else {
-                var fname = List[byte]()
-                vm_append_reg(mut m, bp + b, mut fname, false)?
-                k = stream.find_in_cached(mut m.stream_box[0], fname, false)
-                if k < 0 {
-                    if fname.len == 0 {
-                        fatal(mut m, line, "expression for `<' redirection has null string value")?
-                    }
-                    k = stream.open_in(mut m.stream_box[0], fname, false) else |_| {
-                        went_wrong(mut m, os_error_text(os_error()))
-                        vm_set_num(mut m.vms[0], bp + a, -1.0)
-                        continue
-                    }
-                }
-            }
-            let more = stream.next_into(
-                mut m.stream_box[0],
-                k,
-                m.rt_at >= 0,
-                m.recs[0].record_mode,
-                m.recs[0].record_byte,
-                m.recs[0].record_pattern,
-                m.recs[0].patterns,
-                mut s,
-                mut m.texts[g],
-            ) else |_| {
-                went_wrong(mut m, os_error_text(os_error()))
-                vm_set_num(mut m.vms[0], bp + a, -1.0)
-                continue
-            }
-            if !more {
-                vm_set_num(mut m.vms[0], bp + a, 0.0)
-            } else {
-                if m.kinds[g] == ARRAY { scalar(program, mut m, g, line)? }
-                m.kinds[g] = record.INPUT
-                m.numbers[g] = 0.0
-                m.read[g] = true
-                m.read[m.roots[g]] = true
-                if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].in_recs[k].ender) }
-                vm_set_num(mut m.vms[0], bp + a, 1.0)
-            }
+            vm_op_getline_file_g(program, mut m, mut s, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_EXIT_R {
             m.status = exit_status(vm_reg_num(m.vms[0], bp + a))
             return EXIT
@@ -4474,59 +4703,7 @@ fn vm_exec(
             let x = number(program, mut m, mut out, mut s, c)?
             vm_set_num(mut m.vms[0], bp + a, x)
         } else if op == OP_G_PREPEND_R {
-            let line = m.vms[0].lines[pc - 1]
-            m.line = line
-            let src = bp + b
-            if m.kinds[a] != record.TEXT {
-                scalar(program, mut m, a, line)?
-                if m.kinds[a] == record.NUMBER {
-                    let x = m.numbers[a]
-                    (mut m.texts[a]).reset()
-                    vm_append_num_to_global(mut m, a, x)?
-                } else if m.kinds[a] == record.UNSET {
-                    (mut m.texts[a]).reset()
-                }
-                m.kinds[a] = record.TEXT
-                m.numbers[a] = 0.0
-            }
-            let sk = m.vms[0].r_kind[src]
-            if sk == RK_TEXT || sk == RK_INPUT {
-                let stid = m.vms[0].r_tidx[src] as int
-                if stid >= 0 {
-                    let plen = m.vms[0].r_texts[stid].len
-                    if plen > 0 {
-                        let old_len = m.texts[a].len
-                        for _ in 0..plen { (mut m.texts[a]).push(0 as byte) }
-                        if old_len >= LONG {
-                            (mut m.texts[a]).copy_within(0..old_len, plen)
-                        } else {
-                            var j = old_len
-                            while j > 0 {
-                                j -= 1
-                                m.texts[a][j + plen] = m.texts[a][j]
-                            }
-                        }
-                        for j2 in 0..plen { m.texts[a][j2] = m.vms[0].r_texts[stid][j2] }
-                    }
-                }
-            } else if sk == RK_NUM {
-                vm_append_num_to_linebuf(mut m, m.vms[0].r_num[src])?
-                let plen = m.vms[0].line_buf.len
-                if plen > 0 {
-                    let old_len = m.texts[a].len
-                    for _ in 0..plen { (mut m.texts[a]).push(0 as byte) }
-                    if old_len >= LONG {
-                        (mut m.texts[a]).copy_within(0..old_len, plen)
-                    } else {
-                        var j = old_len
-                        while j > 0 {
-                            j -= 1
-                            m.texts[a][j + plen] = m.texts[a][j]
-                        }
-                    }
-                    for j2 in 0..plen { m.texts[a][j2] = m.vms[0].line_buf[j2] }
-                }
-            }
+            vm_op_g_prepend_r(program, mut m, bp, a, b, m.vms[0].lines[pc - 1])?
         } else if op == OP_G_APPEND_SUBSTR_FK {
             if m.kinds[a] != record.TEXT {
                 let line = m.vms[0].lines[pc - 1]

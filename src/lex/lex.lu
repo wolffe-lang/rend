@@ -207,6 +207,8 @@ pub struct Pools {
     odd_in: List[int],
     odd_line: List[int],
     names: List[List[byte]],
+    name_buckets: List[int],
+    name_hashes: List[int],
 }
 
 /// The place in the text and the token there.
@@ -265,6 +267,8 @@ pub fn pools_new() -> Pools {
         odd_in: List[int](),
         odd_line: List[int](),
         names: List[List[byte]](),
+        name_buckets: List[int](),
+        name_hashes: List[int](),
     }
 }
 
@@ -272,12 +276,15 @@ pub fn pools_new() -> Pools {
 /// line's number alone says which source it is in.
 pub const SOURCE: int = 4294967296
 
+/// Number of built-in functions indexed by BUILTIN tokens.
+pub const BUILTIN_COUNT: int = 35
+
 /// Whether gawk keeps a name for itself: a word of the language or a built-in function.
 pub fn reserved(name: List[byte], strict: bool) -> bool {
     if strict && (added(name, 0, name.len) || spells(name, 0, name.len, "func")) { return false }
-    place(words(), name, 0, name.len) >= 0 ||
-        place(builtins(), name, 0, name.len) >= 0 ||
-        place(later(), name, 0, name.len) >= 0 ||
+    find_word(name, 0, name.len) >= 0 ||
+        find_builtin(name, 0, name.len) >= 0 ||
+        is_later(name, 0, name.len) ||
         spells(name, 0, name.len, "func")
 }
 
@@ -307,34 +314,57 @@ pub fn scan_new() -> Scan {
     }
 }
 
-/// The names of the reserved words, in the order of their kinds from WORDS.
-fn words() -> List[str] {
-    [
-        "BEGIN",
-        "END",
-        "function",
-        "if",
-        "else",
-        "while",
-        "for",
-        "do",
-        "break",
-        "continue",
-        "next",
-        "nextfile",
-        "exit",
-        "return",
-        "delete",
-        "in",
-        "getline",
-        "print",
-        "printf",
-        "BEGINFILE",
-        "ENDFILE",
-        "switch",
-        "case",
-        "default",
-    ]
+const WORDS_PACKED: str = "BEGIN|END|function|if|else|while|for|do|break|continue|next|nextfile|exit|return|delete|in|getline|print|printf|BEGINFILE|ENDFILE|switch|case|default"
+
+const BUILTINS_PACKED: str = "and|asort|asorti|atan2|close|compl|cos|exp|fflush|gensub|gsub|index|int|length|log|lshift|match|mktime|or|rand|rshift|sin|split|sprintf|sqrt|srand|strftime|strtonum|sub|substr|system|systime|tolower|toupper|xor"
+
+const LATER_PACKED: str = "bindtextdomain|dcgettext|dcngettext|isarray|mkbool|patsplit|typeof"
+
+/// Match `text[lo..hi]` against `|`-separated words in `table` without allocating;
+/// returns the 0-based word index or -1.
+pub fn find_pipe(table: str, text: List[byte], lo: int, hi: int) -> int {
+    let n = hi - lo
+    if n <= 0 { return -1 }
+    var idx = 0
+    var pos = 0
+    var matched = true
+    for b in table.bytes() {
+        if b as int == 124 {
+            if matched && pos == n { return idx }
+            idx += 1
+            pos = 0
+            matched = true
+        } else {
+            if matched && (pos >= n || text[lo + pos] != b) { matched = false }
+            pos += 1
+        }
+    }
+    if matched && pos == n then idx else -1
+}
+
+fn find_word(text: List[byte], lo: int, hi: int) -> int {
+    let n = hi - lo
+    if n < 2 || n > 9 { return -1 }
+    find_pipe(WORDS_PACKED, text, lo, hi)
+}
+
+fn find_builtin(text: List[byte], lo: int, hi: int) -> int {
+    let n = hi - lo
+    if n < 2 || n > 8 { return -1 }
+    find_pipe(BUILTINS_PACKED, text, lo, hi)
+}
+
+fn is_standard_builtin(i: int) -> bool {
+    match i {
+        0 | 1 | 2 | 5 | 9 | 15 | 17 | 18 | 20 | 26 | 27 | 31 | 34 => false,
+        _ => true,
+    }
+}
+
+fn is_later(text: List[byte], lo: int, hi: int) -> bool {
+    let n = hi - lo
+    if n < 6 || n > 14 { return false }
+    find_pipe(LATER_PACKED, text, lo, hi) >= 0
 }
 
 /// The built-in functions; a BUILTIN token's `value` is a place in this list.
@@ -378,42 +408,17 @@ pub fn builtins() -> List[str] {
     ]
 }
 
-// The built-in functions POSIX has. gawk's others may be parameters, and so may its words.
-fn standard() -> List[str] {
-    [
-        "atan2",
-        "close",
-        "cos",
-        "exp",
-        "fflush",
-        "gsub",
-        "index",
-        "int",
-        "length",
-        "log",
-        "match",
-        "rand",
-        "sin",
-        "split",
-        "sprintf",
-        "sqrt",
-        "srand",
-        "sub",
-        "substr",
-        "system",
-        "tolower",
-        "toupper",
-    ]
-}
-
 fn added(text: List[byte], lo: int, hi: int) -> bool {
-    spells(text, lo, hi, "BEGINFILE") ||
+    if spells(text, lo, hi, "BEGINFILE") ||
         spells(text, lo, hi, "ENDFILE") ||
         spells(text, lo, hi, "switch") ||
         spells(text, lo, hi, "case") ||
         spells(text, lo, hi, "default") ||
-        place(later(), text, lo, hi) >= 0 ||
-        place(builtins(), text, lo, hi) >= 0 && place(standard(), text, lo, hi) < 0
+        is_later(text, lo, hi) {
+        return true
+    }
+    let bi = find_builtin(text, lo, hi)
+    bi >= 0 && !is_standard_builtin(bi)
 }
 
 /// Give the scan the names that are parameters until the braces that come next are closed.
@@ -422,11 +427,6 @@ pub fn enter(mut s: Scan, parameters: List[int]) {
     s.own = copy parameters
     s.braces = 0
     s.closing = false
-}
-
-// Names gawk reserves that this build refuses (CONTRACT.md, M10 and after).
-fn later() -> List[str] {
-    ["bindtextdomain", "dcgettext", "dcngettext", "isarray", "mkbool", "patsplit", "typeof"]
 }
 
 /// Whether a byte may start a name.
@@ -454,13 +454,6 @@ pub fn spells(text: List[byte], lo: int, hi: int, word: str) -> bool {
         i += 1
     }
     true
-}
-
-fn place(list: List[str], text: List[byte], lo: int, hi: int) -> int {
-    for i in 0..list.len {
-        if spells(text, lo, hi, list[i]) { return i }
-    }
-    -1
 }
 
 /// Bytes lo..hi of a text, as a list of their own.
@@ -525,22 +518,70 @@ fn constant(mut p: Pools, raw: List[byte], decoded: List[byte]) -> int {
     p.raws.len - 1
 }
 
+fn name_hash(text: List[byte], lo: int, hi: int) -> int {
+    var h: int = 2166136261
+    if lo >= 0 && hi <= text.len {
+        for i in lo..hi { h = (h ^ text[i] as int) * 16777619 & 4294967295 }
+    }
+    (h ^ h >> 15) & 2147483647
+}
+
+fn same_name(a: List[byte], text: List[byte], lo: int, hi: int) -> bool {
+    let n = hi - lo
+    if a.len != n { return false }
+    for k in 0..n {
+        if a[k] != text[lo + k] { return false }
+    }
+    true
+}
+
+fn rehash_names(mut p: Pools, size: int) {
+    (mut p.name_buckets).reset()
+    (mut p.name_buckets).reserve(size)
+    for _ in 0..size { (mut p.name_buckets).push(0) }
+    let mask = size - 1
+    for i in 0..p.names.len {
+        var b = p.name_hashes[i] & mask
+        while p.name_buckets[b] != 0 { b = b + 1 & mask }
+        p.name_buckets[b] = i + 1
+    }
+}
+
 /// The index of a name, added when it is new.
 pub fn name_index(mut p: Pools, text: List[byte], lo: int, hi: int) -> int {
-    for i in 0..p.names.len {
-        if p.names[i].len == hi - lo {
-            var same = true
-            for k in 0..hi - lo {
-                if p.names[i][k] != text[lo + k] {
-                    same = false
-                    break
-                }
-            }
-            if same { return i }
+    if p.name_buckets.len == 0 {
+        for i in 0..p.names.len {
+            if same_name(p.names[i], text, lo, hi) { return i }
         }
+        let idx = p.names.len
+        (mut p.names).push(slice(text, lo, hi))
+        if p.names.len >= 16 {
+            for i in 0..p.names.len {
+                (mut p.name_hashes).push(name_hash(p.names[i], 0, p.names[i].len))
+            }
+            rehash_names(mut p, 64)
+        }
+        return idx
     }
+    let h = name_hash(text, lo, hi)
+    let mask = p.name_buckets.len - 1
+    var b = h & mask
+    while p.name_buckets[b] != 0 {
+        let idx = p.name_buckets[b] - 1
+        if p.name_hashes[idx] == h && same_name(p.names[idx], text, lo, hi) { return idx }
+        b = b + 1 & mask
+    }
+    if (p.names.len + 1) * 4 > p.name_buckets.len * 3 {
+        rehash_names(mut p, p.name_buckets.len * 2)
+        let nmask = p.name_buckets.len - 1
+        b = h & nmask
+        while p.name_buckets[b] != 0 { b = b + 1 & nmask }
+    }
+    let idx = p.names.len
     (mut p.names).push(slice(text, lo, hi))
-    p.names.len - 1
+    (mut p.name_hashes).push(h)
+    p.name_buckets[b] = idx + 1
+    idx
 }
 
 fn set(mut s: Scan, kind: int, value: int, end: int) {
@@ -735,7 +776,44 @@ pub fn regex(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
 
 /// The name of the built-in function a BUILTIN's `value` is.
 pub fn builtin(value: int) -> str {
-    builtins()[value]
+    match value {
+        0 => "and",
+        1 => "asort",
+        2 => "asorti",
+        3 => "atan2",
+        4 => "close",
+        5 => "compl",
+        6 => "cos",
+        7 => "exp",
+        8 => "fflush",
+        9 => "gensub",
+        10 => "gsub",
+        11 => "index",
+        12 => "int",
+        13 => "length",
+        14 => "log",
+        15 => "lshift",
+        16 => "match",
+        17 => "mktime",
+        18 => "or",
+        19 => "rand",
+        20 => "rshift",
+        21 => "sin",
+        22 => "split",
+        23 => "sprintf",
+        24 => "sqrt",
+        25 => "srand",
+        26 => "strftime",
+        27 => "strtonum",
+        28 => "sub",
+        29 => "substr",
+        30 => "system",
+        31 => "systime",
+        32 => "tolower",
+        33 => "toupper",
+        34 => "xor",
+        _ => "",
+    }
 }
 
 fn digits(text: List[byte], from: int) -> int {
@@ -798,7 +876,7 @@ fn word(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
             return
         }
     }
-    let reserved = place(words(), text, lo, hi)
+    let reserved = find_word(text, lo, hi)
     if reserved >= 0 {
         set(mut s, WORDS + reserved, 0, hi)
         return
@@ -807,12 +885,12 @@ fn word(mut s: Scan, text: List[byte], mut p: Pools) -> () ! {halt} {
         set(mut s, FUNCTION, 0, hi)
         return
     }
-    let builtin = place(builtins(), text, lo, hi)
+    let builtin = find_builtin(text, lo, hi)
     if builtin >= 0 {
         set(mut s, BUILTIN, builtin, hi)
         return
     }
-    if place(later(), text, lo, hi) >= 0 {
+    if is_later(text, lo, hi) {
         stop(mut s, text, LATER, lo, hi)
         return halt
     }

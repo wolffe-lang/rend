@@ -177,6 +177,8 @@ pub struct Machine {
     line: int,
     /// Whether standard output is a terminal, where each line is written at once.
     live: bool,
+    live_known: bool,
+    out_ready: bool,
     /// Whether each node is a `print` or `printf` whose items may write or make others
     /// write: its line is made apart, and what was printed before it goes first.
     loud: List[bool],
@@ -764,7 +766,9 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         stream_box: [stream.new()],
         vms: [vm_new()],
         line: 0,
-        live: os_isatty(1) else false,
+        live: false,
+        live_known: false,
+        out_ready: false,
         loud: List[bool](),
         warned: List[List[byte]](),
         nf_turn: -1,
@@ -795,7 +799,8 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     m.stream_box[0].strict = program.strict
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw, program.strict)) }
     for _ in program.items { (mut m.open).push(false) }
-    for name in lex.builtins() { (mut m.functions).push(function_of(name)) }
+    (mut m.functions).reserve(lex.BUILTIN_COUNT)
+    for i in 0..lex.BUILTIN_COUNT { (mut m.functions).push(function_of(lex.builtin(i))) }
     let begins = beginnings(program)
     let writing = tally(program, WRITES)
     let setting = tally(program, SETS)
@@ -807,6 +812,15 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     for item in program.items {
         if program.nodes[item].kind == parse.FUNCTION && setting[item] { calls = true }
     }
+    let n_nodes = program.nodes.len
+    (mut m.grows).reserve(n_nodes)
+    (mut m.loud).reserve(n_nodes)
+    (mut m.pure_args).reserve(n_nodes)
+    (mut m.last_print_drops).reserve(n_nodes)
+    (mut m.late).reserve(n_nodes)
+    (mut m.above).reserve(n_nodes)
+    (mut m.slots).reserve(n_nodes)
+    (mut m.plan_of).reserve(program.pools.strings.len)
     for _ in program.pools.strings { (mut m.plan_of).push(-1) }
     for at in 0..program.nodes.len {
         let kind = program.nodes[at].kind
@@ -831,7 +845,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
                     if m.plan_of[sid] < 0 {
                         let plan = form.compile_plan(program.pools.strings[sid])
                         m.plan_of[sid] = m.plans.len
-                        (mut m.plans).push(copy plan)
+                        (mut m.plans).push(plan)
                     }
                     let pid = m.plan_of[sid]
                     if m.plans[pid].fast && arg_end - 1 >= m.plans[pid].needed {
@@ -904,26 +918,38 @@ pub fn new(program: parse.Program, name: str) -> Machine {
             m.last_print_drops[cur] = true
         }
     }
-    for i in 0..program.pools.names.len {
+    let n_names = program.pools.names.len
+    (mut m.roles).reserve(n_names)
+    (mut m.read).reserve(n_names)
+    (mut m.table_of).reserve(n_names)
+    (mut m.names).reserve(n_names)
+    (mut m.origins).reserve(n_names)
+    (mut m.roots).reserve(n_names)
+    (mut m.owned).reserve(n_names)
+    (mut m.texts).reserve(n_names)
+    (mut m.numbers).reserve(n_names)
+    (mut m.kinds).reserve(n_names)
+    for i in 0..n_names {
         let role = role_of(program.pools.names[i], program.strict)
         if role == NR { m.nr_at = i }
         if role == FNR { m.fnr_at = i }
-        let own = copy program.pools.names[i]
-        if lex.spells(own, 0, own.len, "ARGC") { m.argc_at = i }
-        if lex.spells(own, 0, own.len, "ARGV") { m.argv_at = i }
-        if lex.spells(own, 0, own.len, "FILENAME") { m.file_at = i }
-        if !m.strict && lex.spells(own, 0, own.len, "PROCINFO") { m.procinfo_at = i }
-        if !m.strict && lex.spells(own, 0, own.len, "RT") { m.rt_at = i }
-        if !m.strict && lex.spells(own, 0, own.len, "ERRNO") { m.errno_at = i }
-        if lex.spells(own, 0, own.len, "ENVIRON") {
+        let nlen = program.pools.names[i].len
+        if lex.spells(program.pools.names[i], 0, nlen, "ARGC") { m.argc_at = i }
+        if lex.spells(program.pools.names[i], 0, nlen, "ARGV") { m.argv_at = i }
+        if lex.spells(program.pools.names[i], 0, nlen, "FILENAME") { m.file_at = i }
+        if !m.strict && lex.spells(program.pools.names[i], 0, nlen, "PROCINFO") {
+            m.procinfo_at = i
+        }
+        if !m.strict && lex.spells(program.pools.names[i], 0, nlen, "RT") { m.rt_at = i }
+        if !m.strict && lex.spells(program.pools.names[i], 0, nlen, "ERRNO") { m.errno_at = i }
+        if lex.spells(program.pools.names[i], 0, nlen, "ENVIRON") {
             m.environ_at = i
             m.tells = i < program.known && !m.strict
         }
-        let name = copy program.pools.names[i]
-        let measured = if lex.spells(name, 0, name.len, "RSTART") {
+        let measured = if lex.spells(program.pools.names[i], 0, nlen, "RSTART") {
             m.rstart_at = i
             true
-        } else if lex.spells(name, 0, name.len, "RLENGTH") {
+        } else if lex.spells(program.pools.names[i], 0, nlen, "RLENGTH") {
             m.rlength_at = i
             true
         } else {
@@ -1111,6 +1137,19 @@ fn odd_escapes(program: parse.Program, mut m: Machine, raw: int, from: int) -> i
     k
 }
 
+fn needs_vm_prepare(program: parse.Program) -> bool {
+    if program.nodes.len >= 32 { return true }
+    for item in program.items {
+        let ik = program.nodes[item].kind
+        if ik == parse.RULE || ik == parse.FUNCTION { return true }
+    }
+    for at in 0..program.nodes.len {
+        let k = program.nodes[at].kind
+        if k == parse.WHILE || k == parse.FOR || k == parse.DO || k == parse.FOR_IN { return true }
+    }
+    false
+}
+
 /// Compile the patterns written in the program: 0, or the exit status when one is
 /// refused, and then `problem` says why.
 pub fn prepare(program: parse.Program, mut m: Machine) -> int {
@@ -1129,34 +1168,39 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         remarks(program, mut m, raw)
         odd = odd_escapes(program, mut m, raw, odd)
         if used[raw] < 0 { continue }
-        let node = copy program.nodes[used[raw]]
-        let text = copy program.pools.raws[raw]
+        let u = used[raw]
+        let nline = program.nodes[u].line
+        let nval = program.nodes[u].value
         var n = pattern.notes(m.strict)
-        let p = pattern.compile(text, false, mut n) else |_| {
-            escapes(mut m, n.letters, text, node.line)
+        let p = pattern.compile(program.pools.raws[raw], false, mut n) else |_| {
+            escapes(mut m, n.letters, program.pools.raws[raw], nline)
             if n.later {
                 stop(
                     mut m,
-                    "{source(m, node.line)}this build does not take {n.problem} yet",
+                    "{source(m, nline)}this build does not take {n.problem} yet",
                 ) else |_| {}
                 return 2
             }
-            let shown = str_from_utf8(text) else "?"
-            stop(mut m, "{source(m, node.line)}error: {n.problem}: /{shown}/") else |_| {}
+            let shown = str_from_utf8(program.pools.raws[raw]) else "?"
+            stop(mut m, "{source(m, nline)}error: {n.problem}: /{shown}/") else |_| {}
             return 1
         }
-        escapes(mut m, n.letters, text, node.line)
-        m.pattern_of[node.value] = m.patterns.len
+        escapes(mut m, n.letters, program.pools.raws[raw], nline)
+        m.pattern_of[nval] = m.patterns.len
         let w = re.workspace_new(p.regex)
-        (mut m.const_ws).push(copy w)
+        (mut m.const_ws).push(w)
         (mut m.pref_gen).push(-1)
         (mut m.pref_pos).push(0)
-        (mut m.patterns).push(copy p)
+        (mut m.patterns).push(p)
     }
     // After a fault the rest are told of with it.
     if program.fault == lex.FINE {
         remarks(program, mut m, used.len)
-        vm_prepare(program, mut m)
+        if needs_vm_prepare(program) {
+            vm_prepare(program, mut m)
+        } else {
+            m.vms[0].compiled = true
+        }
     }
     0
 }
@@ -1165,8 +1209,10 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
 fn sync_workspaces(mut m: Machine) {
     while m.const_ws.len < m.patterns.len {
         let idx = m.const_ws.len
-        let w = re.workspace_new(m.patterns[idx].regex)
-        (mut m.const_ws).push(copy w)
+        region ws_tmp {
+            let w = re.workspace_new(m.patterns[idx].regex)
+            (mut m.const_ws).push(copy w)
+        }
         (mut m.pref_gen).push(-1)
         (mut m.pref_pos).push(0)
     }
@@ -1198,13 +1244,25 @@ fn refused(mut m: Machine, n: pattern.Notes, text: List[byte], line: int) -> () 
     fatal(mut m, line, "invalid regexp: {n.problem}: /{shown}/")?
 }
 
-const FULL: int = 65536
+const FULL: int = 32768
 
 /// Write what is buffered.
 pub fn flush(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     if out.len == 0 { return }
     fs_write_chunk(1, out) else |_| { return stop(mut m, "standard output cannot be written")? }
     (mut out).reset()
+}
+
+fn maybe_flush(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    if !m.live_known {
+        m.live_known = true
+        m.live = os_isatty(1) else false
+    }
+    if !m.out_ready && out.len >= 512 {
+        (mut out).reserve(36864)
+        m.out_ready = true
+    }
+    if out.len >= FULL || m.live { flush(mut m, mut out)? }
 }
 
 // A variable read as an array is an error, and one never assigned is no array from
@@ -2958,17 +3016,19 @@ fn text_function(
 
 // Where local time is, as ENVIRON has it now.
 fn place_of(mut m: Machine) -> clock.Place {
-    var zone = List[byte]()
-    var set = false
     if m.environ_at >= 0 && m.kinds[m.environ_at] == ARRAY {
+        var zone = List[byte]()
+        var set = false
         let k = m.table_of[m.environ_at]
         let e = table.find(mut m.tables[k], "TZ".bytes())
         if e >= 0 {
             set = true
             append_element(mut m, ELEMENT + k * PER_TABLE + e, mut zone, false) else |_| {}
         }
+        return clock.Place { set: set, zone: str_from_utf8(zone) else "?" }
     }
-    clock.Place { set: set, zone: str_from_utf8(zone) else "?" }
+    let z = env_get("TZ") else { return clock.Place { set: false, zone: "" } }
+    clock.Place { set: true, zone: z }
 }
 
 // strftime(format, time, utc), each of which may be left out.
@@ -4111,19 +4171,31 @@ fn sort_val_type_asc_inplace(mut m: Machine, mut s: pattern.Spaces, k: int) -> i
     for i in 0..all { (mut from_idx).push(i) }
     var to_idx = copy from_idx
     var run = 1
-    if all_strings {
-        while run < all {
-            var lo = 0
-            while lo < all {
-                let middle = if lo + run < all then lo + run else all
-                let hi = if lo + 2 * run < all then lo + 2 * run else all
-                var a = lo
-                var b = middle
-                for dst in lo..hi {
-                    var first = a < middle
-                    if first && b < hi {
-                        let ia = from_idx[a]
-                        let ib = from_idx[b]
+    while run < all {
+        var lo = 0
+        while lo < all {
+            let middle = if lo + run < all then lo + run else all
+            let hi = if lo + 2 * run < all then lo + 2 * run else all
+            var a = lo
+            var b = middle
+            for dst in lo..hi {
+                var first = a < middle
+                if first && b < hi {
+                    let ia = from_idx[a]
+                    let ib = from_idx[b]
+                    let na = !all_strings && is_num[ia]
+                    let nb = !all_strings && is_num[ib]
+                    if na != nb {
+                        first = na
+                    } else if na {
+                        let xa = numbers[ia]
+                        let xb = numbers[ib]
+                        if xa != xb {
+                            first = xa < xb
+                        } else {
+                            first = table.compare_keys(m.tables[k], entries[ia], entries[ib]) <= 0
+                        }
+                    } else {
                         let pa = prefixes[ia]
                         let pb = prefixes[ib]
                         if pa != pb {
@@ -4141,85 +4213,21 @@ fn sort_val_type_asc_inplace(mut m: Machine, mut s: pattern.Spaces, k: int) -> i
                             }
                         }
                     }
-                    if first {
-                        to_idx[dst] = from_idx[a]
-                        a += 1
-                    } else {
-                        to_idx[dst] = from_idx[b]
-                        b += 1
-                    }
                 }
-                lo = hi
-            }
-            let done = to_idx
-            to_idx = from_idx
-            from_idx = done
-            run = run * 2
-        }
-    } else {
-        while run < all {
-            var lo = 0
-            while lo < all {
-                let middle = if lo + run < all then lo + run else all
-                let hi = if lo + 2 * run < all then lo + 2 * run else all
-                var a = lo
-                var b = middle
-                for dst in lo..hi {
-                    var first = a < middle
-                    if first && b < hi {
-                        let ia = from_idx[a]
-                        let ib = from_idx[b]
-                        let na = is_num[ia]
-                        let nb = is_num[ib]
-                        if na != nb {
-                            first = na
-                        } else if na {
-                            let xa = numbers[ia]
-                            let xb = numbers[ib]
-                            if xa != xb {
-                                first = xa < xb
-                            } else {
-                                first = table.compare_keys(m.tables[k], entries[ia], entries[ib]) <=
-                                    0
-                            }
-                        } else {
-                            let pa = prefixes[ia]
-                            let pb = prefixes[ib]
-                            if pa != pb {
-                                first = pa < pb
-                            } else {
-                                let cmp = order(
-                                    m.tables[k].texts[places_ref[ia]],
-                                    m.tables[k].texts[places_ref[ib]],
-                                )
-                                if cmp != 0 {
-                                    first = cmp < 0
-                                } else {
-                                    first = table.compare_keys(
-                                        m.tables[k],
-                                        entries[ia],
-                                        entries[ib],
-                                    ) <=
-                                        0
-                                }
-                            }
-                        }
-                    }
-                    if first {
-                        to_idx[dst] = from_idx[a]
-                        a += 1
-                    } else {
-                        to_idx[dst] = from_idx[b]
-                        b += 1
-                    }
+                if first {
+                    to_idx[dst] = from_idx[a]
+                    a += 1
+                } else {
+                    to_idx[dst] = from_idx[b]
+                    b += 1
                 }
-                lo = hi
             }
-            let done = to_idx
-            to_idx = from_idx
-            from_idx = done
-            run = run * 2
+            lo = hi
         }
+        let done = to_idx
+        to_idx = from_idx
+        from_idx = done
+        run = run * 2
     }
     var order_e = List[int]()
     (mut order_e).reserve(all)
@@ -5508,7 +5516,7 @@ fn print_statement(
                     while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
                     return halt
                 }
-                if out.len >= FULL || m.live { flush(mut m, mut out)? }
+                if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
                 return
             }
         }
@@ -5518,7 +5526,7 @@ fn print_statement(
             while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
             return halt
         }
-        if out.len >= FULL || m.live { flush(mut m, mut out)? }
+        if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         return
     }
     // Where it goes is worked out before what is printed, as gawk does it.
@@ -5539,7 +5547,7 @@ fn print_statement(
     s.bytes += line.len
     if way == 0 {
         append_bytes(mut out, line)
-        if out.len >= FULL || m.live { flush(mut m, mut out)? }
+        if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         return
     }
     let where = program.nodes[at].line
@@ -5549,7 +5557,7 @@ fn print_statement(
         let why = os_error_text(os_error())
         return fatal(mut m, where, "print to \"{shown}\" failed: {why}")?
     }
-    if m.live { flush(mut m, mut out)? }
+    if !m.live_known || m.live { maybe_flush(mut m, mut out)? }
 }
 
 // The open output a redirection names, opened when it is not.
@@ -6254,7 +6262,7 @@ fn count_records_fast(program: parse.Program, mut m: Machine, mut out: List[byte
         var eof_hit = false
         while !eof_hit {
             region chunk_read {
-                let got = fs_read_chunk(fd, 65536) else |e| match e {
+                let got = fs_read_chunk(fd, 16384) else |e| match e {
                     eof => {
                         eof_hit = true
                         List[byte]()
@@ -6401,16 +6409,18 @@ pub fn given(
         let e = table.make(mut m.tables[info], "strftime".bytes())
         table.put(mut m.tables[info], e, record.TEXT, 0.0, clock.PLAIN.bytes())
     }
-    let environ = array_of(program, mut m, m.environ_at, 0)?
-    for pair in env_vars() {
-        let bytes = pair.bytes()
-        var at = 0
-        while at < bytes.len && bytes[at] as int != 61 { at += 1 }
-        let key = lex.slice(bytes, 0, at)
-        let text = lex.slice(bytes, at + 1, bytes.len)
-        let e = table.make(mut m.tables[environ], key)
-        table.put(mut m.tables[environ], e, record.INPUT, 0.0, text)
-        if m.tells { (mut m.told).push(str_from_utf8(key) else "") }
+    if m.environ_at >= 0 && m.environ_at < program.known {
+        let environ = array_of(program, mut m, m.environ_at, 0)?
+        for pair in env_vars() {
+            let bytes = pair.bytes()
+            var at = 0
+            while at < bytes.len && bytes[at] as int != 61 { at += 1 }
+            let key = lex.slice(bytes, 0, at)
+            let text = lex.slice(bytes, at + 1, bytes.len)
+            let e = table.make(mut m.tables[environ], key)
+            table.put(mut m.tables[environ], e, record.INPUT, 0.0, text)
+            if m.tells { (mut m.told).push(str_from_utf8(key) else "") }
+        }
     }
     var s = pattern.spaces()
     for text in before { set_from(program, mut m, mut s, text)? }
@@ -6503,6 +6513,9 @@ fn set_from(
     let v = form.Value { kind: record.INPUT, number: 0.0, text: worth }
     for slot in 0..program.pools.names.len {
         if order(program.pools.names[slot], name) == 0 {
+            if slot == m.environ_at && m.kinds[slot] != ARRAY {
+                let _environ = array_of(program, mut m, m.environ_at, 0)?
+            }
             return assign(program, mut m, mut s, -1 - slot, v, 0)?
         }
     }
@@ -6657,7 +6670,7 @@ fn read_main(
 /// Run the program: BEGIN, the records when a rule or END wants them, END. When
 /// it halts, `problem` says why; what was printed is still to be flushed.
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
-    vm_prepare(program, mut m)
+    if !m.vms[0].compiled && needs_vm_prepare(program) { vm_prepare(program, mut m) }
     var s = pattern.spaces()
     m.recs[0].tells = m.rt_at >= 0
     let floor = m.top

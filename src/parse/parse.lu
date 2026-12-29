@@ -256,8 +256,10 @@ struct Parser {
     /// The names of the functions defined, of those called, of every plain use
     /// of a name, and the current function's parameters.
     defined: List[int],
+    defined_mark: List[bool],
     called: List[int],
     used: List[int],
+    used_count: List[int],
     parameters: List[int],
 }
 
@@ -349,9 +351,29 @@ fn name_of(p: Parser, name: int) -> str {
     str_from_utf8(p.out.pools.names[name]) else "?"
 }
 
+fn is_defined(p: Parser, name: int) -> bool {
+    name >= 0 && name < p.defined_mark.len && p.defined_mark[name]
+}
+
+fn mark_defined(mut p: Parser, name: int) {
+    (mut p.defined).push(name)
+    while p.defined_mark.len <= name { (mut p.defined_mark).push(false) }
+    p.defined_mark[name] = true
+}
+
+fn is_used(p: Parser, name: int) -> bool {
+    name >= 0 && name < p.used_count.len && p.used_count[name] > 0
+}
+
+fn mark_used(mut p: Parser, name: int) {
+    (mut p.used).push(name)
+    while p.used_count.len <= name { (mut p.used_count).push(0) }
+    p.used_count[name] += 1
+}
+
 // A name stands where a variable or an array does.
 fn use_name(mut p: Parser, name: int) {
-    if !is_parameter(p, name) && holds(p.defined, name) {
+    if !is_parameter(p, name) && is_defined(p, name) {
         let line = p.scan.token_line
         let shown = name_of(p, name)
         error(
@@ -360,7 +382,7 @@ fn use_name(mut p: Parser, name: int) {
             "function `{shown}' called with space between name and `(',\nor used as a variable or an array",
         )
     }
-    (mut p.used).push(name)
+    mark_used(mut p, name)
 }
 
 fn wrong(mut p: Parser, text: List[byte]) -> () ! {halt} {
@@ -872,8 +894,7 @@ fn arity(name: str) -> (int, int) {
 fn builtin(mut p: Parser, text: List[byte], which: int, line: int, kids: List[int]) -> int ! {
     halt,
 } {
-    let names = lex.builtins()
-    let name = names[which]
+    let name = lex.builtin(which)
     let (range, gawk_most) = arity(name)
     // Under `--posix` the fourth of `split` is told of when it runs.
     let most = if p.out.strict && name == "split" then gawk_most else range % 100
@@ -986,7 +1007,7 @@ fn primary(mut p: Parser, text: List[byte], mut todo: List[Todo], base: int) -> 
     if called || kind == lex.BUILTIN {
         if called {
             let variable = is_parameter(p, value) ||
-                !holds(p.defined, value) && (holds(p.used, value) || special(p, value))
+                !is_defined(p, value) && (is_used(p, value) || special(p, value))
             if variable {
                 let shown = name_of(p, value)
                 error(mut p, line, "attempt to use non-function `{shown}' in function call")
@@ -1404,45 +1425,15 @@ fn is_added(name: str) -> bool {
     false
 }
 
+const SPECIAL_PACKED: str = "ARGC|ARGIND|ARGV|BINMODE|CONVFMT|ENVIRON|ERRNO|FIELDWIDTHS|FILENAME|FNR|FPAT|FS|FUNCTAB|IGNORECASE|LINT|NF|NR|OFMT|OFS|ORS|PREC|PROCINFO|RLENGTH|ROUNDMODE|RS|RSTART|RT|SUBSEP|SYMTAB|TEXTDOMAIN"
+
 /// Whether a name is one of gawk's special variables, which a parameter may not have.
 pub fn is_special(pools: lex.Pools, name: int) -> bool {
-    let known = [
-        "ARGC",
-        "ARGIND",
-        "ARGV",
-        "BINMODE",
-        "CONVFMT",
-        "ENVIRON",
-        "ERRNO",
-        "FIELDWIDTHS",
-        "FILENAME",
-        "FNR",
-        "FPAT",
-        "FS",
-        "FUNCTAB",
-        "IGNORECASE",
-        "LINT",
-        "NF",
-        "NR",
-        "OFMT",
-        "OFS",
-        "ORS",
-        "PREC",
-        "PROCINFO",
-        "RLENGTH",
-        "ROUNDMODE",
-        "RS",
-        "RSTART",
-        "RT",
-        "SUBSEP",
-        "SYMTAB",
-        "TEXTDOMAIN",
-    ]
     let len = pools.names[name].len
-    for k in known {
-        if lex.spells(pools.names[name], 0, len, k) { return true }
-    }
-    false
+    if len < 2 || len > 11 { return false }
+    let c0 = pools.names[name][0] as int
+    if c0 < 65 || c0 > 84 { return false }
+    lex.find_pipe(SPECIAL_PACKED, pools.names[name], 0, len) >= 0
 }
 
 // Say what is wrong with the parameters of a function, whose `)` is this token.
@@ -1507,14 +1498,14 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     if p.scan.kind != lex.NAME && p.scan.kind != lex.CALLED { wrong(mut p, text)? }
     let name = p.scan.value
     let shown = name_of(p, name)
-    if holds(p.defined, name) || holds(p.used, name) || special(p, name) {
+    if is_defined(p, name) || is_used(p, name) || special(p, name) {
         error(mut p, line, "function name `{shown}' previously defined")
         // That is all that is said.
         lex.complain(mut p.scan, text, 0, "")
         p.scan.fault_at = -1
         return halt
     }
-    (mut p.defined).push(name)
+    mark_defined(mut p, name)
     advance(mut p, text)?
     p.scan.listing = p.scan.kind == lex.LEFT
     expect(mut p, text, lex.LEFT)?
@@ -1539,11 +1530,17 @@ fn function_item(mut p: Parser, text: List[byte]) -> int ! {halt} {
     // A parameter's uses are its own: one may be named as another function is.
     let before = p.used.len
     (mut kids).push(block(mut p, text)?)
-    var kept = List[int]()
-    for i in 0..p.used.len {
-        if i < before || !holds(p.parameters, p.used[i]) { (mut kept).push(p.used[i]) }
+    var write = before
+    for i in before..p.used.len {
+        let u = p.used[i]
+        if holds(p.parameters, u) {
+            p.used_count[u] -= 1
+        } else {
+            p.used[write] = u
+            write += 1
+        }
     }
-    p.used = kept
+    while p.used.len > write { let _gone = (mut p.used).pop() else 0 }
     p.in_function = false
     add(mut p, FUNCTION, name, line, kids)
 }
@@ -1704,13 +1701,15 @@ pub fn program_of(texts: List[List[byte]], taken: List[List[byte]], strict: bool
         switches: 0,
         told: false,
         defined: List[int](),
+        defined_mark: List[bool](),
         called: List[int](),
         used: List[int](),
+        used_count: List[int](),
         parameters: List[int](),
     }
     for name in taken {
         let index = lex.name_index(mut p.out.pools, name, 0, name.len)
-        (mut p.used).push(index)
+        mark_used(mut p, index)
     }
     sources(mut p, texts) else |_| {}
     if strict && p.scan.fault == lex.FINE { odd_names(mut p) }
