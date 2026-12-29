@@ -162,11 +162,8 @@ fn fill(mut to: List[byte], from: List[byte], n: int) {
 }
 
 fn copy_range(mut out: List[byte], from: List[byte], lo: int, hi: int) {
-    var i = lo
-    while i < hi {
-        (mut out).push(from[i])
-        i += 1
-    }
+    if lo < 0 || hi <= lo || hi > from.len { return }
+    for i in lo..hi { (mut out).push(from[i]) }
 }
 
 /// Append bytes lo..hi of `from` to `out`.
@@ -203,14 +200,14 @@ fn find_blanks(
     while starts.len < want {
         while i < hi {
             let c = bytes[i] as int
-            if c != 32 && c != 9 && c != 10 { break }
+            if c > 32 || c != 32 && c != 9 && c != 10 { break }
             i += 1
         }
         if i >= hi { return -1 }
         (mut starts).push(i)
         while i < hi {
             let c = bytes[i] as int
-            if c == 32 || c == 9 || c == 10 { break }
+            if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
             i += 1
         }
         (mut ends).push(i)
@@ -229,11 +226,20 @@ fn find_bytes(
     mut ends: List[int],
 ) -> int {
     var i = from
-    var other = separator
-    if lines_too { other = 10 as byte }
+    if !lines_too {
+        while starts.len < want {
+            (mut starts).push(i)
+            while i < hi && bytes[i] != separator { i += 1 }
+            (mut ends).push(i)
+            if i >= hi { return -1 }
+            i += 1
+        }
+        return i
+    }
+    let nl = 10 as byte
     while starts.len < want {
         (mut starts).push(i)
-        while i < hi && bytes[i] != separator && bytes[i] != other { i += 1 }
+        while i < hi && bytes[i] != separator && bytes[i] != nl { i += 1 }
         (mut ends).push(i)
         if i >= hi { return -1 }
         i += 1
@@ -587,6 +593,55 @@ pub fn chunk_has_terminator(mut r: Record, b: byte) -> bool {
     chunk_holds(mut r, b, r.lo, r.lo, r.hi)
 }
 
+/// Write a stale record's rebuilt fields directly into `out` without updating `r.text`,
+/// used only when the caller knows the record is discarded immediately after printing.
+pub fn put_rebuilt_fmt(
+    recs: List[Record],
+    ofs: List[byte],
+    fmts: List[digits.Format],
+    idx: int,
+    mut w: digits.Work,
+    mut writer: form.Writer,
+    mut out: List[byte],
+) {
+    let one_ofs = ofs.len == 1
+    let ofs_b = if one_ofs then ofs[0] else 0 as byte
+    let nfields = recs[0].starts.len
+    let nkinds = recs[0].kinds.len
+    let apart = recs[0].apart
+    for i in 0..nfields {
+        if i > 0 {
+            if one_ofs {
+                (mut out).push(ofs_b)
+            } else {
+                copy_range(mut out, ofs, 0, ofs.len)
+            }
+        }
+        let start = recs[0].starts[i]
+        let end = recs[0].ends[i]
+        if nkinds > i && recs[0].kinds[i] == NUMBER {
+            let x = recs[0].numbers[i]
+            if fmts[idx].known {
+                num.put_fmt(mut out, x, fmts, idx, mut w)
+            } else {
+                let plain = digits.format("%.6g".bytes())
+                let _how = form.number(mut writer, mut w, mut out, x, fmts[idx], plain)
+            }
+        } else if start < 0 {
+            let plo = -start - 1
+            if plo >= 0 && end <= recs[0].pool.len {
+                for k in plo..end { (mut out).push(recs[0].pool[k]) }
+            }
+        } else if apart {
+            if end <= recs[0].text.len {
+                for k in start..end { (mut out).push(recs[0].text[k]) }
+            }
+        } else if end <= recs[0].chunk.len {
+            for k in start..end { (mut out).push(recs[0].chunk[k]) }
+        }
+    }
+}
+
 /// Make the record's text again when a field has changed, joined by `ofs`, with
 /// its numbers written by `f`.
 pub fn whole(
@@ -598,12 +653,23 @@ pub fn whole(
 ) {
     if !r.stale { return }
     (mut r.spare).reset()
-    for i in 0..r.starts.len {
-        if i > 0 { copy_range(mut r.spare, ofs, 0, ofs.len) }
+    let one_ofs = ofs.len == 1
+    let ofs_b = if one_ofs then ofs[0] else 0 as byte
+    let nfields = r.starts.len
+    let nkinds = r.kinds.len
+    let apart = r.apart
+    for i in 0..nfields {
+        if i > 0 {
+            if one_ofs {
+                (mut r.spare).push(ofs_b)
+            } else {
+                copy_range(mut r.spare, ofs, 0, ofs.len)
+            }
+        }
         let from = r.spare.len
         let start = r.starts[i]
         let end = r.ends[i]
-        if r.kinds.len > i && r.kinds[i] == NUMBER {
+        if nkinds > i && r.kinds[i] == NUMBER {
             let x = r.numbers[i]
             if f.known {
                 num.put(mut r.spare, x, f, mut w)
@@ -612,11 +678,16 @@ pub fn whole(
                 let _how = form.number(mut writer, mut w, mut r.spare, x, f, plain)
             }
         } else if start < 0 {
-            copy_range(mut r.spare, r.pool, -start - 1, end)
-        } else if r.apart {
-            copy_range(mut r.spare, r.text, start, end)
-        } else {
-            copy_range(mut r.spare, r.chunk, start, end)
+            let plo = -start - 1
+            if plo >= 0 && end <= r.pool.len {
+                for k in plo..end { (mut r.spare).push(r.pool[k]) }
+            }
+        } else if apart {
+            if end <= r.text.len {
+                for k in start..end { (mut r.spare).push(r.text[k]) }
+            }
+        } else if end <= r.chunk.len {
+            for k in start..end { (mut r.spare).push(r.chunk[k]) }
         }
         r.starts[i] = from
         r.ends[i] = r.spare.len

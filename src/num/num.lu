@@ -226,6 +226,67 @@ pub fn parse(text: List[byte], lo: int, hi: int, strict: bool) -> f64 {
         let (x, _) = library(text, lo, hi)
         return x
     }
+    var i = lo
+    while i < hi && is_blank(text[i]) { i += 1 }
+    if i >= hi { return 0.0 }
+    var negative = false
+    var signed = false
+    let c0 = text[i] as int
+    if c0 == 43 || c0 == 45 {
+        negative = c0 == 45
+        signed = true
+        i += 1
+    }
+    let start = i
+    var n = 0
+    var size = 0
+    var any = false
+    while i < hi {
+        let d = text[i] as int - 48
+        if d < 0 || d > 9 { break }
+        any = true
+        if n != 0 || d != 0 {
+            size += 1
+            if size > 15 { return parse_slow(text, lo, hi) }
+            n = n * 10 + d
+        }
+        i += 1
+    }
+    var frac_digits = 0
+    if i < hi && text[i] as int == 46 {
+        i += 1
+        while i < hi {
+            let d = text[i] as int - 48
+            if d < 0 || d > 9 { break }
+            any = true
+            if n != 0 || d != 0 {
+                size += 1
+                if size > 15 { return parse_slow(text, lo, hi) }
+                n = n * 10 + d
+            }
+            frac_digits += 1
+            i += 1
+        }
+    }
+    if !any {
+        if signed {
+            let word = special(text, start, hi)
+            if word == 1 { return if negative then -infinity() else infinity() }
+            if word == 2 { return if negative then -nan() else nan() }
+        }
+        return 0.0
+    }
+    if i < hi && text[i] as int | 32 == 101 { return parse_slow(text, lo, hi) }
+    if n == 0 { return if negative then -0.0 else 0.0 }
+    var out = n as f64
+    if frac_digits > 0 {
+        if frac_digits > 22 { return parse_slow(text, lo, hi) }
+        out = out / ten(frac_digits)
+    }
+    if negative then -out else out
+}
+
+fn parse_slow(text: List[byte], lo: int, hi: int) -> f64 {
     let p = parts(text, lo, hi)
     var out = 0.0
     if p.end == p.first {
@@ -240,9 +301,32 @@ pub fn parse(text: List[byte], lo: int, hi: int, strict: bool) -> f64 {
 
 // 10^k, exact for k up to 22.
 fn ten(k: int) -> f64 {
-    var out = 1.0
-    for _ in 0..k { out = out * 10.0 }
-    out
+    match k {
+        0 => 1.0,
+        1 => 10.0,
+        2 => 100.0,
+        3 => 1000.0,
+        4 => 10000.0,
+        5 => 100000.0,
+        6 => 1000000.0,
+        7 => 10000000.0,
+        8 => 100000000.0,
+        9 => 1000000000.0,
+        10 => 10000000000.0,
+        11 => 100000000000.0,
+        12 => 1000000000000.0,
+        13 => 10000000000000.0,
+        14 => 100000000000000.0,
+        15 => 1000000000000000.0,
+        16 => 10000000000000000.0,
+        17 => 100000000000000000.0,
+        18 => 1000000000000000000.0,
+        19 => 10000000000000000000.0,
+        20 => 100000000000000000000.0,
+        21 => 1000000000000000000000.0,
+        22 => 10000000000000000000000.0,
+        _ => 1.0,
+    }
 }
 
 // The nearest double. With at most 15 digits and a power of ten up to 22 both
@@ -382,13 +466,34 @@ pub fn put_fmt(
 
 /// Write an integer's decimal digits.
 pub fn put_int(mut out: List[byte], n: int) {
-    if n < 0 { (mut out).push(45 as byte) }
-    put_digits(mut out, if n < 0 then -n else n)
-}
-
-fn put_digits(mut out: List[byte], n: int) {
-    if n >= 10 { put_digits(mut out, n / 10) }
-    (mut out).push((48 + n % 10) as byte)
+    var v = n
+    if v < 0 {
+        (mut out).push(45 as byte)
+        v = -v
+    }
+    if v < 10 {
+        (mut out).push((48 + v) as byte)
+        return
+    }
+    if v < 100 {
+        (mut out).push((48 + v / 10) as byte)
+        (mut out).push((48 + v % 10) as byte)
+        return
+    }
+    let start = out.len
+    while v > 0 {
+        (mut out).push((48 + v % 10) as byte)
+        v = v / 10
+    }
+    var lo = start
+    var hi = out.len - 1
+    while lo < hi {
+        let tmp = out[lo]
+        out[lo] = out[hi]
+        out[hi] = tmp
+        lo += 1
+        hi -= 1
+    }
 }
 
 // A number as the sum of two doubles, some 106 bits.

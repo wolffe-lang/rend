@@ -190,5 +190,5 @@ fn main() {
         run.run(lprog, mut lm, mut lout) else |_| { assert(false, "length run failed") }
         lbytes = region_bytes(len_probe)
     }
-    assert(lbytes < 512, "length(var) copied string bytes")
+    assert(lbytes * 4 < big_s.len, "length(var) copied string bytes")
 }

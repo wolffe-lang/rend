@@ -207,12 +207,12 @@ fn split_up(mut w: Work, x: f64) {
         e += 1
     }
     var m = whole as int
-    while e < 0 && m % 65536 == 0 && e <= -16 {
-        m = m / 65536
+    while e < 0 && m & 65535 == 0 && e <= -16 {
+        m = m >> 16
         e += 16
     }
-    while e < 0 && m % 2 == 0 {
-        m = m / 2
+    while e < 0 && m & 1 == 0 {
+        m = m >> 1
         e += 1
     }
     (mut w.limbs).reset()
@@ -327,40 +327,134 @@ pub fn put_whole(mut w: Work, mut out: List[byte], x: f64) {
     }
 }
 
+fn pow10_f(k: int) -> f64 {
+    match k {
+        0 => 1.0,
+        1 => 10.0,
+        2 => 100.0,
+        3 => 1000.0,
+        4 => 10000.0,
+        5 => 100000.0,
+        6 => 1000000.0,
+        7 => 10000000.0,
+        8 => 100000000.0,
+        9 => 1000000000.0,
+        _ => 1.0,
+    }
+}
+
+fn pow10_i(k: int) -> int {
+    match k {
+        0 => 1,
+        1 => 10,
+        2 => 100,
+        3 => 1000,
+        4 => 10000,
+        5 => 100000,
+        6 => 1000000,
+        7 => 10000000,
+        8 => 100000000,
+        9 => 1000000000,
+        _ => 1,
+    }
+}
+
+fn push_uint(mut out: List[byte], value: int) {
+    if value < 10 {
+        (mut out).push((48 + value) as byte)
+        return
+    }
+    let start = out.len
+    var n = value
+    while n > 0 {
+        (mut out).push((48 + n % 10) as byte)
+        n = n / 10
+    }
+    var lo = start
+    var hi = out.len - 1
+    while lo < hi {
+        let tmp = out[lo]
+        out[lo] = out[hi]
+        out[hi] = tmp
+        lo += 1
+        hi -= 1
+    }
+}
+
+// Fast exact `%f` for moderate finite non-negative doubles; returns false near a half-way
+// rounding tie or when scaled value exceeds 1e12, falling back to exact bigint `split_up`.
+fn put_fixed_fast(mut body: List[byte], abs_x: f64, precision: int, alternate: bool) -> bool {
+    let y = abs_x * pow10_f(precision)
+    if y >= 1000000000000.0 { return false }
+    let q = y as int
+    let frac = y - q as f64
+    var rounded = q
+    if precision == 0 {
+        if frac > 0.5 || frac == 0.5 && q & 1 == 1 { rounded = q + 1 }
+    } else if frac > 0.5005 {
+        rounded = q + 1
+    } else if frac >= 0.4995 {
+        return false
+    }
+    let iscale = pow10_i(precision)
+    let whole_part = rounded / iscale
+    let frac_part = rounded % iscale
+    push_uint(mut body, whole_part)
+    if precision > 0 || alternate { (mut body).push(46 as byte) }
+    if precision > 0 {
+        let start = body.len
+        for _ in 0..precision { (mut body).push(48 as byte) }
+        var v = frac_part
+        var k = precision
+        while k > 0 && v > 0 {
+            k -= 1
+            body[start + k] = (48 + v % 10) as byte
+            v = v / 10
+        }
+    }
+    true
+}
+
 /// Write a finite number by a known format.
 pub fn put(mut w: Work, mut out: List[byte], f: Format, x: f64) {
     for b in f.before { (mut out).push(b) }
     if f.letter == 0 { return }
     let negative = x < 0.0 || x == 0.0 && 1.0 / x < 0.0
-    if x == 0.0 {
-        (mut w.digits).reset()
-        w.point = 0
-    } else {
-        split_up(mut w, if negative then -x else x)
-    }
     (mut w.body).reset()
-    if f.letter == F {
-        round(mut w, w.point + f.precision)
-        plain(mut w, f.precision, f.alternate)
-    } else if f.letter == E {
-        round(mut w, f.precision + 1)
-        scientific(mut w, f.precision, f.alternate, f.upper)
-    } else {
-        let digits = if f.precision == 0 then 1 else f.precision
-        round(mut w, digits)
-        // Only `#` keeps the zeros at the end.
-        var kept = digits
-        if !f.alternate {
-            kept = w.digits.len
-            while kept > 1 && w.digits[kept - 1] as int == 48 { kept -= 1 }
-            if kept == 0 { kept = 1 }
-        }
-        let exponent = if w.digits.len == 0 then 0 else w.point - 1
-        if exponent < -4 || exponent >= digits {
-            scientific(mut w, kept - 1, f.alternate, f.upper)
+    var fast_done = false
+    if f.letter == F && f.precision >= 0 && f.precision <= 9 {
+        fast_done = put_fixed_fast(mut w.body, if negative then -x else x, f.precision, f.alternate)
+    }
+    if !fast_done {
+        if x == 0.0 {
+            (mut w.digits).reset()
+            w.point = 0
         } else {
-            let places = kept - 1 - exponent
-            plain(mut w, if places > 0 then places else 0, f.alternate)
+            split_up(mut w, if negative then -x else x)
+        }
+        if f.letter == F {
+            round(mut w, w.point + f.precision)
+            plain(mut w, f.precision, f.alternate)
+        } else if f.letter == E {
+            round(mut w, f.precision + 1)
+            scientific(mut w, f.precision, f.alternate, f.upper)
+        } else {
+            let digits = if f.precision == 0 then 1 else f.precision
+            round(mut w, digits)
+            // Only `#` keeps the zeros at the end.
+            var kept = digits
+            if !f.alternate {
+                kept = w.digits.len
+                while kept > 1 && w.digits[kept - 1] as int == 48 { kept -= 1 }
+                if kept == 0 { kept = 1 }
+            }
+            let exponent = if w.digits.len == 0 then 0 else w.point - 1
+            if exponent < -4 || exponent >= digits {
+                scientific(mut w, kept - 1, f.alternate, f.upper)
+            } else {
+                let places = kept - 1 - exponent
+                plain(mut w, if places > 0 then places else 0, f.alternate)
+            }
         }
     }
     let sign = if negative then 45 else if f.plus then 43 else if f.blank then 32 else 0

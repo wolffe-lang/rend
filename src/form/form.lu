@@ -52,8 +52,8 @@ pub const BANNED: int = -1000
 /// `put` met `count$`, which this does not take.
 pub const POSITION: int = -2
 
-// One conversion as it is read.
-struct Spec {
+/// One parsed printf conversion specifier.
+pub struct Spec {
     letter: int,
     left: bool,
     plus: bool,
@@ -63,6 +63,156 @@ struct Spec {
     width: int,
     /// Below 0 when there is none.
     precision: int,
+}
+
+/// Precompiled printf/sprintf format string for direct argument streaming.
+pub struct Plan {
+    text: List[byte],
+    /// Whether this format has only static specs (no `*`, no `%$`, no invalid `%`).
+    fast: bool,
+    /// Number of value arguments consumed (excluding `%%`).
+    needed: int,
+    /// Literal slices around each spec (`lit_lo.len == specs.len + 1`).
+    lit_lo: List[int],
+    lit_hi: List[int],
+    /// Parsed specs in order (`letter == 37` marks `%%`, consuming no argument).
+    specs: List[Spec],
+}
+
+/// Precompile a format string into a `Plan`. Formats with dynamic `*`, `%$`, or
+/// invalid conversions get `fast = false` and fall back to `put`.
+pub fn compile_plan(text: List[byte]) -> Plan {
+    var lit_lo = List[int]()
+    var lit_hi = List[int]()
+    var specs = List[Spec]()
+    var needed = 0
+    var lit_start = 0
+    var i = 0
+    while i < text.len {
+        if text[i] as int != 37 {
+            i += 1
+            continue
+        }
+        (mut lit_lo).push(lit_start)
+        (mut lit_hi).push(i)
+        i += 1
+        var s = Spec {
+            letter: 0,
+            left: false,
+            plus: false,
+            blank: false,
+            alternate: false,
+            zeros: false,
+            width: 0,
+            precision: -1,
+        }
+        var pointed = false
+        var reading = true
+        var good = false
+        while reading {
+            let c = at(text, i)
+            if c == 45 && !pointed {
+                s.left = true
+            } else if c == 43 && !pointed {
+                s.plus = true
+            } else if c == 32 && !pointed {
+                s.blank = true
+            } else if c == 35 && !pointed {
+                s.alternate = true
+            } else if c == 48 && !pointed {
+                s.zeros = true
+            } else if c == 39 && !pointed {} else if is_digit(c) && !pointed {
+                s.width = 0
+                while is_digit(at(text, i)) {
+                    if s.width < 100000000 { s.width = s.width * 10 + at(text, i) - 48 }
+                    i += 1
+                }
+                if at(text, i) == 36 {
+                    return Plan {
+                        text: copy text,
+                        fast: false,
+                        needed: 0,
+                        lit_lo: List[int](),
+                        lit_hi: List[int](),
+                        specs: List[Spec](),
+                    }
+                }
+                continue
+            } else if c == 42 && !pointed {
+                return Plan {
+                    text: copy text,
+                    fast: false,
+                    needed: 0,
+                    lit_lo: List[int](),
+                    lit_hi: List[int](),
+                    specs: List[Spec](),
+                }
+            } else if c == 46 && !pointed {
+                pointed = true
+                i += 1
+                if at(text, i) == 42 {
+                    return Plan {
+                        text: copy text,
+                        fast: false,
+                        needed: 0,
+                        lit_lo: List[int](),
+                        lit_hi: List[int](),
+                        specs: List[Spec](),
+                    }
+                }
+                let below = at(text, i) == 45
+                if below { i += 1 }
+                s.precision = 0
+                while is_digit(at(text, i)) {
+                    if s.precision < 100000000 {
+                        s.precision = s.precision * 10 + at(text, i) - 48
+                    }
+                    i += 1
+                }
+                if below { s.precision = -1 }
+                continue
+            } else {
+                let size = size_bit(c)
+                if size > 0 {
+                    return Plan {
+                        text: copy text,
+                        fast: false,
+                        needed: 0,
+                        lit_lo: List[int](),
+                        lit_hi: List[int](),
+                        specs: List[Spec](),
+                    }
+                }
+                reading = false
+                s.letter = c
+                good = c == 37 || is_conversion(c)
+            }
+            i += 1
+        }
+        if !good {
+            return Plan {
+                text: copy text,
+                fast: false,
+                needed: 0,
+                lit_lo: List[int](),
+                lit_hi: List[int](),
+                specs: List[Spec](),
+            }
+        }
+        (mut specs).push(s)
+        if s.letter != 37 { needed += 1 }
+        lit_start = i
+    }
+    (mut lit_lo).push(lit_start)
+    (mut lit_hi).push(text.len)
+    Plan {
+        text: copy text,
+        fast: true,
+        needed: needed,
+        lit_lo: lit_lo,
+        lit_hi: lit_hi,
+        specs: specs,
+    }
 }
 
 fn at(text: List[byte], i: int) -> int {
@@ -312,7 +462,13 @@ fn convert(
     }
     if s.letter == 100 || s.letter == 105 {
         let n = if x < 0.0 then -x else x
-        if n >= 1.0 { digits.put_whole(mut w, mut f.body, whole(n)) }
+        if n >= 1.0 {
+            if n < 9000000000000000000.0 {
+                num.put_int(mut f.body, n as int)
+            } else {
+                digits.put_whole(mut w, mut f.body, whole(n))
+            }
+        }
         pad_digits(mut f.body, s.precision)
         if x <= -1.0 {
             (mut before).push(45 as byte)
@@ -521,4 +677,94 @@ pub fn number_fmt(
     conv_idx: int,
 ) -> int {
     number(mut f, mut w, mut out, x, fmts[by_idx], fmts[conv_idx])
+}
+
+/// Write a `%s` conversion directly from `src[lo..hi]` according to `plans[p].specs[k]`,
+/// avoiding copying into `f.body` or allocating a `Value`.
+pub fn put_spec_slice(
+    mut out: List[byte],
+    src: List[byte],
+    lo: int,
+    hi: int,
+    plans: List[Plan],
+    p: int,
+    k: int,
+) {
+    let left = plans[p].specs[k].left
+    let width = plans[p].specs[k].width
+    let prec = plans[p].specs[k].precision
+    var length = hi - lo
+    if prec >= 0 && length > prec { length = prec }
+    if !left && length < width { fill(mut out, length, width, 32) }
+    var i = lo
+    let end = lo + length
+    while i < end {
+        (mut out).push(src[i])
+        i += 1
+    }
+    if left && length < width { fill(mut out, length, width, 32) }
+}
+
+/// Write a numeric conversion (or `%s` of a NUMBER) according to `plans[p].specs[k]`,
+/// avoiding allocating a `Value`.
+pub fn put_spec_num(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    x: f64,
+    plans: List[Plan],
+    p: int,
+    k: int,
+    fmts: List[digits.Format],
+    conv_idx: int,
+) {
+    let s = copy plans[p].specs[k]
+    if s.letter == 100 || s.letter == 105 {
+        if x - x == 0.0 && x > -9000000000000000000.0 && x < 9000000000000000000.0 {
+            (mut f.body).reset()
+            let n = if x < 0.0 then -x else x
+            if n >= 1.0 { num.put_int(mut f.body, n as int) }
+            pad_digits(mut f.body, s.precision)
+            let sign = if x <= -1.0 then 45 else if s.plus then 43 else if s.blank then 32 else 0
+            let length = f.body.len + (if sign > 0 then 1 else 0)
+            let zeros = s.zeros && s.precision < 0
+            if !s.left && !zeros { fill(mut out, length, s.width, 32) }
+            if sign > 0 { (mut out).push(sign as byte) }
+            if !s.left && zeros { fill(mut out, length, s.width, 48) }
+            for b in f.body { (mut out).push(b) }
+            if s.left { fill(mut out, length, s.width, 32) }
+            return
+        }
+    }
+    if s.letter == 102 || s.letter == 70 {
+        if x - x == 0.0 {
+            f.real.letter = 102
+            f.real.upper = s.letter == 70
+            f.real.precision = if s.precision < 0 then 6 else s.precision
+            f.real.width = s.width
+            f.real.left = s.left
+            f.real.plus = s.plus
+            f.real.blank = s.blank
+            f.real.alternate = s.alternate
+            f.real.zeros = s.zeros
+            digits.put(mut w, mut out, f.real, x)
+            return
+        }
+    }
+    convert(mut f, mut w, mut out, s, NUMBER, x, List[byte](), fmts[conv_idx])
+}
+
+/// Write a general `Value` conversion according to `plans[p].specs[k]`.
+pub fn put_spec_value(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    v: Value,
+    plans: List[Plan],
+    p: int,
+    k: int,
+    fmts: List[digits.Format],
+    conv_idx: int,
+) {
+    convert(mut f, mut w, mut out, copy plans[p].specs[k], v.kind, v.number, v.text, fmts[conv_idx])
 }

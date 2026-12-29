@@ -127,6 +127,14 @@ pub struct Machine {
     /// Chunk-level mandatory-literal prefilter cache per constant pattern.
     pref_gen: List[int],
     pref_pos: List[int],
+    /// Precompiled printf/sprintf plans, indexed by `program.pools.strings` via `plan_of`.
+    plans: List[form.Plan],
+    plan_of: List[int],
+    /// Whether a PRINTF/SPRINTF node has a constant fast format and pure arguments.
+    pure_args: List[bool],
+    /// Whether a bare unredirected `print` is the final statement of the sole rule with
+    /// no END/ENDFILE, allowing a stale `$0` to be written directly without rebuilding `r.text`.
+    last_print_drops: List[bool],
     pattern_of: List[int],
     /// The same patterns for when a letter is either of its cases, or -1; and whether it is.
     folded_of: List[int],
@@ -726,6 +734,10 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         const_ws: List[re.Workspace](),
         pref_gen: List[int](),
         pref_pos: List[int](),
+        plans: List[form.Plan](),
+        plan_of: List[int](),
+        pure_args: List[bool](),
+        last_print_drops: List[bool](),
         pattern_of: List[int](),
         folded_of: List[int](),
         errors_said: 0,
@@ -792,6 +804,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     for item in program.items {
         if program.nodes[item].kind == parse.FUNCTION && setting[item] { calls = true }
     }
+    for _ in program.pools.strings { (mut m.plan_of).push(-1) }
     for at in 0..program.nodes.len {
         let kind = program.nodes[at].kind
         (mut m.grows).push(
@@ -799,6 +812,40 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         )
         let prints = kind == parse.PRINT || kind == parse.PRINTF
         (mut m.loud).push(prints && writing[at])
+        var is_pure_fmt = false
+        let is_sprintf = kind == parse.BUILTIN && m.functions[program.nodes[at].value] == SPRINTF
+        if kind == parse.PRINTF || is_sprintf {
+            let count = program.nodes[at].count
+            let arg_end = if kind == parse.PRINTF && program.nodes[at].value != 0 {
+                count - 1
+            } else {
+                count
+            }
+            if arg_end >= 1 {
+                let fmt_node = child(program, at, 0)
+                if program.nodes[fmt_node].kind == parse.STRING {
+                    let sid = program.nodes[fmt_node].value
+                    if m.plan_of[sid] < 0 {
+                        let plan = form.compile_plan(program.pools.strings[sid])
+                        m.plan_of[sid] = m.plans.len
+                        (mut m.plans).push(copy plan)
+                    }
+                    let pid = m.plan_of[sid]
+                    if m.plans[pid].fast && arg_end - 1 >= m.plans[pid].needed {
+                        is_pure_fmt = true
+                        for j in 1..arg_end {
+                            let arg = child(program, at, j)
+                            if changing[arg] || calling[arg] || writing[arg] {
+                                is_pure_fmt = false
+                                break
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        (mut m.pure_args).push(is_pure_fmt)
+        (mut m.last_print_drops).push(false)
         let joins = kind == parse.CONCAT ||
             (kind == parse.INDEX || kind == parse.GROUP_IN || kind == parse.DELETE) &&
                 program.nodes[at].count > 1
@@ -829,6 +876,30 @@ pub fn new(program: parse.Program, name: str) -> Machine {
     for at in 0..program.nodes.len {
         let from = program.origins[at]
         if from >= 0 && from != at { m.slots[at] = m.slots[from] }
+    }
+    var rule_count = 0
+    var sole_rule = -1
+    var has_end = false
+    for item in program.items {
+        let ik = program.nodes[item].kind
+        if ik == parse.RULE {
+            rule_count += 1
+            sole_rule = item
+        } else if ik == parse.END || ik == parse.ENDFILE {
+            has_end = true
+        }
+    }
+    if rule_count == 1 && !has_end && sole_rule >= 0 {
+        var cur = child(program, sole_rule, program.nodes[sole_rule].count - 1)
+        while program.nodes[cur].kind == parse.BLOCK && program.nodes[cur].count > 0 {
+            cur = child(program, cur, program.nodes[cur].count - 1)
+        }
+        if program.nodes[cur].kind == parse.PRINT &&
+            program.nodes[cur].value == 0 &&
+            program.nodes[cur].count == 0 &&
+            !m.loud[cur] {
+            m.last_print_drops[cur] = true
+        }
     }
     for i in 0..program.pools.names.len {
         let role = role_of(program.pools.names[i], program.strict)
@@ -1983,13 +2054,14 @@ fn assign_number(
         m.tables[k].numbers[e] = x
         return
     }
-    if place < 0 &&
-        m.roles[-place - 1] == PLAIN &&
-        m.kinds[-place - 1] != ARRAY &&
-        m.kinds[-place - 1] != record.UNSET {
-        m.kinds[-place - 1] = record.NUMBER
-        m.numbers[-place - 1] = x
-        return
+    if place < 0 && m.roles[-place - 1] == PLAIN {
+        let slot = -place - 1
+        if m.kinds[slot] == record.UNSET { scalar(program, mut m, slot, line)? }
+        if m.kinds[slot] != ARRAY {
+            m.kinds[slot] = record.NUMBER
+            m.numbers[slot] = x
+            return
+        }
     }
     let v = form.Value { kind: record.NUMBER, number: x, text: List[byte]() }
     assign(program, mut m, mut s, place, v, line)?
@@ -2454,12 +2526,47 @@ fn number_function(
     }
     if function == LENGTH && program.nodes[at].count > 0 {
         let what = child(program, at, 0)
-        if program.nodes[what].kind == parse.NAME {
+        let wk = program.nodes[what].kind
+        if wk == parse.NAME {
             let slot = slot_at(m.slots, m.frame, what)
             settle(mut m, slot)
             if m.kinds[slot] == ARRAY { return m.tables[m.table_of[slot]].live as f64 }
+            if m.roles[slot] != NF {
+                let kind = m.kinds[slot]
+                if kind == record.TEXT || kind == record.INPUT {
+                    return m.texts[slot].len as f64
+                }
+                if kind == record.UNSET {
+                    scalar(program, mut m, slot, line)?
+                    return 0.0
+                }
+            }
         }
-        if program.nodes[what].kind == parse.INDEX {
+        if wk == parse.FIELD {
+            let i = field_number(program, mut m, mut output, mut s, what)?
+            if i == 0 {
+                if m.recs[0].stale {
+                    record.whole_fmt(
+                        mut m.recs[0],
+                        m.ofs,
+                        m.fmts,
+                        1,
+                        mut m.works[0],
+                        mut m.writers[0],
+                    )
+                }
+                if m.recs[0].kind != record.NUMBER {
+                    return (m.recs[0].hi - m.recs[0].lo) as f64
+                }
+            } else if !record.has(mut m.recs[0], i, mut s) {
+                return 0.0
+            } else if m.recs[0].kinds.len < i || m.recs[0].kinds[i - 1] != record.NUMBER {
+                let start = m.recs[0].starts[i - 1]
+                let end = m.recs[0].ends[i - 1]
+                return (if start < 0 then end - (-start - 1) else end - start) as f64
+            }
+        }
+        if wk == parse.INDEX {
             // A text is counted where it lies.
             let place = element(program, mut m, mut output, mut s, what)?
             let k = (place - ELEMENT) / PER_TABLE
@@ -2472,6 +2579,12 @@ fn number_function(
             append_element(mut m, place, mut text, false)?
             return text.len as f64
         }
+    }
+    if function == LENGTH && program.nodes[at].count == 0 {
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
+        if m.recs[0].kind != record.NUMBER { return (m.recs[0].hi - m.recs[0].lo) as f64 }
     }
     if function == SYSTEM || function == CLOSE || function == FFLUSH {
         return stream_function(program, mut m, mut output, mut s, at)?
@@ -2784,22 +2897,50 @@ fn replace_range_in(
             while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
             if i >= hi { return 0 }
             (mut out).reset()
+            let plus = fk == pattern.FAST_CLASS_PLUS
+            let single_wrap = rep_mode == REP_WRAP && amp == 1 && with.len == 3
+            var w0 = 0 as byte
+            var w2 = 0 as byte
+            if single_wrap {
+                w0 = with[0]
+                w2 = with[2]
+            }
             var copied = lo
             var count = 0
             while i < hi {
-                record.put_range(mut out, text, copied, i)
+                if copied >= 0 && i <= text.len {
+                    for j in copied..i { (mut out).push(text[j]) }
+                }
                 let mlo = i
                 i += 1
-                if fk == pattern.FAST_CLASS_PLUS {
+                if plus {
                     while i < hi && cls[text[i] as int] != 0 as byte { i += 1 }
                 }
-                emit_replacement(mut out, with, rep_mode, amp, text, mlo, i, strict)
+                if single_wrap {
+                    (mut out).push(w0)
+                    if mlo >= 0 && i <= text.len {
+                        for j in mlo..i { (mut out).push(text[j]) }
+                    }
+                    (mut out).push(w2)
+                } else if rep_mode == REP_PLAIN {
+                    for j in 0..with.len { (mut out).push(with[j]) }
+                } else if rep_mode == REP_WRAP {
+                    for j in 0..amp { (mut out).push(with[j]) }
+                    if mlo >= 0 && i <= text.len {
+                        for j in mlo..i { (mut out).push(text[j]) }
+                    }
+                    for j in amp + 1..with.len { (mut out).push(with[j]) }
+                } else {
+                    append_replacement(mut out, with, text, mlo, i, strict)
+                }
                 count += 1
                 copied = i
                 if !all { break }
                 while i < hi && cls[text[i] as int] == 0 as byte { i += 1 }
             }
-            record.put_range(mut out, text, copied, hi)
+            if copied >= 0 && hi <= text.len {
+                for j in copied..hi { (mut out).push(text[j]) }
+            }
             return count
         }
         if fk == pattern.FAST_LITERAL {
@@ -4401,6 +4542,16 @@ fn separator_text(r: record.Record, role: int) -> List[byte] {
     List[byte]()
 }
 
+// Constant non-negative field index (`$0`, `$1`, `$2`, ...), or -1 if dynamic/invalid.
+fn const_field_index(program: parse.Program, m: Machine, arg: int) -> int {
+    let idx_node = child(program, arg, 0)
+    if program.nodes[idx_node].kind == parse.NUMBER {
+        let x = m.constants[program.nodes[idx_node].value]
+        if x >= 0.0 && x < 1000000000.0 { return x as int }
+    }
+    -1
+}
+
 // The items of a `print` as they are written, into `line`.
 fn print_items(
     program: parse.Program,
@@ -4415,12 +4566,272 @@ fn print_items(
         format_items(program, mut m, mut output, mut s, at, count, mut line)?
         return
     }
-    if count == 0 { append_field(mut m, mut s, 0, mut line, true)? }
-    for i in 0..count {
-        if i > 0 { append_bytes(mut line, m.ofs) }
-        append(program, mut m, mut output, mut s, child(program, at, i), mut line, true)?
+    if count == 0 {
+        if m.last_print_drops[at] && m.recs[0].stale {
+            record.put_rebuilt_fmt(
+                m.recs,
+                m.ofs,
+                m.fmts,
+                1,
+                mut m.works[0],
+                mut m.writers[0],
+                mut line,
+            )
+        } else {
+            append_field(mut m, mut s, 0, mut line, true)?
+        }
     }
-    append_bytes(mut line, m.ors)
+    let one_ofs = m.ofs.len == 1
+    let ofs_b = if one_ofs then m.ofs[0] else 0 as byte
+    for i in 0..count {
+        if i > 0 {
+            if one_ofs { (mut line).push(ofs_b) } else { append_bytes(mut line, m.ofs) }
+        }
+        let arg = child(program, at, i)
+        if program.nodes[arg].kind == parse.FIELD {
+            let cfi = const_field_index(program, m, arg)
+            if cfi >= 0 {
+                append_field(mut m, mut s, cfi, mut line, true)?
+                continue
+            }
+        }
+        append(program, mut m, mut output, mut s, arg, mut line, true)?
+    }
+    if m.ors.len == 1 { (mut line).push(m.ors[0]) } else { append_bytes(mut line, m.ors) }
+}
+
+// Stream a precompiled printf/sprintf plan directly into `out` without allocating Values or
+// dummy output buffers on pure constant-field/name/string arguments.
+fn format_fast_direct(
+    program: parse.Program,
+    mut m: Machine,
+    mut s: pattern.Spaces,
+    at: int,
+    pid: int,
+    mut out: List[byte],
+) -> () ! {halt} {
+    let line = program.nodes[at].line
+    m.line = line
+    let had = out.len
+    let nspecs = m.plans[pid].specs.len
+    var arg_i = 1
+    for j in 0..nspecs {
+        let llo = m.plans[pid].lit_lo[j]
+        let lhi = m.plans[pid].lit_hi[j]
+        if llo < lhi { record.put_range(mut out, m.plans[pid].text, llo, lhi) }
+        let letter = m.plans[pid].specs[j].letter
+        if letter == 37 {
+            (mut out).push(37 as byte)
+            continue
+        }
+        let arg = child(program, at, arg_i)
+        arg_i += 1
+        let ak = program.nodes[arg].kind
+        if letter == 115 {
+            if ak == parse.FIELD {
+                var fi = const_field_index(program, m, arg)
+                if fi < 0 {
+                    var none = List[byte]()
+                    fi = field_number(program, mut m, mut none, mut s, arg)?
+                }
+                if fi == 0 {
+                    if m.recs[0].stale {
+                        record.whole_fmt(
+                            mut m.recs[0],
+                            m.ofs,
+                            m.fmts,
+                            1,
+                            mut m.works[0],
+                            mut m.writers[0],
+                        )
+                    }
+                    if m.recs[0].kind == record.NUMBER {
+                        let x = m.recs[0].number
+                        form.put_spec_num(
+                            mut m.writers[0],
+                            mut m.works[0],
+                            mut out,
+                            x,
+                            m.plans,
+                            pid,
+                            j,
+                            m.fmts,
+                            1,
+                        )
+                    } else if m.recs[0].apart {
+                        form.put_spec_slice(
+                            mut out,
+                            m.recs[0].text,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                            m.plans,
+                            pid,
+                            j,
+                        )
+                    } else {
+                        form.put_spec_slice(
+                            mut out,
+                            m.recs[0].chunk,
+                            m.recs[0].lo,
+                            m.recs[0].hi,
+                            m.plans,
+                            pid,
+                            j,
+                        )
+                    }
+                } else if !record.has(mut m.recs[0], fi, mut s) {
+                    form.put_spec_slice(mut out, m.ofs, 0, 0, m.plans, pid, j)
+                } else if m.recs[0].kinds.len >= fi && m.recs[0].kinds[fi - 1] == record.NUMBER {
+                    let x = m.recs[0].numbers[fi - 1]
+                    form.put_spec_num(
+                        mut m.writers[0],
+                        mut m.works[0],
+                        mut out,
+                        x,
+                        m.plans,
+                        pid,
+                        j,
+                        m.fmts,
+                        1,
+                    )
+                } else {
+                    let start = m.recs[0].starts[fi - 1]
+                    let end = m.recs[0].ends[fi - 1]
+                    if start < 0 {
+                        form.put_spec_slice(
+                            mut out,
+                            m.recs[0].pool,
+                            -start - 1,
+                            end,
+                            m.plans,
+                            pid,
+                            j,
+                        )
+                    } else if m.recs[0].apart {
+                        form.put_spec_slice(mut out, m.recs[0].text, start, end, m.plans, pid, j)
+                    } else {
+                        form.put_spec_slice(mut out, m.recs[0].chunk, start, end, m.plans, pid, j)
+                    }
+                }
+            } else if ak == parse.STRING {
+                let sid = program.nodes[arg].value
+                form.put_spec_slice(
+                    mut out,
+                    program.pools.strings[sid],
+                    0,
+                    program.pools.strings[sid].len,
+                    m.plans,
+                    pid,
+                    j,
+                )
+            } else if ak == parse.NAME {
+                let slot = slot_at(m.slots, m.frame, arg)
+                if m.roles[slot] == NF && !nf_kept(mut m, mut s) {
+                    let x = record.count(mut m.recs[0], mut s) as f64
+                    form.put_spec_num(
+                        mut m.writers[0],
+                        mut m.works[0],
+                        mut out,
+                        x,
+                        m.plans,
+                        pid,
+                        j,
+                        m.fmts,
+                        1,
+                    )
+                } else {
+                    let kind = m.kinds[slot]
+                    if kind == record.TEXT || kind == record.INPUT {
+                        form.put_spec_slice(
+                            mut out,
+                            m.texts[slot],
+                            0,
+                            m.texts[slot].len,
+                            m.plans,
+                            pid,
+                            j,
+                        )
+                    } else if kind == record.NUMBER {
+                        let x = m.numbers[slot]
+                        form.put_spec_num(
+                            mut m.writers[0],
+                            mut m.works[0],
+                            mut out,
+                            x,
+                            m.plans,
+                            pid,
+                            j,
+                            m.fmts,
+                            1,
+                        )
+                    } else {
+                        scalar(program, mut m, slot, program.nodes[arg].line)?
+                        form.put_spec_slice(mut out, m.ofs, 0, 0, m.plans, pid, j)
+                    }
+                }
+            } else {
+                var none = List[byte]()
+                var tmp = List[byte]()
+                append(program, mut m, mut none, mut s, arg, mut tmp, false)?
+                form.put_spec_slice(mut out, tmp, 0, tmp.len, m.plans, pid, j)
+            }
+        } else if letter == 99 {
+            var none = List[byte]()
+            let v = value(program, mut m, mut none, mut s, arg)?
+            form.put_spec_value(
+                mut m.writers[0],
+                mut m.works[0],
+                mut out,
+                v,
+                m.plans,
+                pid,
+                j,
+                m.fmts,
+                1,
+            )
+        } else {
+            var x = 0.0
+            if ak == parse.FIELD {
+                let cfi = const_field_index(program, m, arg)
+                if cfi > 0 {
+                    x = record.number(mut m.recs[0], cfi, mut s)
+                } else if cfi == 0 {
+                    x = field_worth(mut m, mut s, 0)?
+                } else {
+                    var none = List[byte]()
+                    x = number(program, mut m, mut none, mut s, arg)?
+                }
+            } else if ak == parse.NUMBER {
+                x = m.constants[program.nodes[arg].value]
+            } else if ak == parse.NAME {
+                x = variable_number(
+                    program,
+                    mut m,
+                    mut s,
+                    slot_at(m.slots, m.frame, arg),
+                    program.nodes[arg].line,
+                )?
+            } else {
+                var none = List[byte]()
+                x = number(program, mut m, mut none, mut s, arg)?
+            }
+            form.put_spec_num(
+                mut m.writers[0],
+                mut m.works[0],
+                mut out,
+                x,
+                m.plans,
+                pid,
+                j,
+                m.fmts,
+                1,
+            )
+        }
+    }
+    let tlo = m.plans[pid].lit_lo[nspecs]
+    let thi = m.plans[pid].lit_hi[nspecs]
+    if tlo < thi { record.put_range(mut out, m.plans[pid].text, tlo, thi) }
+    if program.nodes[at].kind != parse.PRINTF { s.bytes += out.len - had }
 }
 
 // What `printf` and `sprintf` write: the first of `count` items is the format.
@@ -4440,6 +4851,10 @@ fn format_items(
         let name = if program.nodes[at].kind == parse.PRINTF then "printf" else "sprintf"
         fatal(mut m, line, "{name}: no arguments")?
     }
+    if m.pure_args[at] {
+        let pid = m.plan_of[program.nodes[child(program, at, 0)].value]
+        if pid >= 0 { return format_fast_direct(program, mut m, mut s, at, pid, mut out)? }
+    }
     var text = List[byte]()
     append(program, mut m, mut output, mut s, child(program, at, 0), mut text, false)?
     var values = List[form.Value]()
@@ -4449,7 +4864,7 @@ fn format_items(
     m.line = line
     let had = out.len
     let how = form.put_fmt(mut m.writers[0], mut m.works[0], mut out, text, values, m.fmts, 1)
-    s.bytes += out.len - had
+    if program.nodes[at].kind != parse.PRINTF { s.bytes += out.len - had }
     if how != form.DONE { ran_short(mut m, text, how)? }
 }
 
@@ -4467,6 +4882,17 @@ fn print_statement(
     let count = program.nodes[at].count
     if way == 0 && !m.loud[at] {
         let mark = out.len
+        if program.nodes[at].kind == parse.PRINTF && m.pure_args[at] {
+            let pid = m.plan_of[program.nodes[child(program, at, 0)].value]
+            if pid >= 0 {
+                format_fast_direct(program, mut m, mut s, at, pid, mut out) else |_| {
+                    while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
+                    return halt
+                }
+                if out.len >= FULL || m.live { flush(mut m, mut out)? }
+                return
+            }
+        }
         // Nothing here touches this one.
         var none = List[byte]()
         print_items(program, mut m, mut none, mut s, at, count, mut out) else |_| {
@@ -4776,6 +5202,33 @@ fn statement(
     if kind == parse.EXPRESSION {
         let expression = child(program, at, 0)
         if m.grows[expression] && grow(program, mut m, mut out, mut s, expression)? { return GO }
+        let ek = program.nodes[expression].kind
+        if ek == parse.BEFORE || ek == parse.AFTER {
+            let _dropped = stepped(program, mut m, mut out, mut s, expression)?
+            return GO
+        }
+        if ek == parse.ASSIGN && program.nodes[child(program, expression, 1)].kind != parse.ASSIGN {
+            let op = program.nodes[expression].value
+            if op != 0 {
+                let rhs = number(program, mut m, mut out, mut s, child(program, expression, 1))?
+                let place = target(program, mut m, mut out, mut s, child(program, expression, 0))?
+                let line = program.nodes[expression].line
+                let old = place_number(program, mut m, mut s, place, line)?
+                let res = calculate(mut m, op, old, rhs, line, true)?
+                assign_number(program, mut m, mut s, place, res, line)?
+                return GO
+            }
+            let rhs_node = child(program, expression, 1)
+            let rk = program.nodes[rhs_node].kind
+            let num_rhs = surely_number(program, m.roles, m.kinds, m.slots, m.frame, rhs_node) ||
+                rk == parse.BUILTIN && m.functions[program.nodes[rhs_node].value] < SUBSTR
+            if num_rhs {
+                let rhs = number(program, mut m, mut out, mut s, rhs_node)?
+                let place = target(program, mut m, mut out, mut s, child(program, expression, 0))?
+                assign_number(program, mut m, mut s, place, rhs, program.nodes[expression].line)?
+                return GO
+            }
+        }
         let _dropped = value(program, mut m, mut out, mut s, expression)?
         return GO
     }
@@ -5049,7 +5502,7 @@ fn one_item(
     }
     // A pattern alone prints the record.
     append_field(mut m, mut s, 0, mut out, true)?
-    append_bytes(mut out, m.ors)
+    if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
     if out.len >= FULL { flush(mut m, mut out)? }
     GO
 }
@@ -5075,11 +5528,127 @@ const TURN: int = 1024
 
 const TURN_BYTES: int = 4194304
 
+// Whether an END block reads the last record's fields, NF, or calls user functions.
+fn end_reads_record(program: parse.Program, m: Machine) -> bool {
+    let begins = beginnings(program)
+    for item in program.items {
+        if program.nodes[item].kind != parse.END { continue }
+        for at in begins[item]..item + 1 {
+            let kind = program.nodes[at].kind
+            if kind == parse.FIELD ||
+                kind == parse.GETLINE ||
+                kind == parse.CALL ||
+                kind == parse.REGEX {
+                return true
+            }
+            if kind == parse.NAME && m.roles[program.nodes[at].value] == NF { return true }
+            if kind == parse.PRINT {
+                let items_n = program.nodes[at].count -
+                    (if program.nodes[at].value != 0 then 1 else 0)
+                if items_n == 0 { return true }
+            }
+            if kind == parse.BUILTIN {
+                let f = m.functions[program.nodes[at].value]
+                if f == LENGTH && program.nodes[at].count == 0 { return true }
+                if f == SUB || f == GSUB || f == GENSUB || f == MATCH { return true }
+            }
+        }
+    }
+    false
+}
+
+// Fast SIMD record counting when the program has no per-record rules and END never inspects
+// $0, fields, or NF.
+fn count_records_fast(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {halt} {
+    var s = pattern.spaces()
+    while open_next(program, mut m, mut out, mut s)? {
+        if m.recs[0].record_mode != record.BYTE {
+            // A command-line RS assignment switched away from single-byte RS.
+            var more = true
+            var none = List[byte]()
+            while more {
+                region turn {
+                    var ts = pattern.spaces()
+                    var left = TURN
+                    while more && left > 0 {
+                        left -= 1
+                        more = read_main(
+                            program,
+                            mut m,
+                            mut out,
+                            mut ts,
+                            false,
+                            mut none,
+                        ) else |e| match e {
+                            io => {
+                                let name = str_from_utf8(m.texts[m.file_at]) else "?"
+                                stop(mut m, "{name} cannot be read")?
+                                return halt
+                            },
+                            halt => return halt,
+                        }
+                    }
+                }
+            }
+            return GO
+        }
+        let delim = m.recs[0].record_byte
+        let fd = m.recs[0].fd
+        var file_nr = 0
+        var had_any = false
+        var last_byte = delim
+        var eof_hit = false
+        while !eof_hit {
+            region chunk_read {
+                let got = fs_read_chunk(fd, 65536) else |e| match e {
+                    eof => {
+                        eof_hit = true
+                        List[byte]()
+                    },
+                    io => {
+                        let name = str_from_utf8(m.texts[m.file_at]) else "?"
+                        stop(mut m, "{name} cannot be read")?
+                        return halt
+                    },
+                }
+                if got.len > 0 {
+                    had_any = true
+                    file_nr += bytes_count(got, delim)
+                    last_byte = got[got.len - 1]
+                }
+            }
+        }
+        if had_any && last_byte != delim { file_nr += 1 }
+        m.fnr = file_nr as f64
+        m.nr += file_nr as f64
+        if m.nr_at >= 0 {
+            m.kinds[m.nr_at] = record.NUMBER
+            m.numbers[m.nr_at] = m.nr
+        }
+        if m.fnr_at >= 0 {
+            m.kinds[m.fnr_at] = record.NUMBER
+            m.numbers[m.fnr_at] = m.fnr
+        }
+        m.reading = false
+        record.finish(mut m.recs[0])
+    }
+    GO
+}
+
 // Read records and run the rules on each. A turn's region holds what its records
 // make and need no longer, and frees it at the turn's end; what lasts, the
 // record, the variables and the output, is kept in buffers of the machine's own
 // that are emptied and filled again.
 fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {halt} {
+    if !m.reading &&
+        m.recs[0].record_mode == record.BYTE &&
+        m.rt_at < 0 &&
+        !has_item(program, parse.RULE) &&
+        !has_item(program, parse.BEGINFILE) &&
+        !has_item(program, parse.ENDFILE) &&
+        !end_reads_record(program, m) {
+        return count_records_fast(program, mut m, mut out)?
+    }
     var more = true
     var code = GO
     while more {
