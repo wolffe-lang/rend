@@ -3247,6 +3247,7 @@ fn vm_op_set_f_r(
     let fi = checked_field_index(mut m, fx, line)?
     let v = vm_reg_to_value(m.vms[0], bp + b)
     if fi == 0 {
+        m.line = line
         let text = text_of(mut m, v)?
         record.set_whole(mut m.recs[0], text, v.kind, v.number)
     } else {
