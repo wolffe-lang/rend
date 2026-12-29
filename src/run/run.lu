@@ -4552,6 +4552,13 @@ fn const_field_index(program: parse.Program, m: Machine, arg: int) -> int {
     -1
 }
 
+// Whether a `print` argument is a pure leaf that cannot mutate OFS, ORS, OFMT, or fields.
+fn pure_print_arg(program: parse.Program, m: Machine, arg: int) -> bool {
+    let k = program.nodes[arg].kind
+    if k == parse.STRING || k == parse.NUMBER || k == parse.NAME { return true }
+    k == parse.FIELD && const_field_index(program, m, arg) >= 0
+}
+
 // The items of a `print` as they are written, into `line`.
 fn print_items(
     program: parse.Program,
@@ -4580,22 +4587,50 @@ fn print_items(
         } else {
             append_field(mut m, mut s, 0, mut line, true)?
         }
+        if m.ors.len == 1 { (mut line).push(m.ors[0]) } else { append_bytes(mut line, m.ors) }
+        return
     }
-    let one_ofs = m.ofs.len == 1
-    let ofs_b = if one_ofs then m.ofs[0] else 0 as byte
-    for i in 0..count {
-        if i > 0 {
-            if one_ofs { (mut line).push(ofs_b) } else { append_bytes(mut line, m.ofs) }
-        }
-        let arg = child(program, at, i)
-        if program.nodes[arg].kind == parse.FIELD {
-            let cfi = const_field_index(program, m, arg)
-            if cfi >= 0 {
-                append_field(mut m, mut s, cfi, mut line, true)?
-                continue
+    var all_pure = count == 1
+    if !all_pure {
+        all_pure = true
+        for i in 0..count {
+            if !pure_print_arg(program, m, child(program, at, i)) {
+                all_pure = false
+                break
             }
         }
-        append(program, mut m, mut output, mut s, arg, mut line, true)?
+    }
+    if all_pure {
+        let one_ofs = m.ofs.len == 1
+        let ofs_b = if one_ofs then m.ofs[0] else 0 as byte
+        for i in 0..count {
+            if i > 0 {
+                if one_ofs { (mut line).push(ofs_b) } else { append_bytes(mut line, m.ofs) }
+            }
+            let arg = child(program, at, i)
+            if program.nodes[arg].kind == parse.FIELD {
+                let cfi = const_field_index(program, m, arg)
+                if cfi >= 0 {
+                    append_field(mut m, mut s, cfi, mut line, true)?
+                    continue
+                }
+            }
+            append(program, mut m, mut output, mut s, arg, mut line, true)?
+        }
+    } else {
+        // Evaluate all arguments left-to-right before formatting with the resulting OFS/OFMT.
+        var values = List[form.Value]()
+        for i in 0..count {
+            (mut values).push(value(program, mut m, mut output, mut s, child(program, at, i))?)
+        }
+        let one_ofs = m.ofs.len == 1
+        let ofs_b = if one_ofs then m.ofs[0] else 0 as byte
+        for i in 0..count {
+            if i > 0 {
+                if one_ofs { (mut line).push(ofs_b) } else { append_bytes(mut line, m.ofs) }
+            }
+            append_value(mut m, values[i], mut line, true)?
+        }
     }
     if m.ors.len == 1 { (mut line).push(m.ors[0]) } else { append_bytes(mut line, m.ors) }
 }
