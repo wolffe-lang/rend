@@ -171,6 +171,8 @@ fn main() {
     assert(pbytes < 1024, "printf allocated per-call Value/string buffers")
 
     // length(var) reads string length directly without copying the string.
+    // Copying the 4,000-byte string charges >= 4,000 bytes on every tier (4,064 on checked
+    // up to 9,088 on native/lupin), while reading `.len` directly stays well under 1,000 bytes.
     let lraw = parse.program("BEGIN {{ n = length(s) }}".bytes())
     let lprog = steps.lower_program(take lraw)
     var lm = run.new(lprog, "awk")
@@ -193,12 +195,26 @@ fn main() {
     assert(lbytes * 4 < big_s.len, "length(var) copied string bytes")
 
     // Array lookup by a field slice (`c[$1]++`) hashes in place without copying key bytes.
+    // Calibrate against a 1-iteration run on the same tier so each machine gets its own tight
+    // bound (`obytes + 256`: 368 checked, 1,536 native/release, 1,760 lupin; 99 extra lookups
+    // charge 0 extra bytes on head vs 1,500..8,144 extra bytes on a copying lookup).
+    let oraw = parse.program("BEGIN {{ c[$1]++ }}".bytes())
+    let oprog = steps.lower_program(take oraw)
+    var om = run.new(oprog, "awk")
+    assert(run.prepare(oprog, mut om) == 0)
+    var word100 = List[byte]()
+    for _ in 0..100 { (mut word100).push(120 as byte) }
+    record.set_whole(mut om.recs[0], copy word100, record.INPUT, 0.0)
+    var oout = List[byte]()
+    var obytes = 0
+    region one_word_probe {
+        run.run(oprog, mut om, mut oout) else |_| { assert(false, "one word lookup failed") }
+        obytes = region_bytes(one_word_probe)
+    }
     let wraw = parse.program("BEGIN {{ for (i = 0; i < 100; i++) c[$1]++ }}".bytes())
     let wprog = steps.lower_program(take wraw)
     var wm = run.new(wprog, "awk")
     assert(run.prepare(wprog, mut wm) == 0)
-    var word100 = List[byte]()
-    for _ in 0..100 { (mut word100).push(120 as byte) }
     record.set_whole(mut wm.recs[0], word100, record.INPUT, 0.0)
     var wout = List[byte]()
     var wbytes = 0
@@ -206,7 +222,7 @@ fn main() {
         run.run(wprog, mut wm, mut wout) else |_| { assert(false, "word lookup failed") }
         wbytes = region_bytes(word_probe)
     }
-    assert(wbytes < 2048, "c[$1]++ allocated and copied key bytes on each lookup")
+    assert(wbytes < obytes + 256, "c[$1]++ allocated and copied key bytes on each lookup")
 
     // Dense non-negative integer keys avoid ASCII key serialization and hash buckets.
     let isrc = "BEGIN {{ for (i = 0; i < 200; i++) a[i] = i; for (i = 0; i < 200; i++) s += a[i] }}"
