@@ -88,9 +88,10 @@ pub struct Record {
     /// BYTE, PARAGRAPHS or PATTERN, and the byte.
     record_mode: int,
     record_byte: byte,
-    /// The separators that are patterns, and which of them each kind is now. Their
-    /// search buffers are a turn's, in Spaces, at the same places.
+    /// The separators that are patterns, and which of them each kind is now. Persistent
+    /// workspaces sit in `sep_ws`, with turn-local fallback in Spaces.
     patterns: List[pattern.Pattern],
+    sep_ws: List[re.Workspace],
     field_pattern: int,
     record_pattern: int,
     /// The byte before the next record, or -1 at the start of the input, where
@@ -137,6 +138,7 @@ pub fn new() -> Record {
         record_mode: BYTE,
         record_byte: 10 as byte,
         patterns: List[pattern.Pattern](),
+        sep_ws: List[re.Workspace](),
         field_pattern: 0,
         record_pattern: 0,
         previous: -1,
@@ -162,6 +164,26 @@ fn copy_range(mut out: List[byte], from: List[byte], lo: int, hi: int) {
         (mut out).push(from[i])
         i += 1
     }
+}
+
+/// Append bytes lo..hi of `from` to `out`.
+pub fn put_range(mut out: List[byte], from: List[byte], lo: int, hi: int) {
+    copy_range(mut out, from, lo, hi)
+}
+
+/// Ensure separator patterns have persistent workspaces and keep learnt DFA states.
+pub fn sync_ws(mut r: Record) {
+    while r.sep_ws.len < r.patterns.len {
+        let idx = r.sep_ws.len
+        let w = re.workspace_new(r.patterns[idx].regex)
+        (mut r.sep_ws).push(copy w)
+    }
+    for i in 0..r.sep_ws.len { re.workspace_next_read(mut r.sep_ws[i]) }
+}
+
+/// Keep learnt DFA states on existing separator workspaces without allocating new ones.
+pub fn next_read_ws(mut r: Record) {
+    for i in 0..r.sep_ws.len { re.workspace_next_read(mut r.sep_ws[i]) }
 }
 
 // Runs of bytes that are no blank, tab or newline, from `from` until `want`
@@ -304,12 +326,41 @@ pub fn pieces_between(
     find_matches(text, 0, hi, p, mut w, mut o, who, mut starts, mut ends)
 }
 
+/// All the pieces of `text` between `patterns[k]`'s matches, without copying `Pattern`.
+pub fn pieces_between_in(
+    text: List[byte],
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    mut starts: List[int],
+    mut ends: List[int],
+) {
+    pieces_between(text, patterns[k], mut w, mut o, mut starts, mut ends)
+}
+
+fn find_matches_in(
+    bytes: List[byte],
+    lo: int,
+    hi: int,
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    who: int,
+    mut starts: List[int],
+    mut ends: List[int],
+) {
+    find_matches(bytes, lo, hi, patterns[k], mut w, mut o, who, mut starts, mut ends)
+}
+
 // Find fields until `want` are known or there are no more.
 fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
     if r.next < 0 || r.starts.len >= want { return }
     if r.field_mode == PATTERN {
         let k = r.field_pattern
-        pattern.ready(mut s.separators, r.patterns, k)
+        let persist = k < r.sep_ws.len
+        if !persist { pattern.ready(mut s.separators, r.patterns, k) }
         let b = r.patterns[k].terminator
         let cross = if r.apart {
             pattern.holds_in(r.text, b, r.lo, r.hi)
@@ -317,30 +368,60 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
             chunk_holds(mut r, b, r.lo, r.lo, r.hi)
         }
         let who = if r.apart {
-            pattern.stand_in(mut s.others, r.patterns[k], r.text, r.lo, r.hi, cross)
+            pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.text, r.lo, r.hi, cross)
         } else {
-            pattern.stand_in(mut s.others, r.patterns[k], r.chunk, r.lo, r.hi, cross)
+            pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.chunk, r.lo, r.hi, cross)
         }
-        if r.apart {
-            find_matches(
+        if persist {
+            if r.apart {
+                find_matches_in(
+                    r.text,
+                    r.lo,
+                    r.hi,
+                    r.patterns,
+                    k,
+                    mut r.sep_ws[k],
+                    mut s.other_box[0],
+                    who,
+                    mut r.starts,
+                    mut r.ends,
+                )
+            } else {
+                find_matches_in(
+                    r.chunk,
+                    r.lo,
+                    r.hi,
+                    r.patterns,
+                    k,
+                    mut r.sep_ws[k],
+                    mut s.other_box[0],
+                    who,
+                    mut r.starts,
+                    mut r.ends,
+                )
+            }
+        } else if r.apart {
+            find_matches_in(
                 r.text,
                 r.lo,
                 r.hi,
-                r.patterns[k],
+                r.patterns,
+                k,
                 mut s.separators[k],
-                mut s.others,
+                mut s.other_box[0],
                 who,
                 mut r.starts,
                 mut r.ends,
             )
         } else {
-            find_matches(
+            find_matches_in(
                 r.chunk,
                 r.lo,
                 r.hi,
-                r.patterns[k],
+                r.patterns,
+                k,
                 mut s.separators[k],
-                mut s.others,
+                mut s.other_box[0],
                 who,
                 mut r.starts,
                 mut r.ends,
@@ -471,6 +552,18 @@ pub fn whole(
     r.kind = TEXT
 }
 
+/// Make the record's text again when a field has changed, reading `f` from `fmts[idx]`.
+pub fn whole_fmt(
+    mut r: Record,
+    ofs: List[byte],
+    fmts: List[digits.Format],
+    idx: int,
+    mut w: digits.Work,
+    mut writer: form.Writer,
+) {
+    whole(mut r, ofs, fmts[idx], mut w, mut writer)
+}
+
 /// Add the record to `out`; `whole` has made it.
 pub fn put_whole(r: Record, mut out: List[byte]) {
     if r.apart {
@@ -516,6 +609,18 @@ pub fn matched(
         let cross = chunk_holds(mut r, p.terminator, r.lo, start, end)
         pattern.matches(p, mut w, mut o, r.chunk, start, end, cross)
     }
+}
+
+/// Whether `patterns[k]` matches field `i`, reading `Pattern` from the list without copying.
+pub fn matched_in(
+    mut r: Record,
+    i: int,
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+) -> bool {
+    matched(mut r, i, patterns[k], mut w, mut o)
 }
 
 /// What field `i` is; `has` has found it.
@@ -743,11 +848,26 @@ fn separated(
     pattern.solid_next(p, mut w, mut o, who, bytes, lo, hi, from)?
 }
 
+fn separated_in(
+    bytes: List[byte],
+    from: int,
+    hi: int,
+    first: bool,
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    who: int,
+) -> re.Span ! {none} {
+    separated(bytes, from, hi, first, patterns[k], mut w, mut o, who)?
+}
+
 // Read a record that ends at a match of a pattern. A match that reaches the end
 // of what is read may be longer, or none, with more; so more is read first.
 fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
     let k = r.record_pattern
-    pattern.ready(mut s.separators, r.patterns, k)
+    let persist = k < r.sep_ws.len
+    if !persist { pattern.ready(mut s.separators, r.patterns, k) }
     if r.at == r.filled && !refill(mut r)? { return false }
     let first = r.previous < 0
     let b = r.patterns[k].terminator
@@ -755,17 +875,40 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
         let from = r.at
         let low = if first then from else from - 1
         let cross = chunk_holds(mut r, b, low, low, r.filled)
-        let who = pattern.stand_in(mut s.others, r.patterns[k], r.chunk, low, r.filled, cross)
-        let span = separated(
+        let who = pattern.stand_in_at(
+            mut s.other_box[0],
+            r.patterns,
+            k,
             r.chunk,
-            from,
+            low,
             r.filled,
-            first,
-            r.patterns[k],
-            mut s.separators[k],
-            mut s.others,
-            who,
-        ) else re.Span { lo: -1, hi: -1 }
+            cross,
+        )
+        let span = if persist {
+            separated_in(
+                r.chunk,
+                from,
+                r.filled,
+                first,
+                r.patterns,
+                k,
+                mut r.sep_ws[k],
+                mut s.other_box[0],
+                who,
+            ) else re.Span { lo: -1, hi: -1 }
+        } else {
+            separated_in(
+                r.chunk,
+                from,
+                r.filled,
+                first,
+                r.patterns,
+                k,
+                mut s.separators[k],
+                mut s.other_box[0],
+                who,
+            ) else re.Span { lo: -1, hi: -1 }
+        }
         if span.lo >= 0 && span.hi < r.filled {
             r.at = span.hi
             r.previous = r.chunk[span.hi - 1] as int
@@ -798,17 +941,40 @@ fn next_matched(mut r: Record, mut s: pattern.Spaces) -> bool ! {io} {
         }
         searched = r.text.len
         let cross = pattern.holds_in(r.text, b, 0, r.text.len)
-        let who = pattern.stand_in(mut s.others, r.patterns[k], r.text, 0, r.text.len, cross)
-        let found = separated(
+        let who = pattern.stand_in_at(
+            mut s.other_box[0],
+            r.patterns,
+            k,
             r.text,
-            skip,
+            0,
             r.text.len,
-            first,
-            r.patterns[k],
-            mut s.separators[k],
-            mut s.others,
-            who,
-        ) else re.Span { lo: -1, hi: -1 }
+            cross,
+        )
+        let found = if persist {
+            separated_in(
+                r.text,
+                skip,
+                r.text.len,
+                first,
+                r.patterns,
+                k,
+                mut r.sep_ws[k],
+                mut s.other_box[0],
+                who,
+            ) else re.Span { lo: -1, hi: -1 }
+        } else {
+            separated_in(
+                r.text,
+                skip,
+                r.text.len,
+                first,
+                r.patterns,
+                k,
+                mut s.separators[k],
+                mut s.other_box[0],
+                who,
+            ) else re.Span { lo: -1, hi: -1 }
+        }
         if found.lo >= 0 && (found.hi < r.text.len || ended) {
             // What follows it is still in the last chunk, or is kept.
             let rest = r.text.len - found.hi

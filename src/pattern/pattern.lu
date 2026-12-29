@@ -59,7 +59,7 @@ pub struct Spaces {
     /// Patterns made from strings while running, and theirs.
     made: List[Pattern],
     beside: List[re.Workspace],
-    others: Others,
+    other_box: List[Others],
     /// Patterns taken apart into their groups, and which they are.
     apart: List[short.Groups],
     apart_of: List[int],
@@ -87,7 +87,7 @@ pub fn spaces() -> Spaces {
         separators: List[re.Workspace](),
         made: List[Pattern](),
         beside: List[re.Workspace](),
-        others: others(),
+        other_box: [others()],
         apart: List[short.Groups](),
         apart_of: List[int](),
         bytes: 0,
@@ -886,4 +886,85 @@ pub fn take_apart(
     (mut apart).push(short.groups_of(p.spelled, p.shorts, p.opens, p.folds))
     (mut apart_of).push(k)
     apart.len - 1
+}
+
+/// Whether `patterns[k]` matches anywhere in bytes lo..hi, reading from the list without copying.
+pub fn matches_in(
+    patterns: List[Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: Others,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    cross: bool,
+) -> bool {
+    matches(patterns[k], mut w, mut o, text, lo, hi, cross)
+}
+
+/// The leftmost, longest match of `patterns[k]` in bytes lo..hi, without copying `Pattern`.
+pub fn find_in(
+    patterns: List[Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: Others,
+    text: List[byte],
+    lo: int,
+    hi: int,
+) -> re.Span ! {none} {
+    find(patterns[k], mut w, mut o, text, lo, hi)?
+}
+
+/// Whether `patterns[k]` holds a non-empty match in bytes lo..hi, without copying `Pattern`.
+pub fn solid_begin_in(
+    patterns: List[Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: Others,
+    who: int,
+    text: List[byte],
+    lo: int,
+    hi: int,
+) -> bool {
+    solid_begin(patterns[k], mut w, mut o, who, text, lo, hi)
+}
+
+/// The next match of `patterns[k]` from `from` on, without copying `Pattern`.
+pub fn find_from_in(
+    patterns: List[Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: Others,
+    who: int,
+    any: bool,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    from: int,
+) -> re.Span ! {none} {
+    find_from(patterns[k], mut w, mut o, who, any, text, lo, hi, from)?
+}
+
+/// Stand-in lookup for `patterns[k]`, without copying `Pattern`.
+pub fn stand_in_at(
+    mut o: Others,
+    patterns: List[Pattern],
+    k: int,
+    text: List[byte],
+    lo: int,
+    hi: int,
+    cross: bool,
+) -> int {
+    stand_in(mut o, patterns[k], text, lo, hi, cross)
+}
+
+/// Take apart `patterns[k]` into its groups without copying `Pattern`.
+pub fn take_apart_in(
+    mut apart: List[short.Groups],
+    mut apart_of: List[int],
+    patterns: List[Pattern],
+    k: int,
+    id: int,
+) -> int {
+    take_apart(mut apart, mut apart_of, patterns[k], id)
 }

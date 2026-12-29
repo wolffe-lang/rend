@@ -496,3 +496,29 @@ pub fn number(
     (mut values).push(Value { kind: NUMBER, number: x, text: List[byte]() })
     put(mut f, mut w, mut out, by.text, values, convfmt)
 }
+
+/// Write `values` by format `text`, reading `convfmt` from `fmts[idx]` without copying it.
+pub fn put_fmt(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    text: List[byte],
+    values: List[Value],
+    fmts: List[digits.Format],
+    idx: int,
+) -> int {
+    put(mut f, mut w, mut out, text, values, fmts[idx])
+}
+
+/// Write a number by `fmts[by_idx]`, using `fmts[conv_idx]` for `%s` without copying.
+pub fn number_fmt(
+    mut f: Writer,
+    mut w: digits.Work,
+    mut out: List[byte],
+    x: f64,
+    fmts: List[digits.Format],
+    by_idx: int,
+    conv_idx: int,
+) -> int {
+    number(mut f, mut w, mut out, x, fmts[by_idx], fmts[conv_idx])
+}

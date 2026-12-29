@@ -123,6 +123,7 @@ pub struct Machine {
     rlength_at: int,
     /// The patterns written in the program, and which of them each constant is.
     patterns: List[pattern.Pattern],
+    const_ws: List[re.Workspace],
     pattern_of: List[int],
     /// The same patterns for when a letter is either of its cases, or -1; and whether it is.
     folded_of: List[int],
@@ -149,16 +150,16 @@ pub struct Machine {
     classes_told: List[str],
     nr: f64,
     fnr: f64,
-    record: record.Record,
+    recs: List[record.Record],
     ofs: List[byte],
     ors: List[byte],
     subsep: List[byte],
-    ofmt: digits.Format,
-    convfmt: digits.Format,
-    work: digits.Work,
-    writer: form.Writer,
+    /// Output and conversion formats (0 = OFMT, 1 = CONVFMT), boxed to avoid value copies.
+    fmts: List[digits.Format],
+    works: List[digits.Work],
+    writers: List[form.Writer],
     /// The files and commands that are open.
-    streams: stream.Streams,
+    stream_box: List[stream.Streams],
     /// The program's line that is running, for a format that is at fault.
     line: int,
     /// Whether standard output is a terminal, where each line is written at once.
@@ -719,6 +720,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         rstart_at: -1,
         rlength_at: -1,
         patterns: List[pattern.Pattern](),
+        const_ws: List[re.Workspace](),
         pattern_of: List[int](),
         folded_of: List[int](),
         errors_said: 0,
@@ -733,15 +735,14 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         classes_told: List[str](),
         nr: 0.0,
         fnr: 0.0,
-        record: record.new(),
+        recs: [record.new()],
         ofs: " ".bytes(),
         ors: "\n".bytes(),
         subsep: [28 as byte],
-        ofmt: digits.format("%.6g".bytes()),
-        convfmt: digits.format("%.6g".bytes()),
-        work: digits.new(),
-        writer: form.new(),
-        streams: stream.new(),
+        fmts: [digits.format("%.6g".bytes()), digits.format("%.6g".bytes())],
+        works: [digits.new()],
+        writers: [form.new()],
+        stream_box: [stream.new()],
         line: 0,
         live: os_isatty(1) else false,
         loud: List[bool](),
@@ -769,9 +770,9 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         told: List[str](),
         tells: false,
     }
-    m.record.strict = program.strict
-    m.writer.strict = program.strict
-    m.streams.strict = program.strict
+    m.recs[0].strict = program.strict
+    m.writers[0].strict = program.strict
+    m.stream_box[0].strict = program.strict
     for raw in program.pools.raws { (mut m.constants).push(num.constant(raw, program.strict)) }
     for _ in program.items { (mut m.open).push(false) }
     for name in lex.builtins() { (mut m.functions).push(function_of(name)) }
@@ -1067,11 +1068,30 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         }
         escapes(mut m, n.letters, text, node.line)
         m.pattern_of[node.value] = m.patterns.len
-        (mut m.patterns).push(p)
+        let w = re.workspace_new(p.regex)
+        (mut m.const_ws).push(copy w)
+        (mut m.patterns).push(copy p)
     }
     // After a fault the rest are told of with it.
     if program.fault == lex.FINE { remarks(program, mut m, used.len) }
     0
+}
+
+// Allocate persistent workspaces outside any turn region and preserve learnt DFA states.
+fn sync_workspaces(mut m: Machine) {
+    while m.const_ws.len < m.patterns.len {
+        let idx = m.const_ws.len
+        let w = re.workspace_new(m.patterns[idx].regex)
+        (mut m.const_ws).push(copy w)
+    }
+    for i in 0..m.const_ws.len { re.workspace_next_read(mut m.const_ws[i]) }
+    record.sync_ws(mut m.recs[0])
+}
+
+// Preserve learnt DFA states across an inner turn without allocating into the outer region.
+fn next_read_workspaces(mut m: Machine) {
+    for i in 0..m.const_ws.len { re.workspace_next_read(mut m.const_ws[i]) }
+    record.next_read_ws(mut m.recs[0])
 }
 
 // Tell of what was found wrong or odd before that constant was read.
@@ -1574,10 +1594,11 @@ fn stepwise(
     m.at = start
     var code = follow(program, mut m, mut s, mut out)?
     while code == MORE {
+        next_read_workspaces(mut m)
         region turn {
             var inner = pattern.spaces()
             code = follow(program, mut m, mut inner, mut out)?
-            sound(mut m, inner.others.stuck)?
+            sound(mut m, inner.other_box[0].stuck)?
         }
     }
     while m.next.len > before.3 { forget(mut m) }
@@ -1722,26 +1743,26 @@ fn ran_short(mut m: Machine, text: List[byte], how: int) -> () ! {halt} {
 // Add a number's text, by OFMT when it is printed and CONVFMT otherwise.
 fn append_number(mut m: Machine, mut out: List[byte], x: f64, printed: bool) -> () ! {halt} {
     if printed {
-        if m.ofmt.known {
-            num.put(mut out, x, m.ofmt, mut m.work)
+        if m.fmts[0].known {
+            num.put_fmt(mut out, x, m.fmts, 0, mut m.works[0])
             return
         }
-        let how = form.number(mut m.writer, mut m.work, mut out, x, m.ofmt, m.convfmt)
+        let how = form.number_fmt(mut m.writers[0], mut m.works[0], mut out, x, m.fmts, 0, 1)
         if how != form.DONE {
-            let text = copy m.ofmt.text
+            let text = copy m.fmts[0].text
             ran_short(mut m, text, how)?
         }
         return
     }
-    if m.convfmt.known {
-        num.put(mut out, x, m.convfmt, mut m.work)
+    if m.fmts[1].known {
+        num.put_fmt(mut out, x, m.fmts, 1, mut m.works[0])
         return
     }
     // A string asked for by CONVFMT itself is written as at first.
     let plain = digits.format("%.6g".bytes())
-    let how = form.number(mut m.writer, mut m.work, mut out, x, m.convfmt, plain)
+    let how = form.number(mut m.writers[0], mut m.works[0], mut out, x, m.fmts[1], plain)
     if how != form.DONE {
-        let text = copy m.convfmt.text
+        let text = copy m.fmts[1].text
         ran_short(mut m, text, how)?
     }
 }
@@ -1769,26 +1790,38 @@ fn append_field(
     printed: bool,
 ) -> () ! {halt} {
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
-        if m.record.kind == record.NUMBER {
-            let x = m.record.number
-            append_number(mut m, mut out, x, printed)?
-        } else {
-            record.put_whole(m.record, mut out)
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
         }
-    } else if record.has(mut m.record, i, mut s) {
-        if record.kind_of(m.record, i) == record.NUMBER {
-            let x = record.number(mut m.record, i, mut s)
+        if m.recs[0].kind == record.NUMBER {
+            let x = m.recs[0].number
+            append_number(mut m, mut out, x, printed)?
+        } else if m.recs[0].apart {
+            record.put_range(mut out, m.recs[0].text, m.recs[0].lo, m.recs[0].hi)
+        } else {
+            record.put_range(mut out, m.recs[0].chunk, m.recs[0].lo, m.recs[0].hi)
+        }
+    } else if record.has(mut m.recs[0], i, mut s) {
+        if m.recs[0].kinds.len >= i && m.recs[0].kinds[i - 1] == record.NUMBER {
+            let x = m.recs[0].numbers[i - 1]
             append_number(mut m, mut out, x, printed)?
         } else {
-            record.put_field(m.record, i, mut out)
+            let start = m.recs[0].starts[i - 1]
+            let end = m.recs[0].ends[i - 1]
+            if start < 0 {
+                record.put_range(mut out, m.recs[0].pool, -start - 1, end)
+            } else if m.recs[0].apart {
+                record.put_range(mut out, m.recs[0].text, start, end)
+            } else {
+                record.put_range(mut out, m.recs[0].chunk, start, end)
+            }
         }
     }
 }
 
 // Whether NF still has the value it was assigned, not just that many fields.
 fn nf_kept(mut m: Machine, mut s: pattern.Spaces) -> bool {
-    m.nf_turn == m.record.turn && m.nf_count == record.count(mut m.record, mut s)
+    m.nf_turn == m.recs[0].turn && m.nf_count == record.count(mut m.recs[0], mut s)
 }
 
 fn append_variable(
@@ -1801,7 +1834,7 @@ fn append_variable(
     printed: bool,
 ) -> () ! {halt} {
     if m.roles[slot] == NF && !nf_kept(mut m, mut s) {
-        num.put_int(mut out, record.count(mut m.record, mut s))
+        num.put_int(mut out, record.count(mut m.recs[0], mut s))
         return
     }
     let kind = m.kinds[slot]
@@ -1974,7 +2007,7 @@ fn variable_number(
     line: int,
 ) -> f64 ! {halt} {
     if m.roles[slot] == NF && !nf_kept(mut m, mut s) {
-        return record.count(mut m.record, mut s) as f64
+        return record.count(mut m.recs[0], mut s) as f64
     }
     let kind = m.kinds[slot]
     if kind == record.TEXT || kind == record.INPUT {
@@ -1988,8 +2021,8 @@ fn variable_number(
 }
 
 fn field_worth(mut m: Machine, mut s: pattern.Spaces, i: int) -> f64 ! {halt} {
-    if i > 0 { return record.number(mut m.record, i, mut s) }
-    if m.record.kind == record.NUMBER && !m.record.stale { return m.record.number }
+    if i > 0 { return record.number(mut m.recs[0], i, mut s) }
+    if m.recs[0].kind == record.NUMBER && !m.recs[0].stale { return m.recs[0].number }
     var text = List[byte]()
     append_field(mut m, mut s, i, mut text, false)?
     num.parse(text, 0, text.len, m.strict)
@@ -2033,7 +2066,7 @@ fn wanted(
             (mut m.patterns).push(copy p)
         }
         let k = if m.folds then m.folded_of[raw] else m.pattern_of[raw]
-        pattern.ready(mut s.constants, m.patterns, k)
+        if k >= m.const_ws.len { pattern.ready(mut s.constants, m.patterns, k) }
         return k
     }
     var text = List[byte]()
@@ -2088,21 +2121,40 @@ fn spelled(mut m: Machine, mut s: pattern.Spaces, text: List[byte], line: int) -
     -s.made.len
 }
 
-fn matches(
-    patterns: List[pattern.Pattern],
-    mut s: pattern.Spaces,
-    k: int,
-    text: List[byte],
-) -> bool {
+fn matches(mut m: Machine, mut s: pattern.Spaces, k: int, text: List[byte]) -> bool {
     if k >= 0 {
-        let cross = pattern.crosses(patterns[k], text, 0, text.len)
-        pattern.matches(patterns[k], mut s.constants[k], mut s.others, text, 0, text.len, cross)
+        let cross = pattern.holds_in(text, m.patterns[k].terminator, 0, text.len)
+        if k < m.const_ws.len {
+            pattern.matches_in(
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                text,
+                0,
+                text.len,
+                cross,
+            )
+        } else {
+            pattern.matches_in(
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+                text,
+                0,
+                text.len,
+                cross,
+            )
+        }
     } else {
-        let cross = pattern.crosses(s.made[-1 - k], text, 0, text.len)
-        pattern.matches(
-            s.made[-1 - k],
-            mut s.beside[-1 - k],
-            mut s.others,
+        let idx = -1 - k
+        let cross = pattern.holds_in(text, s.made[idx].terminator, 0, text.len)
+        pattern.matches_in(
+            s.made,
+            idx,
+            mut s.beside[idx],
+            mut s.other_box[0],
             text,
             0,
             text.len,
@@ -2115,22 +2167,43 @@ fn matches(
 fn field_matches(mut m: Machine, mut s: pattern.Spaces, k: int, i: int) -> bool ! {halt} {
     var number = false
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
-        number = m.record.kind == record.NUMBER
-    } else if record.has(mut m.record, i, mut s) {
-        number = record.kind_of(m.record, i) == record.NUMBER
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
+        number = m.recs[0].kind == record.NUMBER
+    } else if record.has(mut m.recs[0], i, mut s) {
+        number = m.recs[0].kinds.len >= i && m.recs[0].kinds[i - 1] == record.NUMBER
     } else {
-        return matches(m.patterns, mut s, k, List[byte]())
+        return matches(mut m, mut s, k, List[byte]())
     }
     if number {
         var text = List[byte]()
         append_field(mut m, mut s, i, mut text, false)?
-        return matches(m.patterns, mut s, k, text)
+        return matches(mut m, mut s, k, text)
     }
     if k >= 0 {
-        record.matched(mut m.record, i, m.patterns[k], mut s.constants[k], mut s.others)
+        if k < m.const_ws.len {
+            record.matched_in(
+                mut m.recs[0],
+                i,
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+            )
+        } else {
+            record.matched_in(
+                mut m.recs[0],
+                i,
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+            )
+        }
     } else {
-        record.matched(mut m.record, i, s.made[-1 - k], mut s.beside[-1 - k], mut s.others)
+        let idx = -1 - k
+        record.matched_in(mut m.recs[0], i, s.made, idx, mut s.beside[idx], mut s.other_box[0])
     }
 }
 
@@ -2152,7 +2225,7 @@ fn match_operator(
     var text = List[byte]()
     append(program, mut m, mut output, mut s, left, mut text, false)?
     let k = wanted(program, mut m, mut output, mut s, right)?
-    matches(m.patterns, mut s, k, text) != negated
+    matches(mut m, mut s, k, text) != negated
 }
 
 // match(s, r): where the match starts, from 1, or 0; RSTART and RLENGTH too.
@@ -2168,12 +2241,34 @@ fn match_function(
     let k = wanted(program, mut m, mut output, mut s, child(program, at, 1))?
     let none = re.Span { lo: -1, hi: -2 }
     let span = if k >= 0 {
-        pattern.find(m.patterns[k], mut s.constants[k], mut s.others, text, 0, text.len) else none
+        if k < m.const_ws.len {
+            pattern.find_in(
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                text,
+                0,
+                text.len,
+            ) else none
+        } else {
+            pattern.find_in(
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+                text,
+                0,
+                text.len,
+            ) else none
+        }
     } else {
-        pattern.find(
-            s.made[-1 - k],
-            mut s.beside[-1 - k],
-            mut s.others,
+        let idx = -1 - k
+        pattern.find_in(
+            s.made,
+            idx,
+            mut s.beside[idx],
+            mut s.other_box[0],
             text,
             0,
             text.len,
@@ -2269,9 +2364,9 @@ fn doubt(mut m: Machine, before: str, x: f64, after: str, line: int) {
     var shown = List[byte]()
     let plain = digits.format("%g".bytes())
     if x - x == 0.0 {
-        digits.put(mut m.work, mut shown, plain, x)
+        digits.put(mut m.works[0], mut shown, plain, x)
     } else {
-        num.put(mut shown, x, plain, mut m.work)
+        num.put(mut shown, x, plain, mut m.works[0])
     }
     let text = str_from_utf8(shown) else "?"
     let where = place(m, line)
@@ -2611,6 +2706,20 @@ fn replace(
     count
 }
 
+fn replace_in(
+    patterns: List[pattern.Pattern],
+    k: int,
+    mut w: re.Workspace,
+    mut o: pattern.Others,
+    text: List[byte],
+    with: List[byte],
+    all: bool,
+    strict: bool,
+    mut out: List[byte],
+) -> int {
+    replace(patterns[k], mut w, mut o, text, with, all, strict, mut out)
+}
+
 // gensub(r, s, h) or gensub(r, s, h, t): the text with the matches `h` says replaced, all or
 // one of them, and nothing else changed.
 fn general(
@@ -2644,26 +2753,49 @@ fn general(
     }
     let hi = text.len
     let cross = if k >= 0 {
-        pattern.crosses(m.patterns[k], text, 0, hi)
+        pattern.holds_in(text, m.patterns[k].terminator, 0, hi)
     } else {
-        pattern.crosses(s.made[-1 - k], text, 0, hi)
+        pattern.holds_in(text, s.made[-1 - k].terminator, 0, hi)
     }
     var count: int = 0
     var copied = 0
     var from = 0
     var ended = -1
     let who = if k >= 0 {
-        pattern.stand_in(mut s.others, m.patterns[k], text, 0, hi, cross)
+        pattern.stand_in_at(mut s.other_box[0], m.patterns, k, text, 0, hi, cross)
     } else {
-        pattern.stand_in(mut s.others, s.made[-1 - k], text, 0, hi, cross)
+        pattern.stand_in_at(mut s.other_box[0], s.made, -1 - k, text, 0, hi, cross)
     }
     let any = if k >= 0 {
-        pattern.solid_begin(m.patterns[k], mut s.constants[k], mut s.others, who, text, 0, hi)
+        if k < m.const_ws.len {
+            pattern.solid_begin_in(
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                who,
+                text,
+                0,
+                hi,
+            )
+        } else {
+            pattern.solid_begin_in(
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+                who,
+                text,
+                0,
+                hi,
+            )
+        }
     } else {
-        pattern.solid_begin(s.made[-1 - k], mut s.beside[-1 - k], mut s.others, who, text, 0, hi)
+        let idx = -1 - k
+        pattern.solid_begin_in(s.made, idx, mut s.beside[idx], mut s.other_box[0], who, text, 0, hi)
     }
     while from <= hi && (which == 0 || count < which) {
-        let span = next_match(m.patterns, mut s, k, who, any, text, from) else { break }
+        let span = next_match(mut m, mut s, k, who, any, text, from) else { break }
         // Right behind another match, one that is empty is counted and not replaced for
         // `g`, as gsub does; by its number it can be.
         if which == 0 && span.lo == span.hi && span.lo == ended {
@@ -2687,7 +2819,7 @@ fn general(
 
 // The next match of pattern `k` from `from` on.
 fn next_match(
-    patterns: List[pattern.Pattern],
+    mut m: Machine,
     mut s: pattern.Spaces,
     k: int,
     who: int,
@@ -2696,10 +2828,25 @@ fn next_match(
     from: int,
 ) -> re.Span ! {none} {
     if k >= 0 {
-        return pattern.find_from(
-            patterns[k],
+        if k < m.const_ws.len {
+            return pattern.find_from_in(
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                who,
+                any,
+                text,
+                0,
+                text.len,
+                from,
+            )?
+        }
+        return pattern.find_from_in(
+            m.patterns,
+            k,
             mut s.constants[k],
-            mut s.others,
+            mut s.other_box[0],
             who,
             any,
             text,
@@ -2708,10 +2855,12 @@ fn next_match(
             from,
         )?
     }
-    pattern.find_from(
-        s.made[-1 - k],
-        mut s.beside[-1 - k],
-        mut s.others,
+    let idx = -1 - k
+    pattern.find_from_in(
+        s.made,
+        idx,
+        mut s.beside[idx],
+        mut s.other_box[0],
         who,
         any,
         text,
@@ -2766,7 +2915,7 @@ fn substitute(
     var where = 0
     var text = List[byte]()
     var kept = true
-    var stale = m.record.stale
+    var stale = m.recs[0].stale
     if program.nodes[at].count > 2 {
         let third = child(program, at, 2)
         let kind = program.nodes[third].kind
@@ -2782,9 +2931,9 @@ fn substitute(
             append_element(mut m, where, mut text, false)?
         } else if where >= 0 {
             // Naming a field past the last makes it, whether or not it changes.
-            stale = m.record.stale
-            if where > record.count(mut m.record, mut s) {
-                record.resize(mut m.record, where, mut s)
+            stale = m.recs[0].stale
+            if where > 0 && where > record.count(mut m.recs[0], mut s) {
+                record.resize(mut m.recs[0], where, mut s)
             }
             append_field(mut m, mut s, where, mut text, false)?
         } else {
@@ -2794,12 +2943,38 @@ fn substitute(
     }
     var out = List[byte]()
     let count = if k >= 0 {
-        replace(m.patterns[k], mut s.constants[k], mut s.others, text, with, all, m.strict, mut out)
+        if k < m.const_ws.len {
+            replace_in(
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                text,
+                with,
+                all,
+                m.strict,
+                mut out,
+            )
+        } else {
+            replace_in(
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+                text,
+                with,
+                all,
+                m.strict,
+                mut out,
+            )
+        }
     } else {
-        replace(
-            s.made[-1 - k],
-            mut s.beside[-1 - k],
-            mut s.others,
+        let idx = -1 - k
+        replace_in(
+            s.made,
+            idx,
+            mut s.beside[idx],
+            mut s.other_box[0],
             text,
             with,
             all,
@@ -2810,7 +2985,7 @@ fn substitute(
     s.bytes += text.len + out.len
     // Nothing replaced: a field that was made is there, and the record's text is not
     // put together again for it.
-    if count == 0 { m.record.stale = stale }
+    if count == 0 { m.recs[0].stale = stale }
     if kept && count > 0 {
         let v = form.Value { kind: record.TEXT, number: 0.0, text: out }
         assign(program, mut m, mut s, where, v, program.nodes[at].line)?
@@ -3022,10 +3197,11 @@ fn ask(
     enter(mut m, base, ASKED, program.starts[3 * item])
     var code = MORE
     while code == MORE {
+        next_read_workspaces(mut m)
         region turn {
             var inner = pattern.spaces()
             code = follow(program, mut m, mut inner, mut out)?
-            sound(mut m, inner.others.stuck)?
+            sound(mut m, inner.other_box[0].stuck)?
         }
     }
     m.line = line
@@ -3109,7 +3285,7 @@ fn bits(
         let x = number(program, mut m, mut output, mut s, child(program, at, i))?
         if function <= XOR && x < 0.0 {
             var shown = List[byte]()
-            digits.put(mut m.work, mut shown, digits.format("%g".bytes()), x)
+            digits.put(mut m.works[0], mut shown, digits.format("%g".bytes()), x)
             let text = str_from_utf8(shown) else "?"
             fatal(mut m, line, "{name}: argument {i + 1} negative value {text} is not allowed")?
         }
@@ -3146,7 +3322,7 @@ fn bits(
 // A number as `%f` writes it.
 fn six(mut m: Machine, x: f64) -> str {
     var out = List[byte]()
-    digits.put(mut m.work, mut out, digits.format("%.6f".bytes()), x)
+    digits.put(mut m.works[0], mut out, digits.format("%.6f".bytes()), x)
     str_from_utf8(out) else "?"
 }
 
@@ -3164,12 +3340,12 @@ fn split(
         fatal(mut m, line, "split: fourth argument is a gawk extension")?
     }
     let text = argument_text(program, mut m, mut output, mut s, at, 0)?
-    var mode = m.record.field_mode
-    var by = m.record.field_byte
+    var mode = m.recs[0].field_mode
+    var by = m.recs[0].field_byte
     var k = 0
     let own = program.nodes[at].count > 2
     // In a paragraph it goes by bytes all the same.
-    if mode == record.WHOLE && m.record.record_mode == record.PARAGRAPHS { mode = record.EACH }
+    if mode == record.WHOLE && m.recs[0].record_mode == record.PARAGRAPHS { mode = record.EACH }
     if own {
         let what = child(program, at, 2)
         if program.nodes[what].kind == parse.REGEX {
@@ -3195,31 +3371,59 @@ fn split(
     var ends = List[int]()
     let hi = text.len
     if hi > 0 && mode == record.PATTERN && !own {
-        k = m.record.field_pattern
-        pattern.ready(mut s.separators, m.record.patterns, k)
-        record.pieces_between(
-            text,
-            m.record.patterns[k],
-            mut s.separators[k],
-            mut s.others,
-            mut starts,
-            mut ends,
-        )
+        k = m.recs[0].field_pattern
+        if k < m.recs[0].sep_ws.len {
+            record.pieces_between_in(
+                text,
+                m.recs[0].patterns,
+                k,
+                mut m.recs[0].sep_ws[k],
+                mut s.other_box[0],
+                mut starts,
+                mut ends,
+            )
+        } else {
+            pattern.ready(mut s.separators, m.recs[0].patterns, k)
+            record.pieces_between_in(
+                text,
+                m.recs[0].patterns,
+                k,
+                mut s.separators[k],
+                mut s.other_box[0],
+                mut starts,
+                mut ends,
+            )
+        }
     } else if hi > 0 && mode == record.PATTERN && k >= 0 {
-        record.pieces_between(
-            text,
-            m.patterns[k],
-            mut s.constants[k],
-            mut s.others,
-            mut starts,
-            mut ends,
-        )
+        if k < m.const_ws.len {
+            record.pieces_between_in(
+                text,
+                m.patterns,
+                k,
+                mut m.const_ws[k],
+                mut s.other_box[0],
+                mut starts,
+                mut ends,
+            )
+        } else {
+            record.pieces_between_in(
+                text,
+                m.patterns,
+                k,
+                mut s.constants[k],
+                mut s.other_box[0],
+                mut starts,
+                mut ends,
+            )
+        }
     } else if hi > 0 && mode == record.PATTERN {
-        record.pieces_between(
+        let idx = -1 - k
+        record.pieces_between_in(
             text,
-            s.made[-1 - k],
-            mut s.beside[-1 - k],
-            mut s.others,
+            s.made,
+            idx,
+            mut s.beside[idx],
+            mut s.other_box[0],
             mut starts,
             mut ends,
         )
@@ -3675,12 +3879,14 @@ fn field_value(mut m: Machine, mut s: pattern.Spaces, i: int) -> form.Value ! {h
     var kind = record.TEXT
     var x = 0.0
     if i == 0 {
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
-        kind = m.record.kind
-        x = m.record.number
-    } else if record.has(mut m.record, i, mut s) {
-        kind = record.kind_of(m.record, i)
-        if kind == record.NUMBER { x = record.number(mut m.record, i, mut s) }
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
+        kind = m.recs[0].kind
+        x = m.recs[0].number
+    } else if record.has(mut m.recs[0], i, mut s) {
+        kind = if m.recs[0].kinds.len >= i then m.recs[0].kinds[i - 1] else record.INPUT
+        if kind == record.NUMBER { x = m.recs[0].numbers[i - 1] }
     }
     var text = List[byte]()
     if kind != record.NUMBER { append_field(mut m, mut s, i, mut text, false)? }
@@ -3711,9 +3917,9 @@ fn assign(
     if place >= 0 {
         if place == 0 {
             let text = text_of(mut m, v)?
-            record.set_whole(mut m.record, text, v.kind, v.number)
+            record.set_whole(mut m.recs[0], text, v.kind, v.number)
         } else {
-            record.set_field(mut m.record, place, v.text, v.kind, v.number, mut s)
+            record.set_field(mut m.recs[0], place, v.text, v.kind, v.number, mut s)
         }
         return
     }
@@ -3757,21 +3963,21 @@ fn warn(mut m: Machine, which: str, text: List[byte], line: int) {
 
 fn set_format(mut m: Machine, role: int, text: List[byte], line: int) {
     if role == OFMT {
-        if order(text, m.ofmt.text) == 0 { return }
-        digits.read(mut m.ofmt, text)
-        if !m.ofmt.good { warn(mut m, "OFMT", text, line) }
+        if order(text, m.fmts[0].text) == 0 { return }
+        digits.read(mut m.fmts[0], text)
+        if !m.fmts[0].good { warn(mut m, "OFMT", text, line) }
         return
     }
-    if order(text, m.convfmt.text) == 0 { return }
-    digits.read(mut m.convfmt, text)
-    if !m.convfmt.good { warn(mut m, "CONVFMT", text, line) }
+    if order(text, m.fmts[1].text) == 0 { return }
+    digits.read(mut m.fmts[1], text)
+    if !m.fmts[1].good { warn(mut m, "CONVFMT", text, line) }
     // A number that is the whole record, not split yet, is split as it is now
     // written.
-    if m.record.kind == record.NUMBER && !m.record.stale && m.record.starts.len == 0 {
-        let x = m.record.number
+    if m.recs[0].kind == record.NUMBER && !m.recs[0].stale && m.recs[0].starts.len == 0 {
+        let x = m.recs[0].number
         var again = List[byte]()
-        num.put(mut again, x, m.convfmt, mut m.work)
-        record.set_whole(mut m.record, again, record.NUMBER, x)
+        num.put_fmt(mut again, x, m.fmts, 1, mut m.works[0])
+        record.set_whole(mut m.recs[0], again, record.NUMBER, x)
     }
 }
 
@@ -3794,15 +4000,17 @@ fn assign_special(
     } else if role == NF {
         let n = number_of(v, m.strict)
         if n < 0.0 { fatal(mut m, line, "NF set to negative value")? }
-        record.resize(mut m.record, n as int, mut s)
-        m.nf_turn = m.record.turn
+        record.resize(mut m.recs[0], n as int, mut s)
+        m.nf_turn = m.recs[0].turn
         m.nf_count = n as int
     } else if role == ORS {
         let text = text_of(mut m, v)?
         table.keep(mut m.ors, text)
     } else if role == OFS {
         // A record changed before now is joined by the old separator.
-        record.whole(mut m.record, m.ofs, m.convfmt, mut m.work, mut m.writer)
+        if m.recs[0].stale {
+            record.whole_fmt(mut m.recs[0], m.ofs, m.fmts, 1, mut m.works[0], mut m.writers[0])
+        }
         let text = text_of(mut m, v)?
         table.keep(mut m.ofs, text)
     } else if role == SUBSEP {
@@ -3816,38 +4024,38 @@ fn assign_special(
         if folds == m.folds { return }
         m.folds = folds
         // Separators of one letter keep to its case; the others are taken again.
-        record.split_all(mut m.record, mut s)
+        record.split_all(mut m.recs[0], mut s)
         for which in [FS, RS] {
-            let mode = if which == FS then m.record.field_mode else m.record.record_mode
+            let mode = if which == FS then m.recs[0].field_mode else m.recs[0].record_mode
             if mode != record.PATTERN { continue }
-            let old = if which == FS then m.record.field_pattern else m.record.record_pattern
-            let text = copy m.record.patterns[old].text
+            let old = if which == FS then m.recs[0].field_pattern else m.recs[0].record_pattern
+            let text = copy m.recs[0].patterns[old].text
             var n = pattern.notes(m.strict)
-            let k = record.separator(mut m.record, text, folds, mut n) else |_| {
+            let k = record.separator(mut m.recs[0], text, folds, mut n) else |_| {
                 return refused(mut m, n, text, line)?
             }
-            if which == FS { m.record.field_pattern = k } else { m.record.record_pattern = k }
+            if which == FS { m.recs[0].field_pattern = k } else { m.recs[0].record_pattern = k }
         }
     } else {
         let text = text_of(mut m, v)?
         // The current record is split as the separators were when it was read.
-        record.split_all(mut m.record, mut s)
+        record.split_all(mut m.recs[0], mut s)
         var k = 0
-        let changed = order(separator_text(m.record, role), text) != 0
+        let changed = order(separator_text(m.recs[0], role), text) != 0
         // Of a longer RS POSIX has only the first byte.
         let first = m.strict && role == RS
         if text.len > 1 && !first {
             var n = pattern.notes(m.strict)
-            k = record.separator(mut m.record, text, m.folds, mut n) else |_| {
+            k = record.separator(mut m.recs[0], text, m.folds, mut n) else |_| {
                 escapes(mut m, n.letters, text, line)
                 return refused(mut m, n, text, line)?
             }
-            let told = copy m.record.patterns[k].told
+            let told = copy m.recs[0].patterns[k].told
             if told.len == 0 { escapes(mut m, n.letters, text, line) }
             if changed { twice(mut m, told, text, line) }
         }
         if role == FS {
-            m.record.field_mode = if text.len == 0 {
+            m.recs[0].field_mode = if text.len == 0 {
                 if m.strict then record.WHOLE else record.EACH
             } else if text.len > 1 {
                 record.PATTERN
@@ -3856,24 +4064,24 @@ fn assign_special(
             } else {
                 record.BYTE
             }
-            m.record.field_pattern = k
-            if text.len == 1 { m.record.field_byte = text[0] }
+            m.recs[0].field_pattern = k
+            if text.len == 1 { m.recs[0].field_byte = text[0] }
             // In a paragraph a newline still ends a field.
-            if text.len == 0 { m.record.field_byte = 10 as byte }
+            if text.len == 0 { m.recs[0].field_byte = 10 as byte }
         } else {
-            m.record.record_mode = if text.len == 0 {
+            m.recs[0].record_mode = if text.len == 0 {
                 record.PARAGRAPHS
             } else if text.len > 1 && !first {
                 record.PATTERN
             } else {
                 record.BYTE
             }
-            m.record.record_pattern = k
-            if text.len == 1 || text.len > 1 && first { m.record.record_byte = text[0] }
+            m.recs[0].record_pattern = k
+            if text.len == 1 || text.len > 1 && first { m.recs[0].record_byte = text[0] }
             // With RS, gawk sets FS again.
-            if changed && m.record.field_mode == record.PATTERN {
-                let fields = copy m.record.patterns[m.record.field_pattern].text
-                let told = copy m.record.patterns[m.record.field_pattern].told
+            if changed && m.recs[0].field_mode == record.PATTERN {
+                let fields = copy m.recs[0].patterns[m.recs[0].field_pattern].text
+                let told = copy m.recs[0].patterns[m.recs[0].field_pattern].told
                 twice(mut m, told, fields, line)
             }
         }
@@ -3946,7 +4154,7 @@ fn format_items(
     }
     m.line = line
     let had = out.len
-    let how = form.put(mut m.writer, mut m.work, mut out, text, values, m.convfmt)
+    let how = form.put_fmt(mut m.writers[0], mut m.works[0], mut out, text, values, m.fmts, 1)
     s.bytes += out.len - had
     if how != form.DONE { ran_short(mut m, text, how)? }
 }
@@ -3997,7 +4205,7 @@ fn print_statement(
     }
     let where = program.nodes[at].line
     let k = output_place(mut m, mut out, name, way, where)?
-    stream.write(mut m.streams, mut out, k, line) else |_| {
+    stream.write(mut m.stream_box[0], mut out, k, line) else |_| {
         let shown = str_from_utf8(name) else "?"
         let why = os_error_text(os_error())
         return fatal(mut m, where, "print to \"{shown}\" failed: {why}")?
@@ -4014,7 +4222,7 @@ fn output_place(
     line: int,
 ) -> int ! {halt} {
     let command = way == lex.PIPE
-    let k = stream.find_out(m.streams.outs, name, command)
+    let k = stream.find_out(m.stream_box[0].outs, name, command)
     if k >= 0 { return k }
     if command { tell(mut m) }
     if name.len == 0 {
@@ -4022,13 +4230,13 @@ fn output_place(
         fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
     }
     if command {
-        return stream.open_command(mut m.streams, mut out, name) else |_| {
+        return stream.open_command(mut m.stream_box[0], mut out, name) else |_| {
             let shown = str_from_utf8(name) else "?"
             fatal(mut m, line, "cannot open pipe `{shown}' for output")?
             return halt
         }
     }
-    stream.open_file(mut m.streams, name, way == lex.APPEND) else |_| {
+    stream.open_file(mut m.stream_box[0], name, way == lex.APPEND) else |_| {
         let shown = str_from_utf8(name) else "?"
         let why = os_error_text(os_error())
         fatal(mut m, line, "cannot redirect to `{shown}': {why}")?
@@ -4073,26 +4281,26 @@ fn line_read(
         }
         if !more { return 0.0 }
     } else {
-        var k = stream.find_in(m.streams.ins, name, command)
+        var k = stream.find_in(m.stream_box[0].ins, name, command)
         if k < 0 {
             if name.len == 0 {
                 let sign = if command then "|" else "<"
                 fatal(mut m, line, "expression for `{sign}' redirection has null string value")?
             }
             if command { tell(mut m) }
-            k = stream.open_in(mut m.streams, name, command) else |_| {
+            k = stream.open_in(mut m.stream_box[0], name, command) else |_| {
                 went_wrong(mut m, os_error_text(os_error()))
                 return -1.0
             }
         }
         let more = stream.next(
-            mut m.streams,
+            mut m.stream_box[0],
             k,
             m.rt_at >= 0,
-            m.record.record_mode,
-            m.record.record_byte,
-            m.record.record_pattern,
-            m.record.patterns,
+            m.recs[0].record_mode,
+            m.recs[0].record_byte,
+            m.recs[0].record_pattern,
+            m.recs[0].patterns,
             mut s,
             mut got,
         ) else |_| {
@@ -4100,14 +4308,14 @@ fn line_read(
             return -1.0
         }
         if !more { return 0.0 }
-        if m.rt_at >= 0 { ended_by(mut m, copy m.streams.ins[k].source.ender) }
+        if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].ins[k].source.ender) }
     }
     s.bytes += got.len
     if kept {
         let v = form.Value { kind: record.INPUT, number: 0.0, text: got }
         assign(program, mut m, mut s, place, v, line)?
     } else if named {
-        record.set_whole(mut m.record, got, record.INPUT, 0.0)
+        record.set_whole(mut m.recs[0], got, record.INPUT, 0.0)
     }
     1.0
 }
@@ -4140,26 +4348,27 @@ fn stream_function(
     if given { append(program, mut m, mut output, mut s, child(program, at, 0), mut name, false)? }
     if function == SYSTEM {
         tell(mut m)
-        let status = stream.system(mut m.streams, mut output, name) else |_| {
+        let status = stream.system(mut m.stream_box[0], mut output, name) else |_| {
             stop(mut m, "this build cannot run that command")?
             return halt
         }
         return status as f64
     }
     if function == CLOSE {
-        if stream.newest(m.streams.outs, m.streams.ins, name, false) == -stream.NOWHERE {
+        if stream.newest(m.stream_box[0].outs, m.stream_box[0].ins, name, false) ==
+            -stream.NOWHERE {
             went_wrong(mut m, "close of redirection that was never opened")
         }
-        return stream.close(mut m.streams, mut output, name) as f64
+        return stream.close(mut m.stream_box[0], mut output, name) as f64
     }
     if name.len == 0 {
-        return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
+        return if stream.flush_all(mut m.stream_box[0], mut output) then 0.0 else -1.0
     }
-    let k = stream.newest(m.streams.outs, m.streams.ins, name, false)
-    if k >= 0 { return if stream.flush(mut m.streams, mut output, k) then 0.0 else -1.0 }
+    let k = stream.newest(m.stream_box[0].outs, m.stream_box[0].ins, name, false)
+    if k >= 0 { return if stream.flush(mut m.stream_box[0], mut output, k) then 0.0 else -1.0 }
     // The two standard outputs are there without being opened.
     if stream.is_standard(name) {
-        return if stream.flush_all(mut m.streams, mut output) then 0.0 else -1.0
+        return if stream.flush_all(mut m.stream_box[0], mut output) then 0.0 else -1.0
     }
     let shown = str_from_utf8(name) else "?"
     let where = place(m, line)
@@ -4168,7 +4377,7 @@ fn stream_function(
             "{m.name}: {where}warning: fflush: `{shown}' is not an open file, pipe or co-process",
         )
     } else {
-        let what = if m.streams.ins[-1 - k].command then "pipe" else "file"
+        let what = if m.stream_box[0].ins[-1 - k].command then "pipe" else "file"
         eprint(
             "{m.name}: {where}warning: fflush: cannot flush: {what} `{shown}' opened for reading, not writing",
         )
@@ -4363,12 +4572,13 @@ fn repeat(
     }
     var code = GO
     while code == GO {
+        next_read_workspaces(mut m)
         region turn {
             var inner = pattern.spaces()
             while code == GO && inner.bytes < TURN_BYTES {
                 code = round(program, mut m, mut inner, at, true, mut out)?
             }
-            sound(mut m, inner.others.stuck)?
+            sound(mut m, inner.other_box[0].stuck)?
         }
     }
     if code == BREAK then GO else code
@@ -4400,13 +4610,14 @@ fn each_key(
         i += 1
     }
     while i < ends.len && code == GO {
+        next_read_workspaces(mut m)
         region turn {
             var inner = pattern.spaces()
             while i < ends.len && code == GO && inner.bytes < TURN_BYTES {
                 code = key_round(program, mut m, mut inner, at, keys, ends, i, mut out)?
                 i += 1
             }
-            sound(mut m, inner.others.stuck)?
+            sound(mut m, inner.other_box[0].stuck)?
         }
     }
     if code == BREAK then GO else code
@@ -4531,7 +4742,7 @@ fn one_item(
     m.line = program.nodes[item].line
     if program.nodes[item].kind == parse.BEGINFILE {
         // No record is read yet, whatever the rule before this one has made of $0.
-        record.set_whole(mut m.record, List[byte](), record.TEXT, 0.0)
+        record.set_whole(mut m.recs[0], List[byte](), record.TEXT, 0.0)
     }
     if program.nodes[item].kind == parse.RULE && !chosen(program, mut m, mut out, mut s, k)? {
         return GO
@@ -4578,6 +4789,7 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
     var more = true
     var code = GO
     while more {
+        sync_workspaces(mut m)
         region turn {
             var s = pattern.spaces()
             var none = List[byte]()
@@ -4597,10 +4809,10 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
                 if more {
                     code = items(program, mut m, mut s, parse.RULE, mut out)?
                     // What is left of this file is not read.
-                    if code == NEXTFILE { record.finish(mut m.record) }
+                    if code == NEXTFILE { record.finish(mut m.recs[0]) }
                     if code == EXIT { more = false }
                 }
-                sound(mut m, s.others.stuck)?
+                sound(mut m, s.other_box[0].stuck)?
             }
         }
     }
@@ -4623,7 +4835,7 @@ fn count_record(mut m: Machine) {
 /// Close every file and command, waiting for each, and then write what was printed:
 /// how a run ends, whichever way it does.
 pub fn close(mut m: Machine, mut out: List[byte]) -> () ! {halt} {
-    stream.close_all(mut m.streams, mut out)
+    stream.close_all(mut m.stream_box[0], mut out)
     flush(mut m, mut out)?
 }
 
@@ -4647,7 +4859,7 @@ pub fn given(
 ) -> () ! {halt} {
     m.sources = copy sources
     // Nothing is read yet: the first file is looked for when a record is wanted.
-    record.finish(mut m.record)
+    record.finish(mut m.recs[0])
     if m.procinfo_at >= 0 {
         let info = array_of(program, mut m, m.procinfo_at, 0)?
         let e = table.make(mut m.tables[info], "strftime".bytes())
@@ -4666,6 +4878,7 @@ pub fn given(
     }
     var s = pattern.spaces()
     for text in before { set_from(program, mut m, mut s, text)? }
+    sync_workspaces(mut m)
     if m.kinds[m.argv_at] != ARRAY {
         m.kinds[m.argv_at] = record.UNSET
         m.read[m.argv_at] = false
@@ -4805,9 +5018,9 @@ fn open_next(
     mut out: List[byte],
     mut s: pattern.Spaces,
 ) -> bool ! {halt} {
-    record.set_aside(mut m.record)
-    if m.record.fd > 2 { fs_close(m.record.fd) else |_| {} }
-    m.record.fd = 0
+    record.set_aside(mut m.recs[0])
+    if m.recs[0].fd > 2 { fs_close(m.recs[0].fd) else |_| {} }
+    m.recs[0].fd = 0
     while true {
         var name = List[byte]()
         if m.argument as f64 >= plain_number(m, m.argc_at) {
@@ -4854,10 +5067,10 @@ fn open_next(
             return halt
         }
         begin_file(mut m, name)
-        record.read_from(mut m.record, fd)
+        record.read_from(mut m.recs[0], fd)
         m.reading = true
         if greet(program, mut m, mut out, mut s, name)? == NEXTFILE {
-            record.finish(mut m.record)
+            record.finish(mut m.recs[0])
         }
         return true
     }
@@ -4887,13 +5100,13 @@ fn read_main(
 ) -> bool ! {halt, io} {
     while true {
         let more = if beside {
-            record.next_beside(mut m.record, mut s, mut got)?
+            record.next_beside(mut m.recs[0], mut s, mut got)?
         } else {
-            record.next(mut m.record, mut s)?
+            record.next(mut m.recs[0], mut s)?
         }
         if more {
             count_record(mut m)
-            if m.rt_at >= 0 { ended_by(mut m, copy m.record.ender) }
+            if m.rt_at >= 0 { ended_by(mut m, copy m.recs[0].ender) }
             return true
         }
         if m.reading {
@@ -4912,10 +5125,10 @@ fn read_main(
 /// it halts, `problem` says why; what was printed is still to be flushed.
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
     var s = pattern.spaces()
-    m.record.tells = m.rt_at >= 0
+    m.recs[0].tells = m.rt_at >= 0
     let floor = m.top
     var code = items(program, mut m, mut s, parse.BEGIN, mut out) else |_| { left(mut m, floor)? }
-    sound(mut m, s.others.stuck)?
+    sound(mut m, s.other_box[0].stuck)?
     var reads = false
     for kind in [parse.RULE, parse.END, parse.BEGINFILE, parse.ENDFILE] {
         if has_item(program, kind) { reads = true }
@@ -4923,8 +5136,9 @@ pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! 
     if !reads { return }
     // `exit` in BEGIN leaves the input unread; END still runs.
     if code != EXIT { code = records(program, mut m, mut out) else |_| { left(mut m, floor)? } }
+    sync_workspaces(mut m)
     code = items(program, mut m, mut s, parse.END, mut out) else |_| { left(mut m, floor)? }
-    sound(mut m, s.others.stuck)?
+    sound(mut m, s.other_box[0].stuck)?
 }
 
 // A run that halted because of an `exit` in a rule of a file: nothing is going on any more.

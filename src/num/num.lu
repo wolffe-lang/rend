@@ -369,6 +369,17 @@ pub fn put(mut out: List[byte], x: f64, f: digits.Format, mut w: digits.Work) {
     }
 }
 
+/// Write a number using format `fmts[idx]`, avoiding copying the format struct.
+pub fn put_fmt(
+    mut out: List[byte],
+    x: f64,
+    fmts: List[digits.Format],
+    idx: int,
+    mut w: digits.Work,
+) {
+    put(mut out, x, fmts[idx], mut w)
+}
+
 /// Write an integer's decimal digits.
 pub fn put_int(mut out: List[byte], n: int) {
     if n < 0 { (mut out).push(45 as byte) }
