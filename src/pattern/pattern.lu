@@ -1257,7 +1257,7 @@ pub fn fast_lit_find(
                 var j = 1
                 while j < n && text[pos + j] == lit[j] { j += 1 }
                 if j == n &&
-                    (!wstart || pos == lo || !is_word(text[pos - 1])) &&
+                    (!wstart || pos >= lo || !is_word(text[pos - 1])) &&
                     (!wend || pos + n == hi || !is_word(text[pos + n])) {
                     return pos
                 }
@@ -1275,7 +1275,7 @@ pub fn fast_lit_find(
             var j = 1
             while j < n && fold_ascii(text[pos + j] as int) == lit[j] as int { j += 1 }
             if j == n &&
-                (!wstart || pos == lo || !is_word(text[pos - 1])) &&
+                (!wstart || pos >= lo || !is_word(text[pos - 1])) &&
                 (!wend || pos + n == hi || !is_word(text[pos + n])) {
                 return pos
             }
