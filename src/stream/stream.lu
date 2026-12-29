@@ -33,13 +33,13 @@ pub struct Out {
     born: int,
 }
 
-/// An open file or command that is read.
+/// An open file or command that is read. Its Record sits in `Streams.in_recs`
+/// at the same index so `mut` record calls never copy it through the outer struct.
 pub struct In {
     name: List[byte],
     command: bool,
     fd: int,
     child: int,
-    source: record.Record,
     born: int,
 }
 
@@ -47,6 +47,8 @@ pub struct In {
 pub struct Streams {
     outs: List[Out],
     ins: List[In],
+    in_recs: List[record.Record],
+    last_in: int,
     births: int,
     /// Whether `/dev/stdout` and the like are files as any other, and the status of a
     /// command is what the host gives, as POSIX has it.
@@ -55,7 +57,14 @@ pub struct Streams {
 
 /// None open.
 pub fn new() -> Streams {
-    Streams { outs: List[Out](), ins: List[In](), births: 0, strict: false }
+    Streams {
+        outs: List[Out](),
+        ins: List[In](),
+        in_recs: List[record.Record](),
+        last_in: -1,
+        births: 0,
+        strict: false,
+    }
 }
 
 fn same(a: List[byte], b: List[byte]) -> bool {
@@ -158,6 +167,21 @@ pub fn find_in(ins: List[In], name: List[byte], command: bool) -> int {
     -1
 }
 
+/// Cached lookup of an open input stream of that name and kind, or -1.
+pub fn find_in_cached(mut t: Streams, name: List[byte], command: bool) -> int {
+    let last = t.last_in
+    if last >= 0 &&
+        last < t.ins.len &&
+        t.ins[last].born > 0 &&
+        t.ins[last].command == command &&
+        same(t.ins[last].name, name) {
+        return last
+    }
+    let k = find_in(t.ins, name, command)
+    if k >= 0 { t.last_in = k }
+    k
+}
+
 /// Start `sh -c text` with `input` and `out` as its standard input and output. The
 /// last word is what the shell calls itself.
 pub fn start(text: List[byte], input: int, out: int) -> int ! {failed} {
@@ -231,10 +255,11 @@ fn free_in(mut t: Streams) -> int {
         command: false,
         fd: -1,
         child: -1,
-        source: record.new(),
         born: 0,
     }
+    let rec = record.new()
     (mut t.ins).push(copy empty)
+    (mut t.in_recs).push(copy rec)
     t.ins.len - 1
 }
 
@@ -344,7 +369,9 @@ pub fn open_in(mut t: Streams, name: List[byte], command: bool) -> int ! {failed
     t.ins[k].fd = fd
     t.ins[k].child = child
     t.ins[k].born = t.births
-    record.read_from(mut t.ins[k].source, fd)
+    t.in_recs[k].strict = t.strict
+    record.read_from(mut t.in_recs[k], fd)
+    t.last_in = k
     k
 }
 
@@ -361,9 +388,29 @@ pub fn next(
     mut s: pattern.Spaces,
     mut got: List[byte],
 ) -> bool ! {io} {
-    record.follow(mut t.ins[k].source, tells, mode, by, which, patterns)
-    if !record.next(mut t.ins[k].source, mut s)? { return false }
-    record.put_whole(t.ins[k].source, mut got)
+    record.follow(mut t.in_recs[k], tells, mode, by, which, patterns)
+    if !record.next(mut t.in_recs[k], mut s)? { return false }
+    record.put_whole(t.in_recs[k], mut got)
+    true
+}
+
+/// The next record of an input written directly into `dst` (which is reset only when a
+/// record is read, preserving its previous value on EOF or error).
+pub fn next_into(
+    mut t: Streams,
+    k: int,
+    tells: bool,
+    mode: int,
+    by: byte,
+    which: int,
+    patterns: List[pattern.Pattern],
+    mut s: pattern.Spaces,
+    mut dst: List[byte],
+) -> bool ! {io} {
+    record.follow(mut t.in_recs[k], tells, mode, by, which, patterns)
+    if !record.next(mut t.in_recs[k], mut s)? { return false }
+    (mut dst).reset()
+    record.put_whole(t.in_recs[k], mut dst)
     true
 }
 
@@ -379,6 +426,7 @@ fn close_in(mut t: Streams, k: int) -> int {
     var answer = 0
     if t.ins[k].fd > ERROR { fs_close(t.ins[k].fd) else |_| { answer = -1 } }
     t.ins[k].born = 0
+    if t.last_in == k { t.last_in = -1 }
     if t.ins[k].command then closed(t.strict, t.ins[k].child) else answer
 }
 

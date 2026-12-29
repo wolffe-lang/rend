@@ -171,6 +171,8 @@ pub struct Machine {
     writers: List[form.Writer],
     /// The files and commands that are open.
     stream_box: List[stream.Streams],
+    /// Compact register bytecode VM state, boxed to avoid struct copy-in/copy-out.
+    vms: List[Vm],
     /// The program's line that is running, for a format that is at fault.
     line: int,
     /// Whether standard output is a terminal, where each line is written at once.
@@ -760,6 +762,7 @@ pub fn new(program: parse.Program, name: str) -> Machine {
         works: [digits.new()],
         writers: [form.new()],
         stream_box: [stream.new()],
+        vms: [vm_new()],
         line: 0,
         live: os_isatty(1) else false,
         loud: List[bool](),
@@ -1151,7 +1154,10 @@ pub fn prepare(program: parse.Program, mut m: Machine) -> int {
         (mut m.patterns).push(copy p)
     }
     // After a fault the rest are told of with it.
-    if program.fault == lex.FINE { remarks(program, mut m, used.len) }
+    if program.fault == lex.FINE {
+        remarks(program, mut m, used.len)
+        vm_prepare(program, mut m)
+    }
     0
 }
 
@@ -3650,8 +3656,10 @@ fn substitute_with(
 // What an array holds, in the order a loop finds it, with what a sort may ask of it.
 struct Items {
     keys: List[List[byte]],
-    values: List[form.Value],
-    /// Each value as text and as a number, whether it is numeric, and each key as a number.
+    kinds: List[int],
+    val_nums: List[f64],
+    /// Each value's bytes (or formatted text when needed), its numeric worth, whether it is
+    /// numeric, and each key as a number.
     texts: List[List[byte]],
     numbers: List[f64],
     is_num: List[bool],
@@ -3689,7 +3697,8 @@ fn sort_mode(program: parse.Program, mut m: Machine, how: List[byte], line: int)
 fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
     var items = Items {
         keys: List[List[byte]](),
-        values: List[form.Value](),
+        kinds: List[int](),
+        val_nums: List[f64](),
         texts: List[List[byte]](),
         numbers: List[f64](),
         is_num: List[bool](),
@@ -3700,7 +3709,7 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
         let need_idx = kind_way == BY_KEY_NUMBER
         let need_num = kind_way == BY_NUMBER
         let need_type = kind_way == BY_TYPE
-        let need_text = kind_way == BY_TEXT || need_num || need_type
+        let need_fmt_num = kind_way == BY_TEXT || need_num
         let all = m.tables[k].hashes.len
         for e in 0..all {
             let h = m.tables[k].hashes[e]
@@ -3721,35 +3730,40 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
                 for j in start..end { (mut key).push(m.tables[k].keys[j]) }
                 if need_idx { idx_val = num.parse(key, 0, key.len, m.strict) }
             }
-            let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
+            let vk = m.tables[k].kinds[e]
+            let vn = if vk == record.NUMBER then m.tables[k].numbers[e] else 0.0
             var text = List[byte]()
-            if need_text {
-                if v.kind == record.TEXT || v.kind == record.INPUT {
-                    text = copy v.text
-                } else {
-                    text = text_of(mut m, v)?
-                }
+            if vk == record.TEXT || vk == record.INPUT {
+                let p = m.tables[k].places[e]
+                text = copy m.tables[k].texts[p]
+            } else if need_fmt_num && vk == record.NUMBER {
+                append_number(mut m, mut text, vn, false)?
             }
             var nv = 0.0
             var num_flag = false
             if need_num {
-                nv = number_of(v, m.strict)
+                nv = if vk == record.TEXT || vk == record.INPUT {
+                    num.parse(text, 0, text.len, m.strict)
+                } else {
+                    vn
+                }
             } else if need_type {
-                if v.kind == record.NUMBER {
+                if vk == record.NUMBER {
                     num_flag = true
-                    nv = v.number
-                } else if v.kind == record.UNSET {
+                    nv = vn
+                } else if vk == record.UNSET {
                     num_flag = true
-                } else if v.kind == record.INPUT && num.looks(v.text, 0, v.text.len, m.strict) {
+                } else if vk == record.INPUT && num.looks(text, 0, text.len, m.strict) {
                     num_flag = true
-                    nv = num.parse(v.text, 0, v.text.len, m.strict)
+                    nv = num.parse(text, 0, text.len, m.strict)
                 }
             }
+            (mut items.kinds).push(vk)
+            (mut items.val_nums).push(vn)
             (mut items.numbers).push(nv)
             (mut items.is_num).push(num_flag)
             (mut items.indexes).push(idx_val)
             (mut items.texts).push(text)
-            (mut items.values).push(v)
             (mut items.keys).push(key)
         }
         return items
@@ -3760,13 +3774,29 @@ fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
     for i in 0..ends.len {
         let key = lex.slice(keys, if i == 0 then 0 else ends[i - 1], ends[i])
         let e = table.find(mut m.tables[k], key)
-        let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
-        let text = text_of(mut m, v)?
-        (mut items.numbers).push(number_of(v, m.strict))
-        (mut items.is_num).push(is_number(v, m.strict))
+        let vk = m.tables[k].kinds[e]
+        let vn = if vk == record.NUMBER then m.tables[k].numbers[e] else 0.0
+        var text = List[byte]()
+        if vk == record.TEXT || vk == record.INPUT {
+            let p = m.tables[k].places[e]
+            text = copy m.tables[k].texts[p]
+        } else if vk == record.NUMBER {
+            append_number(mut m, mut text, vn, false)?
+        }
+        let num_flag = vk == record.NUMBER ||
+            vk == record.UNSET ||
+            vk == record.INPUT && num.looks(text, 0, text.len, m.strict)
+        let nv = if vk == record.TEXT || vk == record.INPUT {
+            num.parse(text, 0, text.len, m.strict)
+        } else {
+            vn
+        }
+        (mut items.kinds).push(vk)
+        (mut items.val_nums).push(vn)
+        (mut items.numbers).push(nv)
+        (mut items.is_num).push(num_flag)
         (mut items.indexes).push(num.parse(key, 0, key.len, m.strict))
         (mut items.texts).push(text)
-        (mut items.values).push(v)
         (mut items.keys).push(key)
     }
     items
@@ -3800,6 +3830,59 @@ fn ranked_with(
     var to = copy from
     let all = from.len
     var run = 1
+    // Fast path for default `asort` (`@val_type_asc`, case-sensitive, no user comparator).
+    if item < 0 && way == BY_TYPE * 2 && !m.folds {
+        while run < all {
+            var lo = 0
+            while lo < all {
+                let middle = if lo + run < all then lo + run else all
+                let hi = if lo + 2 * run < all then lo + 2 * run else all
+                var a = lo
+                var b = middle
+                for k in lo..hi {
+                    var first = a < middle
+                    if first && b < hi {
+                        let ia = from[a]
+                        let ib = from[b]
+                        let na = items.is_num[ia]
+                        let nb = items.is_num[ib]
+                        if na != nb {
+                            first = na
+                        } else if na {
+                            let xa = items.numbers[ia]
+                            let xb = items.numbers[ib]
+                            if xa != xb {
+                                first = xa < xb
+                            } else {
+                                first = order(items.keys[ia], items.keys[ib]) <= 0
+                            }
+                        } else {
+                            let cmp = order(items.texts[ia], items.texts[ib])
+                            if cmp != 0 {
+                                first = cmp < 0
+                            } else {
+                                first = order(items.keys[ia], items.keys[ib]) <= 0
+                            }
+                        }
+                    }
+                    if first {
+                        to[k] = from[a]
+                        a += 1
+                    } else {
+                        to[k] = from[b]
+                        b += 1
+                    }
+                }
+                lo = hi
+            }
+            let done = to
+            to = from
+            from = done
+            run = run * 2
+        }
+        s.bytes += 64 * all
+        return from
+    }
     while run < all {
         var lo = 0
         while lo < all {
@@ -3909,7 +3992,16 @@ fn ask(
         if i < 4 {
             let who = if i < 2 then a else b
             let v = if i % 2 == 1 {
-                copy items.values[who]
+                let vk = items.kinds[who]
+                form.Value {
+                    kind: vk,
+                    number: items.val_nums[who],
+                    text: if vk == record.TEXT || vk == record.INPUT {
+                        copy items.texts[who]
+                    } else {
+                        List[byte]()
+                    },
+                }
             } else {
                 form.Value { kind: record.TEXT, number: 0.0, text: copy items.keys[who] }
             }
@@ -3972,14 +4064,20 @@ fn sort(
     let items = items_of(mut m, from, way)?
     let places = ranked_with(program, mut m, mut output, mut s, items, way, item, line)?
     table.clear(mut m.tables[to])
+    let empty = List[byte]()
     for i in 0..places.len {
         let e = table.make_int(mut m.tables[to], i + 1)
+        let idx = places[i]
         if by_key {
-            table.put(mut m.tables[to], e, record.TEXT, 0.0, items.keys[places[i]])
+            table.put(mut m.tables[to], e, record.TEXT, 0.0, items.keys[idx])
         } else {
-            let v = copy items.values[places[i]]
-            table.put(mut m.tables[to], e, v.kind, v.number, v.text)
-            s.bytes += v.text.len
+            let vk = items.kinds[idx]
+            if vk == record.TEXT || vk == record.INPUT {
+                table.put(mut m.tables[to], e, vk, 0.0, items.texts[idx])
+                s.bytes += items.texts[idx].len
+            } else {
+                table.put(mut m.tables[to], e, vk, items.val_nums[idx], empty)
+            }
         }
     }
     places.len
@@ -4856,7 +4954,7 @@ fn print_items(
     if count == 0 {
         if m.last_print_drops[at] && m.recs[0].stale {
             record.put_rebuilt_fmt(
-                m.recs,
+                m.recs[0],
                 m.ofs,
                 m.fmts,
                 1,
@@ -5316,7 +5414,7 @@ fn line_read(
         }
         if !more { return 0.0 }
     } else {
-        var k = stream.find_in(m.stream_box[0].ins, name, command)
+        var k = stream.find_in_cached(mut m.stream_box[0], name, command)
         if k < 0 {
             if name.len == 0 {
                 let sign = if command then "|" else "<"
@@ -5326,6 +5424,33 @@ fn line_read(
             k = stream.open_in(mut m.stream_box[0], name, command) else |_| {
                 went_wrong(mut m, os_error_text(os_error()))
                 return -1.0
+            }
+        }
+        if kept && place < 0 && m.roles[-place - 1] == PLAIN {
+            let slot = -place - 1
+            settle(mut m, slot)
+            if m.kinds[slot] != ARRAY {
+                let more = stream.next_into(
+                    mut m.stream_box[0],
+                    k,
+                    m.rt_at >= 0,
+                    m.recs[0].record_mode,
+                    m.recs[0].record_byte,
+                    m.recs[0].record_pattern,
+                    m.recs[0].patterns,
+                    mut s,
+                    mut m.texts[slot],
+                ) else |_| {
+                    went_wrong(mut m, os_error_text(os_error()))
+                    return -1.0
+                }
+                if !more { return 0.0 }
+                m.kinds[slot] = record.INPUT
+                m.numbers[slot] = 0.0
+                m.read[slot] = true
+                m.read[m.roots[slot]] = true
+                if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].in_recs[k].ender) }
+                return 1.0
             }
         }
         let more = stream.next(
@@ -5343,7 +5468,7 @@ fn line_read(
             return -1.0
         }
         if !more { return 0.0 }
-        if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].ins[k].source.ender) }
+        if m.rt_at >= 0 { ended_by(mut m, copy m.stream_box[0].in_recs[k].ender) }
     }
     s.bytes += got.len
     if kept {
@@ -5806,6 +5931,14 @@ fn one_item(
         // No record is read yet, whatever the rule before this one has made of $0.
         record.set_whole(mut m.recs[0], List[byte](), record.TEXT, 0.0)
     }
+    if !m.vms[0].active &&
+        m.vms[0].compiled &&
+        k < m.vms[0].item_entry.len &&
+        m.vms[0].item_entry[k] >= 0 {
+        let entry = m.vms[0].item_entry[k]
+        let nregs = m.vms[0].item_nregs[k]
+        return vm_run_entry(program, mut m, mut s, entry, nregs, mut out)?
+    }
     if program.nodes[item].kind == parse.RULE && !chosen(program, mut m, mut out, mut s, k)? {
         return GO
     }
@@ -5963,6 +6096,14 @@ fn records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int !
         !has_item(program, parse.ENDFILE) &&
         !end_reads_record(program, m) {
         return count_records_fast(program, mut m, mut out)?
+    }
+    if !m.vms[0].active &&
+        m.vms[0].compiled &&
+        m.vms[0].all_rules_vm &&
+        m.vms[0].rules_entry >= 0 &&
+        !has_item(program, parse.BEGINFILE) &&
+        !has_item(program, parse.ENDFILE) {
+        return vm_records(program, mut m, mut out)?
     }
     var more = true
     var code = GO
@@ -6299,6 +6440,7 @@ fn read_main(
 /// Run the program: BEGIN, the records when a rule or END wants them, END. When
 /// it halts, `problem` says why; what was printed is still to be flushed.
 pub fn run(program: parse.Program, mut m: Machine, mut out: List[byte]) -> () ! {halt} {
+    vm_prepare(program, mut m)
     var s = pattern.spaces()
     m.recs[0].tells = m.rt_at >= 0
     let floor = m.top

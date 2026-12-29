@@ -425,82 +425,9 @@ fn find_matches_in(
     find_matches(bytes, lo, hi, patterns[k], mut w, mut o, who, mut starts, mut ends)
 }
 
-// Find fields until `want` are known or there are no more.
-fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
+// Find non-pattern fields until `want` are known or there are no more.
+fn find_plain(mut r: Record, want: int) {
     if r.next < 0 || r.starts.len >= want { return }
-    if r.field_mode == PATTERN {
-        let k = r.field_pattern
-        let persist = k < r.sep_ws.len
-        if !persist { pattern.ready(mut s.separators, r.patterns, k) }
-        let b = r.patterns[k].terminator
-        let cross = if r.apart {
-            pattern.holds_in(r.text, b, r.lo, r.hi)
-        } else {
-            chunk_holds(mut r, b, r.lo, r.lo, r.hi)
-        }
-        let who = if r.apart {
-            pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.text, r.lo, r.hi, cross)
-        } else {
-            pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.chunk, r.lo, r.hi, cross)
-        }
-        if persist {
-            if r.apart {
-                find_matches_in(
-                    r.text,
-                    r.lo,
-                    r.hi,
-                    r.patterns,
-                    k,
-                    mut r.sep_ws[k],
-                    mut s.other_box[0],
-                    who,
-                    mut r.starts,
-                    mut r.ends,
-                )
-            } else {
-                find_matches_in(
-                    r.chunk,
-                    r.lo,
-                    r.hi,
-                    r.patterns,
-                    k,
-                    mut r.sep_ws[k],
-                    mut s.other_box[0],
-                    who,
-                    mut r.starts,
-                    mut r.ends,
-                )
-            }
-        } else if r.apart {
-            find_matches_in(
-                r.text,
-                r.lo,
-                r.hi,
-                r.patterns,
-                k,
-                mut s.separators[k],
-                mut s.other_box[0],
-                who,
-                mut r.starts,
-                mut r.ends,
-            )
-        } else {
-            find_matches_in(
-                r.chunk,
-                r.lo,
-                r.hi,
-                r.patterns,
-                k,
-                mut s.separators[k],
-                mut s.other_box[0],
-                who,
-                mut r.starts,
-                mut r.ends,
-            )
-        }
-        r.next = -1
-        return
-    }
     if r.field_mode == WHOLE && !r.lines_too {
         if r.lo < r.hi {
             (mut r.starts).push(r.lo)
@@ -538,6 +465,85 @@ fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
             mut r.ends,
         )
     }
+}
+
+// Find fields until `want` are known or there are no more.
+fn find(mut r: Record, want: int, mut s: pattern.Spaces) {
+    if r.next < 0 || r.starts.len >= want { return }
+    if r.field_mode != PATTERN {
+        find_plain(mut r, want)
+        return
+    }
+    let k = r.field_pattern
+    let persist = k < r.sep_ws.len
+    if !persist { pattern.ready(mut s.separators, r.patterns, k) }
+    let b = r.patterns[k].terminator
+    let cross = if r.apart {
+        pattern.holds_in(r.text, b, r.lo, r.hi)
+    } else {
+        chunk_holds(mut r, b, r.lo, r.lo, r.hi)
+    }
+    let who = if r.apart {
+        pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.text, r.lo, r.hi, cross)
+    } else {
+        pattern.stand_in_at(mut s.other_box[0], r.patterns, k, r.chunk, r.lo, r.hi, cross)
+    }
+    if persist {
+        if r.apart {
+            find_matches_in(
+                r.text,
+                r.lo,
+                r.hi,
+                r.patterns,
+                k,
+                mut r.sep_ws[k],
+                mut s.other_box[0],
+                who,
+                mut r.starts,
+                mut r.ends,
+            )
+        } else {
+            find_matches_in(
+                r.chunk,
+                r.lo,
+                r.hi,
+                r.patterns,
+                k,
+                mut r.sep_ws[k],
+                mut s.other_box[0],
+                who,
+                mut r.starts,
+                mut r.ends,
+            )
+        }
+    } else if r.apart {
+        find_matches_in(
+            r.text,
+            r.lo,
+            r.hi,
+            r.patterns,
+            k,
+            mut s.separators[k],
+            mut s.other_box[0],
+            who,
+            mut r.starts,
+            mut r.ends,
+        )
+    } else {
+        find_matches_in(
+            r.chunk,
+            r.lo,
+            r.hi,
+            r.patterns,
+            k,
+            mut s.separators[k],
+            mut s.other_box[0],
+            who,
+            mut r.starts,
+            mut r.ends,
+        )
+    }
+    r.next = -1
 }
 
 /// Find every field, by the separators as they stand.
@@ -593,10 +599,93 @@ pub fn chunk_has_terminator(mut r: Record, b: byte) -> bool {
     chunk_holds(mut r, b, r.lo, r.lo, r.hi)
 }
 
+fn put_tail_rebuilt(
+    buf: List[byte],
+    from: int,
+    hi: int,
+    mode: int,
+    sep: byte,
+    lines_too: bool,
+    emitted: bool,
+    ofs: List[byte],
+    one_ofs: bool,
+    ofs_b: byte,
+    mut out: List[byte],
+) {
+    if hi > buf.len { return }
+    var pos = from
+    var had = emitted
+    if mode == BLANKS {
+        while pos < hi {
+            while pos < hi {
+                let c = buf[pos] as int
+                if c > 32 || c != 32 && c != 9 && c != 10 { break }
+                pos += 1
+            }
+            if pos >= hi { break }
+            if had {
+                if one_ofs {
+                    (mut out).push(ofs_b)
+                } else {
+                    copy_range(mut out, ofs, 0, ofs.len)
+                }
+            }
+            had = true
+            while pos < hi {
+                let b = buf[pos]
+                let c = b as int
+                if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                (mut out).push(b)
+                pos += 1
+            }
+        }
+        return
+    }
+    if mode == EACH {
+        while pos < hi {
+            if had {
+                if one_ofs {
+                    (mut out).push(ofs_b)
+                } else {
+                    copy_range(mut out, ofs, 0, ofs.len)
+                }
+            }
+            had = true
+            (mut out).push(buf[pos])
+            pos += 1
+        }
+        return
+    }
+    let nl = 10 as byte
+    while true {
+        if had {
+            if one_ofs {
+                (mut out).push(ofs_b)
+            } else {
+                copy_range(mut out, ofs, 0, ofs.len)
+            }
+        }
+        had = true
+        if !lines_too {
+            while pos < hi && buf[pos] != sep {
+                (mut out).push(buf[pos])
+                pos += 1
+            }
+        } else {
+            while pos < hi && buf[pos] != sep && buf[pos] != nl {
+                (mut out).push(buf[pos])
+                pos += 1
+            }
+        }
+        if pos >= hi { break }
+        pos += 1
+    }
+}
+
 /// Write a stale record's rebuilt fields directly into `out` without updating `r.text`,
 /// used only when the caller knows the record is discarded immediately after printing.
 pub fn put_rebuilt_fmt(
-    recs: List[Record],
+    r: Record,
     ofs: List[byte],
     fmts: List[digits.Format],
     idx: int,
@@ -606,9 +695,9 @@ pub fn put_rebuilt_fmt(
 ) {
     let one_ofs = ofs.len == 1
     let ofs_b = if one_ofs then ofs[0] else 0 as byte
-    let nfields = recs[0].starts.len
-    let nkinds = recs[0].kinds.len
-    let apart = recs[0].apart
+    let nfields = r.starts.len
+    let nkinds = r.kinds.len
+    let apart = r.apart
     for i in 0..nfields {
         if i > 0 {
             if one_ofs {
@@ -617,10 +706,10 @@ pub fn put_rebuilt_fmt(
                 copy_range(mut out, ofs, 0, ofs.len)
             }
         }
-        let start = recs[0].starts[i]
-        let end = recs[0].ends[i]
-        if nkinds > i && recs[0].kinds[i] == NUMBER {
-            let x = recs[0].numbers[i]
+        let start = r.starts[i]
+        let end = r.ends[i]
+        if nkinds > i && r.kinds[i] == NUMBER {
+            let x = r.numbers[i]
             if fmts[idx].known {
                 num.put_fmt(mut out, x, fmts, idx, mut w)
             } else {
@@ -628,16 +717,42 @@ pub fn put_rebuilt_fmt(
                 let _how = form.number(mut writer, mut w, mut out, x, fmts[idx], plain)
             }
         } else if start < 0 {
-            let plo = -start - 1
-            if plo >= 0 && end <= recs[0].pool.len {
-                for k in plo..end { (mut out).push(recs[0].pool[k]) }
-            }
+            copy_range(mut out, r.pool, -start - 1, end)
         } else if apart {
-            if end <= recs[0].text.len {
-                for k in start..end { (mut out).push(recs[0].text[k]) }
-            }
-        } else if end <= recs[0].chunk.len {
-            for k in start..end { (mut out).push(recs[0].chunk[k]) }
+            copy_range(mut out, r.text, start, end)
+        } else {
+            copy_range(mut out, r.chunk, start, end)
+        }
+    }
+    if r.next >= 0 {
+        if apart {
+            put_tail_rebuilt(
+                r.text,
+                r.next,
+                r.hi,
+                r.field_mode,
+                r.field_byte,
+                r.lines_too,
+                nfields > 0,
+                ofs,
+                one_ofs,
+                ofs_b,
+                mut out,
+            )
+        } else {
+            put_tail_rebuilt(
+                r.chunk,
+                r.next,
+                r.hi,
+                r.field_mode,
+                r.field_byte,
+                r.lines_too,
+                nfields > 0,
+                ofs,
+                one_ofs,
+                ofs_b,
+                mut out,
+            )
         }
     }
 }
@@ -652,6 +767,7 @@ pub fn whole(
     mut writer: form.Writer,
 ) {
     if !r.stale { return }
+    if r.next >= 0 { find_plain(mut r, 1 << 60) }
     (mut r.spare).reset()
     let one_ofs = ofs.len == 1
     let ofs_b = if one_ofs then ofs[0] else 0 as byte
@@ -841,11 +957,15 @@ pub fn resize(mut r: Record, n: int, mut s: pattern.Spaces) {
     r.stale = true
 }
 
-fn fill_kinds(mut r: Record) {
-    while r.kinds.len < r.starts.len {
+fn fill_kinds_to(mut r: Record, n: int) {
+    while r.kinds.len < n {
         (mut r.kinds).push(INPUT)
         (mut r.numbers).push(0.0)
     }
+}
+
+fn fill_kinds(mut r: Record) {
+    fill_kinds_to(mut r, r.starts.len)
 }
 
 fn drop_last(mut list: List[int]) {
@@ -862,13 +982,17 @@ pub fn set_field(
     number: f64,
     mut s: pattern.Spaces,
 ) {
-    split_all(mut r, mut s)
+    if r.field_mode == PATTERN {
+        split_all(mut r, mut s)
+    } else if r.starts.len < i {
+        find_plain(mut r, i)
+    }
     if r.starts.len < i { resize(mut r, i, mut s) }
     let from = r.pool.len
     copy_range(mut r.pool, bytes, 0, bytes.len)
     r.starts[i - 1] = -from - 1
     r.ends[i - 1] = r.pool.len
-    fill_kinds(mut r)
+    fill_kinds_to(mut r, i)
     r.kinds[i - 1] = kind
     r.numbers[i - 1] = number
     r.stale = true
