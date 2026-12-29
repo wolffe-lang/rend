@@ -97,3 +97,5 @@
 {"name":"edge-098","argv":["/z/&&\n1{\n}\n/a/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
 {"name":"edge-099","argv":["/a\\u20ac/ { IGNORECASE = 1; print }"],"section":"edges","stdin":{"text":"x\na?\nA?\n"}}
 {"name":"edge-100","argv":["-v","IGNORECASE=1","/a\\u20ac/ { n++ } END { print n }"],"section":"edges","stdin":{"text":"a?\nA?\nx\n"}}
+{"name":"edge-101","argv":["!\\\n/a/{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-102","argv":["{ if (!\\\n(x < 1)) x = 1 }","m","nofile"],"section":"edges","files":{"m":{"text":"a\nb\n"}}}
