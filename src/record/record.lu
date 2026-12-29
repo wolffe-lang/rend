@@ -206,17 +206,20 @@ fn find_blanks(
     while starts.len < want {
         while i < hi {
             let c = bytes[i] as int
-            if c > 32 || c != 32 && c != 9 && c != 10 { break }
+            if c != 32 && c != 9 && c != 10 { break }
             i += 1
         }
         if i >= hi { return -1 }
         (mut starts).push(i)
+        i += 1
         while i < hi {
             let c = bytes[i] as int
-            if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+            if c == 32 || c == 9 || c == 10 { break }
             i += 1
         }
         (mut ends).push(i)
+        if i >= hi { return -1 }
+        i += 1
     }
     i
 }
@@ -581,16 +584,18 @@ fn count_plain_slice(
         while i < hi {
             while i < hi {
                 let c = bytes[i] as int
-                if c > 32 || c != 32 && c != 9 && c != 10 { break }
+                if c != 32 && c != 9 && c != 10 { break }
                 i += 1
             }
             if i >= hi { break }
             n += 1
+            i += 1
             while i < hi {
                 let c = bytes[i] as int
-                if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                if c == 32 || c == 9 || c == 10 { break }
                 i += 1
             }
+            i += 1
         }
         return n
     }
@@ -713,7 +718,7 @@ fn put_tail_rebuilt(
         while pos < hi {
             while pos < hi {
                 let c = buf[pos] as int
-                if c > 32 || c != 32 && c != 9 && c != 10 { break }
+                if c != 32 && c != 9 && c != 10 { break }
                 pos += 1
             }
             if pos >= hi { break }
@@ -728,7 +733,7 @@ fn put_tail_rebuilt(
             while pos < hi {
                 let b = buf[pos]
                 let c = b as int
-                if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                if c == 32 || c == 9 || c == 10 { break }
                 (mut out).push(b)
                 pos += 1
             }
@@ -802,7 +807,7 @@ fn put_replaced_slice(
         while pos < hi {
             while pos < hi {
                 let c = buf[pos] as int
-                if c > 32 || c != 32 && c != 9 && c != 10 { break }
+                if c != 32 && c != 9 && c != 10 { break }
                 pos += 1
             }
             if pos >= hi { break }
@@ -818,7 +823,7 @@ fn put_replaced_slice(
             if f == idx {
                 while pos < hi {
                     let c = buf[pos] as int
-                    if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                    if c == 32 || c == 9 || c == 10 { break }
                     pos += 1
                 }
                 copy_range(mut out, repl, 0, repl.len)
@@ -826,7 +831,7 @@ fn put_replaced_slice(
                 while pos < hi {
                     let b = buf[pos]
                     let c = b as int
-                    if c <= 32 && (c == 32 || c == 9 || c == 10) { break }
+                    if c == 32 || c == 9 || c == 10 { break }
                     (mut out).push(b)
                     pos += 1
                 }
