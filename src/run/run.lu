@@ -1720,7 +1720,7 @@ fn append_key(
 
 // Whether `x` formats as a canonical non-negative integer key fitting in dense table range.
 fn is_int_key(x: f64) -> bool {
-    x >= 0.0 && x < 1000000000.0 && x as int as f64 == x
+    x >= 0.0 && x < 1000000000.0
 }
 
 // The place of the element a node names, which is made when it was not there.
