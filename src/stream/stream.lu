@@ -115,12 +115,19 @@ pub fn flush_output(mut output: List[byte]) -> () ! {io} {
 fn flush_out(mut o: Out, mut output: List[byte]) -> () ! {io} {
     if o.fd == OUTPUT { return flush_output(mut output)? }
     if o.buffer.len == 0 { return }
-    fs_write_chunk(o.fd, o.buffer) else |_| {
-        // What could not be written is not tried again.
-        (mut o.buffer).reset()
-        return io
+    var restore_pipe = false
+    if o.command {
+        let was = os_signal_ignored() else 0
+        if was & 2048 == 0 {
+            os_signal_ignore(2048) else |_| {}
+            restore_pipe = true
+        }
     }
+    var failed = false
+    fs_write_chunk(o.fd, o.buffer) else |_| { failed = true }
+    if restore_pipe { os_signal_default(2048) else |_| {} }
     (mut o.buffer).reset()
+    if failed { return io }
 }
 
 /// Write everything that waits. False when some of it could not be.
