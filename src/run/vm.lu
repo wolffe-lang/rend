@@ -1664,12 +1664,12 @@ fn c_jump_if(
             let rs = m.slots[right]
             if g >= 0 && rs >= 0 && rs < m.globals && m.roles[rs] == NF {
                 if pos && op == lex.LESS_EQUAL {
-                    return c_emit(mut c, OP_G_JLE_NF, g, 0, 0, line)
+                    return c_emit(mut c, OP_G_JLE_NF, g, rs, 0, line)
                 }
                 if !pos && op == lex.LESS_EQUAL {
-                    return c_emit(mut c, OP_G_JNLE_NF, g, 0, 0, line)
+                    return c_emit(mut c, OP_G_JNLE_NF, g, rs, 0, line)
                 }
-                if pos && op == lex.GREATER { return c_emit(mut c, OP_G_JGT_NF, g, 0, 0, line) }
+                if pos && op == lex.GREATER { return c_emit(mut c, OP_G_JGT_NF, g, rs, 0, line) }
             }
         }
         // `expr op const`.
@@ -3223,6 +3223,18 @@ fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> in
     code
 }
 
+fn vm_nf_num(mut m: Machine, mut s: pattern.Spaces, nf_slot: int) -> f64 {
+    let cnt = record.count(mut m.recs[0], mut s)
+    if m.nf_turn == m.recs[0].turn && m.nf_count == cnt && nf_slot >= 0 {
+        let k = m.kinds[nf_slot]
+        if k == record.NUMBER { return m.numbers[nf_slot] }
+        if k == record.TEXT || k == record.INPUT {
+            return num.parse(m.texts[nf_slot], 0, m.texts[nf_slot].len, m.strict)
+        }
+    }
+    cnt as f64
+}
+
 fn vm_op_set_f_r(
     mut m: Machine,
     mut s: pattern.Spaces,
@@ -4275,15 +4287,11 @@ fn vm_exec(
             continue
         }
         if op == OP_G_JLE_NF {
-            let nf = if m.nf_turn == m.recs[0].turn {
-                m.nf_count as f64
-            } else {
-                record.count(mut m.recs[0], mut s) as f64
-            }
+            let nf = vm_nf_num(mut m, mut s, b)
             if m.kinds[a] == record.NUMBER {
                 if m.numbers[a] <= nf { pc = c }
             } else {
-                let line = m.vms[0].lines[pc - 1]
+                let line = m.vms[0].lines[cur_pc]
                 m.line = line
                 let x = variable_number(program, mut m, mut s, a, line)?
                 let k = m.kinds[a]
@@ -4301,15 +4309,11 @@ fn vm_exec(
             continue
         }
         if op == OP_G_JGT_NF {
-            let nf = if m.nf_turn == m.recs[0].turn {
-                m.nf_count as f64
-            } else {
-                record.count(mut m.recs[0], mut s) as f64
-            }
+            let nf = vm_nf_num(mut m, mut s, b)
             if m.kinds[a] == record.NUMBER {
                 if m.numbers[a] > nf { pc = c }
             } else {
-                let line = m.vms[0].lines[pc - 1]
+                let line = m.vms[0].lines[cur_pc]
                 m.line = line
                 let x = variable_number(program, mut m, mut s, a, line)?
                 let k = m.kinds[a]
@@ -4327,11 +4331,7 @@ fn vm_exec(
             continue
         }
         if op == OP_G_JNLE_NF {
-            let nf = if m.nf_turn == m.recs[0].turn {
-                m.nf_count as f64
-            } else {
-                record.count(mut m.recs[0], mut s) as f64
-            }
+            let nf = vm_nf_num(mut m, mut s, b)
             let take_j = if m.kinds[a] == record.NUMBER {
                 !(m.numbers[a] <= nf)
             } else {
@@ -4482,11 +4482,7 @@ fn vm_exec(
                 scalar(program, mut m, a, line)?
             }
         } else if op == OP_GET_NF {
-            let nf = if m.nf_turn == m.recs[0].turn {
-                m.nf_count as f64
-            } else {
-                record.count(mut m.recs[0], mut s) as f64
-            }
+            let nf = vm_nf_num(mut m, mut s, -1)
             vm_set_num(mut m.vms[0], bp + a, nf)
         } else if op == OP_GET_NR {
             vm_set_num(mut m.vms[0], bp + a, m.nr)
