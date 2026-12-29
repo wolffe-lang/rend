@@ -181,6 +181,8 @@ const OP_G_APPEND_SUBSTR_FK: int = 90
 
 const OP_SET_F_STR_PRINT_DROP: int = 91
 
+const OP_LINE: int = 92
+
 const OP_SUBSTR_R: int = 61
 
 const OP_SUBSTR_G: int = 62
@@ -286,6 +288,7 @@ struct Vm {
     // Saved execution position across VM_MORE region recycles.
     pc: int,
     bp: int,
+    last_pc: int,
     // Reusable scratch buffer for formatting/slicing.
     line_buf: List[byte],
 }
@@ -321,6 +324,7 @@ fn vm_new() -> Vm {
         fp: 0,
         pc: 0,
         bp: 0,
+        last_pc: -1,
         line_buf: List[byte](),
     }
 }
@@ -838,7 +842,7 @@ fn c_expr(
             c_jump_if(program, m, mut c, child(program, at, 1), false)
         }
         let _p1 = c_emit(mut c, OP_LOAD_K, dst, other_val, 0, line)
-        let j_done = c_emit(mut c, OP_JMP, 0, 0, 0, line)
+        let j_done = c_emit(mut c, OP_JMP, 0, 0, 0, 0)
         let l_short = c.code.len
         c_patch(mut c, j_short, l_short)
         c_patch(mut c, j_short2, l_short)
@@ -849,7 +853,7 @@ fn c_expr(
     if kind == parse.CONDITION {
         let j_else = c_jump_if(program, m, mut c, child(program, at, 0), false)
         c_expr(program, m, mut c, child(program, at, 1), dst, can_overlap)
-        let j_end = c_emit(mut c, OP_JMP, 0, 0, 0, line)
+        let j_end = c_emit(mut c, OP_JMP, 0, 0, 0, 0)
         c_patch(mut c, j_else, c.code.len)
         c_expr(program, m, mut c, child(program, at, 2), dst, can_overlap)
         c_patch(mut c, j_end, c.code.len)
@@ -1905,7 +1909,7 @@ fn c_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
         if program.nodes[at].count < 3 {
             c_patch(mut c, j_else, c.code.len)
         } else {
-            let j_end = c_emit(mut c, OP_JMP, 0, 0, 0, line)
+            let j_end = c_emit(mut c, OP_JMP, 0, 0, 0, 0)
             c_patch(mut c, j_else, c.code.len)
             c_stmt(program, m, mut c, child(program, at, 2))
             c_patch(mut c, j_end, c.code.len)
@@ -1937,7 +1941,7 @@ fn c_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
                 let j_back = c_jump_if(program, m, mut c, test, true)
                 c_patch(mut c, j_back, l_body)
             } else {
-                let _j = c_emit(mut c, OP_JMP, 0, 0, l_body, line)
+                let _j = c_emit(mut c, OP_JMP, 0, 0, l_body, 0)
             }
             c_patch_loop_jumps(mut c, my_depth, c.code.len, l_cont)
         } else if rotate {
@@ -1965,7 +1969,7 @@ fn c_stmt(program: parse.Program, m: Machine, mut c: Compiler, at: int) {
                 let step = child(program, at, 2)
                 if program.nodes[step].kind != parse.EMPTY { c_stmt(program, m, mut c, step) }
             }
-            let _j = c_emit(mut c, OP_JMP, 0, 0, l_cond, line)
+            let _j = c_emit(mut c, OP_JMP, 0, 0, l_cond, 0)
             let l_break = c.code.len
             if j_skip >= 0 { c_patch(mut c, j_skip, l_break) }
             c_patch_loop_jumps(mut c, my_depth, l_break, l_cont)
@@ -2247,7 +2251,8 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
             (mut c.cont_depths).reset()
             c.failed = false
             c_stmt(program, m, mut c, body)
-            let _ret = c_emit(mut c, OP_RET_UNSET, 0, 0, 0, program.nodes[item].line)
+            let ret_line = if c.code.len == start_pc then program.nodes[item].line else 0
+            let _ret = c_emit(mut c, OP_RET_UNSET, 0, 0, 0, ret_line)
             if !c.failed {
                 item_entry[i] = start_pc
                 item_nregs[i] = c.max_reg
@@ -2329,17 +2334,20 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
                     j_skip = c_jump_if(program, m, mut c, child(program, item, 0), false)
                 }
                 let action = child(program, item, program.nodes[item].count - 1)
+                let act_start = c.code.len
                 if program.nodes[action].kind == parse.EMPTY {
                     let _p = c_emit(mut c, OP_PRINT_REC, 0, 0, 0, line)
                 } else {
                     c_stmt(program, m, mut c, action)
+                    if c.code.len == act_start { let _l = c_emit(mut c, OP_LINE, 0, 0, 0, line) }
                 }
                 if j_skip >= 0 { c_patch(mut c, j_skip, c.code.len) }
-                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, c.last_line)
+                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, 0)
             } else {
                 let body = child(program, item, program.nodes[item].count - 1)
                 c_stmt(program, m, mut c, body)
-                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, c.last_line)
+                if c.code.len == start_pc { let _l = c_emit(mut c, OP_LINE, 0, 0, 0, line) }
+                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, 0)
             }
             if !c.failed {
                 item_entry[i] = start_pc
@@ -2387,15 +2395,19 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
                         j_skip = c_jump_if(program, m, mut c, child(program, item, 0), false)
                     }
                     let action = child(program, item, program.nodes[item].count - 1)
+                    let act_start = c.code.len
                     if program.nodes[action].kind == parse.EMPTY {
                         let _p = c_emit(mut c, OP_PRINT_REC, 0, 0, 0, line)
                     } else {
                         c_stmt(program, m, mut c, action)
+                        if c.code.len == act_start {
+                            let _l = c_emit(mut c, OP_LINE, 0, 0, 0, line)
+                        }
                     }
                     if j_skip >= 0 { c_patch(mut c, j_skip, c.code.len) }
                     if c.failed { break }
                 }
-                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, last_rule_line)
+                let _h = c_emit(mut c, OP_HALT, 0, 0, 0, 0)
                 if !c.failed {
                     rules_entry = start_pc
                     rules_nregs = c.max_reg
@@ -2449,8 +2461,11 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
                             let _p = c_emit(mut c, OP_PRINT_REC, 0, 0, 0, line)
                         } else {
                             c_stmt(program, m, mut c, action)
+                            if c.code.len == start_pc {
+                                let _l = c_emit(mut c, OP_LINE, 0, 0, 0, line)
+                            }
                         }
-                        let _h = c_emit(mut c, OP_HALT, 0, 0, 0, c.last_line)
+                        let _h = c_emit(mut c, OP_HALT, 0, 0, 0, 0)
                         if !c.failed {
                             sole_pat_raw = program.nodes[pat].value
                             sole_action_entry = start_pc
@@ -2842,6 +2857,7 @@ fn vm_run_entry(
     m.vms[0].pc = entry
     m.vms[0].bp = 0
     m.vms[0].fp = 0
+    m.vms[0].last_pc = -1
     vm_ensure_regs(mut m.vms[0], nregs)
     var code = vm_exec(program, mut m, mut s, 65536, -1, mut out) else |_| {
         vm_cleanup_all(mut m.vms[0], nregs)
@@ -3092,7 +3108,6 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
 fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {halt} {
     let entry = m.vms[0].rules_entry
     let nregs = m.vms[0].rules_nregs
-    let last_line = m.vms[0].last_rule_line
     vm_ensure_regs(mut m.vms[0], nregs)
     var more = true
     var code = GO
@@ -3119,6 +3134,7 @@ fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> in
                     m.vms[0].pc = entry
                     m.vms[0].bp = 0
                     m.vms[0].fp = 0
+                    m.vms[0].last_pc = -1
                     m.vms[0].recs_left = left
                     code = vm_exec(program, mut m, mut s, TURN_BYTES, entry, mut out) else |_| {
                         vm_cleanup_all(mut m.vms[0], nregs)
@@ -3151,7 +3167,6 @@ fn vm_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> in
                     }
                     vm_cleanup_all(mut m.vms[0], nregs)
                     m.vms[0].active = false
-                    m.line = last_line
                     if code == NEXTFILE { record.finish(mut m.recs[0]) }
                     if code == EXIT { more = false }
                 }
@@ -3825,9 +3840,13 @@ fn vm_exec(
     var pc: int = m.vms[0].pc
     var bp: int = m.vms[0].bp
     var fp: int = m.vms[0].fp
+    var last_pc: int = m.vms[0].last_pc
     var recs_left: int = m.vms[0].recs_left
     var print_mark: int = 0
     while true {
+        let prev_pc = last_pc
+        let cur_pc = pc
+        last_pc = cur_pc
         let ins: int = m.vms[0].code[pc]
         pc += 1
         let op: int = ins & 255
@@ -3844,6 +3863,7 @@ fn vm_exec(
                         m.vms[0].pc = pc
                         m.vms[0].bp = bp
                         m.vms[0].fp = fp
+                        m.vms[0].last_pc = last_pc
                         return VM_MORE
                     }
                 }
@@ -3995,6 +4015,7 @@ fn vm_exec(
             continue
         }
         if op == OP_RET_UNSET {
+            if m.vms[0].lines[cur_pc] == 0 { last_pc = prev_pc }
             fp -= 4
             let ret_pc = m.vms[0].frames[fp] as int
             let prev_bp = m.vms[0].frames[fp + 1] as int
@@ -4049,6 +4070,7 @@ fn vm_exec(
                     m.vms[0].pc = pc
                     m.vms[0].bp = bp
                     m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
                     return VM_MORE
                 }
             }
@@ -4062,6 +4084,7 @@ fn vm_exec(
                     m.vms[0].pc = pc
                     m.vms[0].bp = bp
                     m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
                     return VM_MORE
                 }
             }
@@ -4236,8 +4259,7 @@ fn vm_exec(
             continue
         }
         if op == OP_HALT {
-            let line = m.vms[0].lines[pc - 1]
-            if line > 0 { m.line = line }
+            last_pc = prev_pc
             if loop_entry >= 0 &&
                 recs_left > 0 &&
                 s.bytes < turn_limit &&
@@ -4254,8 +4276,13 @@ fn vm_exec(
                     m.kinds[m.fnr_at] = record.NUMBER
                     m.numbers[m.fnr_at] = m.fnr
                 }
+                last_pc = -1
                 pc = loop_entry
                 continue
+            }
+            if last_pc >= 0 {
+                let hl = m.vms[0].lines[last_pc]
+                if hl > 0 { m.line = hl }
             }
             m.vms[0].recs_left = recs_left
             return GO
@@ -4455,12 +4482,14 @@ fn vm_exec(
             let ok = vm_compare_regs(mut m, bp + b, bp + r2, cmp)?
             vm_set_num(mut m.vms[0], bp + a, if ok then 1.0 else 0.0)
         } else if op == OP_JMP {
+            if m.vms[0].lines[cur_pc] == 0 { last_pc = prev_pc }
             let back = c < pc
             pc = c
             if back && s.bytes >= turn_limit {
                 m.vms[0].pc = pc
                 m.vms[0].bp = bp
                 m.vms[0].fp = fp
+                m.vms[0].last_pc = last_pc
                 return VM_MORE
             }
         } else if op >= OP_JLT_RR && op <= OP_JNE_RR {
@@ -4482,6 +4511,7 @@ fn vm_exec(
                     m.vms[0].pc = pc
                     m.vms[0].bp = bp
                     m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
                     return VM_MORE
                 }
             }
@@ -4502,6 +4532,7 @@ fn vm_exec(
                     m.vms[0].pc = pc
                     m.vms[0].bp = bp
                     m.vms[0].fp = fp
+                    m.vms[0].last_pc = last_pc
                     return VM_MORE
                 }
             }
@@ -4608,12 +4639,14 @@ fn vm_exec(
         } else if op == OP_ARR_IN_R {
             vm_op_arr_in_r(program, mut m, bp, a, b, c, m.vms[0].lines[pc - 1])?
         } else if op == OP_MATCH_REC_JMP {
-            let line = m.vms[0].lines[pc - 1]
+            let line = m.vms[0].lines[cur_pc]
+            if !m.fmts[1].known { m.line = line }
             let pk = vm_regex_index(program, mut m, mut s, a, line)?
             let matched = field_matches(mut m, mut s, pk, 0)?
             if matched == (b != 0) { pc = c }
         } else if op == OP_MATCH_REC {
-            let line = m.vms[0].lines[pc - 1]
+            let line = m.vms[0].lines[cur_pc]
+            if !m.fmts[1].known { m.line = line }
             let pk = vm_regex_index(program, mut m, mut s, b, line)?
             let matched = field_matches(mut m, mut s, pk, 0)?
             vm_set_num(mut m.vms[0], bp + a, if matched then 1.0 else 0.0)
@@ -4630,6 +4663,7 @@ fn vm_exec(
                     mut out,
                 )
             } else {
+                if !m.fmts[0].known { m.line = m.vms[0].lines[cur_pc] }
                 append_field(mut m, mut s, 0, mut out, true) else |_| {
                     while out.len > mark { let _gone = (mut out).pop() else 0 as byte }
                     return halt
@@ -4653,12 +4687,14 @@ fn vm_exec(
                 if fstart >= 0 && !m.recs[0].apart && m.recs[0].kinds.len < a {
                     record.put_range(mut out, m.recs[0].chunk, fstart, m.recs[0].ends[a - 1])
                 } else {
+                    if !m.fmts[0].known { m.line = m.vms[0].lines[cur_pc] }
                     append_field(mut m, mut s, a, mut out, true) else |_| {
                         while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
                         return halt
                     }
                 }
             } else if a == 0 || m.recs[0].next >= 0 {
+                if !m.fmts[0].known { m.line = m.vms[0].lines[cur_pc] }
                 append_field(mut m, mut s, a, mut out, true) else |_| {
                     while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
                     return halt
@@ -4681,7 +4717,7 @@ fn vm_exec(
                     append_bytes(mut out, m.ofs)
                 }
             }
-            m.line = m.vms[0].lines[pc - 1]
+            m.line = m.vms[0].lines[cur_pc]
             vm_append_reg(mut m, bp + a, mut out, true) else |_| {
                 while out.len > print_mark { let _gone = (mut out).pop() else 0 as byte }
                 return halt
@@ -4690,18 +4726,22 @@ fn vm_exec(
             if m.ors.len == 1 { (mut out).push(m.ors[0]) } else { append_bytes(mut out, m.ors) }
             if out.len >= FULL || m.live || !m.out_ready { maybe_flush(mut m, mut out)? }
         } else if op == OP_GETLINE_FILE_G {
-            vm_op_getline_file_g(program, mut m, mut s, bp, a, b, c, m.vms[0].lines[pc - 1])?
+            vm_op_getline_file_g(program, mut m, mut s, bp, a, b, c, m.vms[0].lines[cur_pc])?
         } else if op == OP_EXIT_R {
+            let el = m.vms[0].lines[cur_pc]
+            if el > 0 { m.line = el }
             m.status = exit_status(vm_reg_num(m.vms[0], bp + a))
             return EXIT
         } else if op == OP_EXIT_NONE {
+            let el = m.vms[0].lines[cur_pc]
+            if el > 0 { m.line = el }
             return EXIT
         } else if op == OP_NEXT || op == OP_NEXTFILE {
             let code = if op == OP_NEXT then NEXT else NEXTFILE
             let allowed = m.section == parse.RULE ||
                 code == NEXTFILE && m.section == parse.BEGINFILE
             if !allowed {
-                let line = m.vms[0].lines[pc - 1]
+                let line = m.vms[0].lines[cur_pc]
                 let word = if code == NEXT then "next" else "nextfile"
                 let rule = parse.section_word(m.section)
                 fatal(mut m, line, "`{word}' cannot be called from a `{rule}' rule")?
@@ -4724,15 +4764,19 @@ fn vm_exec(
                     m.kinds[m.fnr_at] = record.NUMBER
                     m.numbers[m.fnr_at] = m.fnr
                 }
+                last_pc = -1
                 pc = loop_entry
                 continue
             }
+            let nl = m.vms[0].lines[cur_pc]
+            if nl > 0 { m.line = nl }
             m.vms[0].recs_left = recs_left
             return code
         } else if op == OP_AST_STMT {
-            m.line = m.vms[0].lines[pc - 1]
+            m.line = m.vms[0].lines[cur_pc]
             s.bytes += ROUND_BYTES
             let code = statement(program, mut m, mut s, c, mut out)?
+            last_pc = -2
             if code != GO {
                 let allowed = m.section == parse.RULE ||
                     code == NEXTFILE && m.section == parse.BEGINFILE
@@ -4741,8 +4785,11 @@ fn vm_exec(
                     let rule = parse.section_word(m.section)
                     fatal(mut m, m.line, "`{word}' cannot be called from a `{rule}' rule")?
                 }
+                m.vms[0].recs_left = recs_left
                 return code
             }
+        } else if op == OP_LINE {
+            // Marker for empty actions; `last_pc = cur_pc` already recorded this line.
         } else if op == OP_AST_EXPR {
             m.line = m.vms[0].lines[pc - 1]
             s.bytes += ROUND_BYTES

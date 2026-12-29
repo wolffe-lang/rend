@@ -5843,12 +5843,15 @@ fn statement(
         program.nodes[at].kind == parse.BLOCK && program.nodes[at].count == 1 {
         if program.nodes[at].kind == parse.BLOCK {
             at = child(program, at, 0)
-        } else if truth(program, mut m, mut out, mut s, child(program, at, 0))? {
-            at = child(program, at, 1)
-        } else if program.nodes[at].count < 3 {
-            return GO
         } else {
-            at = child(program, at, 2)
+            m.line = program.nodes[at].line
+            if truth(program, mut m, mut out, mut s, child(program, at, 0))? {
+                at = child(program, at, 1)
+            } else if program.nodes[at].count < 3 {
+                return GO
+            } else {
+                at = child(program, at, 2)
+            }
         }
     }
     let kind = program.nodes[at].kind
@@ -6060,6 +6063,7 @@ fn round(
     let test = if kind == parse.WHILE then 0 else 1
     let body = if kind == parse.WHILE then 1 else if kind == parse.DO then 0 else 3
     if tested && program.nodes[child(program, at, test)].kind != parse.EMPTY {
+        m.line = program.nodes[child(program, at, test)].line
         if !truth(program, mut m, mut out, mut s, child(program, at, test))? { return BREAK }
     }
     let code = statement(program, mut m, mut s, child(program, at, body), mut out)?
