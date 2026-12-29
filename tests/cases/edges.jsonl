@@ -30,8 +30,13 @@
 {"name":"edge-031","argv":["1 {\nx = length($1)\n}","m","adir"],"section":"edges","files":{"m":{"text":"a\n"},"adir":{"kind":"dir"}}}
 {"name":"edge-032","argv":["BEGIN{print OFS++,1}"],"section":"edges"}
 {"name":"edge-033","argv":["{print OFS++,1 > \"/dev/stdout\"}"],"section":"edges","stdin":{"text":"x\n"}}
+{"name":"edge-034","argv":["BEGIN{print 1,2,(OFS=\"-\"),3}"],"section":"edges"}
+{"name":"edge-035","argv":["BEGIN{print 1,(OFS=\":\"),2,(OFS=\"-\"),3}"],"section":"edges"}
+{"name":"edge-036","argv":["BEGIN{print 1.25,(OFMT=\"%.1f\"),1.25}"],"section":"edges"}
 {"name":"edge-037","argv":["BEGIN{print 1,(ORS=\"!\"),2}"],"section":"edges"}
+{"name":"edge-038","argv":["{print 1,2,(OFS=\"-\"),3 > \"/dev/stdout\"}"],"section":"edges","stdin":{"text":"x\n"}}
 {"name":"edge-039","argv":["BEGIN{for(i=0;i<1;i++) print OFS++,1}"],"section":"edges"}
+{"name":"edge-040","argv":["BEGIN{for(i=0;i<1;i++) print 1,2,(OFS=\"-\"),3}"],"section":"edges"}
 {"name":"edge-041","argv":["function f(a){a[1]=1; print OFS++,1} BEGIN{f(x)}"],"section":"edges"}
 {"name":"edge-042","argv":["$1<1"],"section":"edges","stdin":{"text":"+nan\n"}}
 {"name":"edge-043","argv":["$1<=1"],"section":"edges","stdin":{"text":"+nan\n"}}
