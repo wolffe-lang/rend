@@ -191,4 +191,42 @@ fn main() {
         lbytes = region_bytes(len_probe)
     }
     assert(lbytes * 4 < big_s.len, "length(var) copied string bytes")
+
+    // Array lookup by a field slice (`c[$1]++`) hashes in place without copying key bytes.
+    let wraw = parse.program("BEGIN {{ for (i = 0; i < 100; i++) c[$1]++ }}".bytes())
+    let wprog = steps.lower_program(take wraw)
+    var wm = run.new(wprog, "awk")
+    assert(run.prepare(wprog, mut wm) == 0)
+    var word100 = List[byte]()
+    for _ in 0..100 { (mut word100).push(120 as byte) }
+    record.set_whole(mut wm.recs[0], word100, record.INPUT, 0.0)
+    var wout = List[byte]()
+    var wbytes = 0
+    region word_probe {
+        run.run(wprog, mut wm, mut wout) else |_| { assert(false, "word lookup failed") }
+        wbytes = region_bytes(word_probe)
+    }
+    assert(wbytes < 1024, "c[$1]++ allocated and copied key bytes on each lookup")
+
+    // Dense non-negative integer keys avoid ASCII key serialization and hash buckets.
+    let isrc = "BEGIN {{ for (i = 0; i < 200; i++) a[i] = i; for (i = 0; i < 200; i++) s += a[i] }}"
+    let iraw = parse.program(isrc.bytes())
+    let iprog = steps.lower_program(take iraw)
+    var im = run.new(iprog, "awk")
+    assert(run.prepare(iprog, mut im) == 0)
+    var iout = List[byte]()
+    run.run(iprog, mut im, mut iout) else |_| { assert(false, "int array run failed") }
+    var a_slot = -1
+    var sum_slot = -1
+    for i in 0..iprog.pools.names.len {
+        if iprog.pools.names[i].len == 1 && iprog.pools.names[i][0] as int == 97 { a_slot = i }
+        if iprog.pools.names[i].len == 1 && iprog.pools.names[i][0] as int == 115 { sum_slot = i }
+    }
+    assert(a_slot >= 0 && sum_slot >= 0 && im.numbers[sum_slot] == 19900.0)
+    let atab = im.table_of[a_slot]
+    assert(im.tables[atab].live == 200)
+    assert(
+        im.tables[atab].keys.len == 0 && im.tables[atab].buckets.len == 0,
+        "dense integer array serialized keys into hash buckets",
+    )
 }
