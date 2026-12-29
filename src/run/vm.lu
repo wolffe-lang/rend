@@ -269,6 +269,7 @@ struct Vm {
     sole_action_entry: int,
     sole_action_nregs: int,
     sole_pure_inc_g: int,
+    sole_pure_line: int,
     // Remaining records budget inside the current in-VM multi-record turn.
     recs_left: int,
     // Compact register file (13 bytes per register).
@@ -308,6 +309,7 @@ fn vm_new() -> Vm {
         sole_action_entry: -1,
         sole_action_nregs: 1,
         sole_pure_inc_g: -1,
+        sole_pure_line: 0,
         recs_left: 0,
         r_kind: List[u8](),
         r_num: List[f64](),
@@ -2074,22 +2076,27 @@ fn c_has_getline(program: parse.Program, at: int, depth: int) -> bool {
     false
 }
 
-fn c_pure_inc_global(program: parse.Program, m: Machine, maybe_array: List[bool], at: int) -> int {
+fn c_pure_inc_global(program: parse.Program, m: Machine, maybe_array: List[bool], at: int) -> (
+    int,
+    int,
+) {
     var cur = at
     while program.nodes[cur].kind == parse.BLOCK && program.nodes[cur].count == 1 {
         cur = child(program, cur, 0)
     }
-    if program.nodes[cur].kind != parse.EXPRESSION { return -1 }
+    if program.nodes[cur].kind != parse.EXPRESSION { return (-1, 0) }
     let expr = c_strip_paren(program, child(program, cur, 0))
     let ek = program.nodes[expr].kind
     if (ek == parse.BEFORE || ek == parse.AFTER) && program.nodes[expr].value == 43 {
         let place = child(program, expr, 0)
         if program.nodes[place].kind == parse.NAME {
             let g = c_plain_global(m, place)
-            if g >= 0 && g < maybe_array.len && !maybe_array[g] { return g }
+            if g >= 0 && g < maybe_array.len && !maybe_array[g] {
+                return (g, program.nodes[cur].line)
+            }
         }
     }
-    -1
+    (-1, 0)
 }
 
 fn c_item_worth_vm(program: parse.Program, at: int, depth: int) -> bool {
@@ -2409,6 +2416,7 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
         var sole_action_entry = -1
         var sole_action_nregs = 1
         var sole_pure_inc_g = -1
+        var sole_pure_line = 0
         if all_rules_ok &&
             rule_count == 1 &&
             m.nr_at < 0 &&
@@ -2448,7 +2456,9 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
                             sole_action_entry = start_pc
                             sole_action_nregs = c.max_reg
                             if c.max_reg > init_regs { init_regs = c.max_reg }
-                            sole_pure_inc_g = c_pure_inc_global(program, m, c.maybe_array, action)
+                            let (pg, pl) = c_pure_inc_global(program, m, c.maybe_array, action)
+                            sole_pure_inc_g = pg
+                            sole_pure_line = pl
                         } else {
                             while c.code.len > start_pc {
                                 let _g1 = (mut c.code).pop() else 0
@@ -2475,6 +2485,7 @@ fn vm_prepare(program: parse.Program, mut m: Machine) {
         m.vms[0].sole_action_entry = sole_action_entry
         m.vms[0].sole_action_nregs = sole_action_nregs
         m.vms[0].sole_pure_inc_g = sole_pure_inc_g
+        m.vms[0].sole_pure_line = sole_pure_line
     }
     vm_ensure_regs(mut m.vms[0], init_regs)
 }
@@ -2858,6 +2869,23 @@ fn vm_run_entry(
     code
 }
 
+// Conditions required to keep scanning `m.recs[0].chunk[at..filled]` with the prefilter:
+//   1. The main input file is still open (`m.reading`) and the chunk buffer has unread bytes
+//      and was not refilled or finished (`m.recs[0].filled == filled`, `m.recs[0].at < filled`).
+//   2. Record splitting is still single-byte on `delim` (not changed to "", another byte, or a
+//      regex by `RS = ...`, `gsub(..., RS)`, `getline RS`, etc.).
+//   3. Case folding is still off (`!m.folds`, not changed by `IGNORECASE = ...`, `gsub`, etc.).
+// Every skipped and matched record updates `m.nr`, `m.fnr`, and `m.line` so fatal messages,
+// warnings, and bad-file diagnostics match the plain record loop.
+fn vm_prefilter_ok(m: Machine, delim: byte, filled: int) -> bool {
+    m.reading &&
+        m.recs[0].filled == filled &&
+        m.recs[0].at < filled &&
+        m.recs[0].record_mode == record.BYTE &&
+        m.recs[0].record_byte == delim &&
+        !m.folds
+}
+
 // Chunk-level SIMD literal-prefilter skipping for sole-rule `/regex/ { action }` programs
 // when NR/FNR/RT/END-record are unused.
 fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[byte]) -> int ! {
@@ -2882,7 +2910,8 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
     let act_entry = m.vms[0].sole_action_entry
     let act_nregs = m.vms[0].sole_action_nregs
     let pure_g = m.vms[0].sole_pure_inc_g
-    let last_line = m.vms[0].last_rule_line
+    let pure_line = m.vms[0].sole_pure_line
+    let rule_line = m.vms[0].last_rule_line
     vm_ensure_regs(mut m.vms[0], if rules_nregs > act_nregs then rules_nregs else act_nregs)
     var more = true
     var code = GO
@@ -2894,18 +2923,10 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
             var left = TURN
             while more && left > 0 && s.bytes < TURN_BYTES {
                 // Fast chunk-skip path when inside a NUL-free buffered chunk with unchanged RS/IGNORECASE.
-                if m.recs[0].at < m.recs[0].filled &&
-                    m.recs[0].record_mode == record.BYTE &&
-                    m.recs[0].record_byte == delim &&
-                    !m.folds &&
-                    !record.chunk_has_terminator_range(
-                        mut m.recs[0],
-                        term,
-                        m.recs[0].at,
-                        m.recs[0].filled,
-                    ) {
-                    let filled = m.recs[0].filled
-                    while left > 0 && m.recs[0].at < filled && s.bytes < TURN_BYTES {
+                let filled = m.recs[0].filled
+                if vm_prefilter_ok(m, delim, filled) &&
+                    !record.chunk_has_terminator_range(mut m.recs[0], term, m.recs[0].at, filled) {
+                    while left > 0 && s.bytes < TURN_BYTES && vm_prefilter_ok(m, delim, filled) {
                         let cur_at = m.recs[0].at
                         let hit = find_lit_simd(
                             m.recs[0].chunk,
@@ -2914,25 +2935,50 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                             filled,
                         )
                         if hit >= filled {
-                            // No literal in the rest of this chunk; skip all complete lines.
-                            var p = filled - 1
-                            while p >= cur_at && m.recs[0].chunk[p] != delim { p -= 1 }
-                            if p >= cur_at { m.recs[0].at = p + 1 }
+                            // No literal in the rest of this chunk; count and skip all complete lines.
+                            var skipped = 0
+                            var scan = cur_at
+                            while scan < filled {
+                                let nl = bytes_find(m.recs[0].chunk, delim, scan) else filled
+                                if nl >= filled { break }
+                                skipped += 1
+                                scan = nl + 1
+                            }
+                            if skipped > 0 {
+                                m.recs[0].at = scan
+                                m.nr += skipped as f64
+                                m.fnr += skipped as f64
+                                m.line = rule_line
+                            }
                             break
                         }
-                        let line_hi = bytes_find(m.recs[0].chunk, delim, hit + lit_len) else filled
+                        var skipped = 0
+                        var scan = cur_at
+                        var line_hi = filled
+                        while true {
+                            let nl = bytes_find(m.recs[0].chunk, delim, scan) else filled
+                            if nl >= hit {
+                                line_hi = nl
+                                break
+                            }
+                            skipped += 1
+                            scan = nl + 1
+                        }
                         if line_hi >= filled {
                             // Hit lies in the trailing incomplete line spanning the chunk boundary.
-                            var p = hit - 1
-                            while p >= cur_at && m.recs[0].chunk[p] != delim { p -= 1 }
-                            if p >= cur_at { m.recs[0].at = p + 1 }
+                            if skipped > 0 {
+                                m.recs[0].at = scan
+                                m.nr += skipped as f64
+                                m.fnr += skipped as f64
+                                m.line = rule_line
+                            }
                             break
                         }
-                        var line_lo = hit
-                        while line_lo > cur_at && m.recs[0].chunk[line_lo - 1] != delim {
-                            line_lo -= 1
-                        }
-                        m.recs[0].at = line_hi + 1
+                        let line_lo = scan
+                        let next_at = line_hi + 1
+                        m.recs[0].at = next_at
+                        m.nr += (skipped + 1) as f64
+                        m.fnr += (skipped + 1) as f64
                         left -= 1
                         let matched = if fk == pattern.FAST_LITERAL && fl == 0 {
                             true
@@ -2956,35 +3002,38 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                                 line_hi,
                             )
                         }
-                        if matched {
-                            if pure_g >= 0 && m.kinds[pure_g] == record.NUMBER {
-                                m.numbers[pure_g] += 1.0
-                            } else if pure_g >= 0 && m.kinds[pure_g] == record.UNSET {
-                                m.kinds[pure_g] = record.NUMBER
-                                m.numbers[pure_g] = 1.0
-                                m.read[pure_g] = true
-                                m.read[m.roots[pure_g]] = true
-                            } else {
-                                record.set_chunk_slice(mut m.recs[0], line_lo, line_hi)
-                                m.section = parse.RULE
-                                code = vm_run_entry(
-                                    program,
-                                    mut m,
-                                    mut s,
-                                    act_entry,
-                                    act_nregs,
-                                    mut out,
-                                )?
-                                m.line = last_line
-                                if code == NEXTFILE {
-                                    record.finish(mut m.recs[0])
-                                    break
-                                }
-                                if code == EXIT {
-                                    more = false
-                                    break
-                                }
+                        if !matched {
+                            m.line = rule_line
+                        } else if pure_g >= 0 && m.kinds[pure_g] == record.NUMBER {
+                            m.numbers[pure_g] += 1.0
+                            m.line = pure_line
+                        } else if pure_g >= 0 && m.kinds[pure_g] == record.UNSET {
+                            m.kinds[pure_g] = record.NUMBER
+                            m.numbers[pure_g] = 1.0
+                            m.read[pure_g] = true
+                            m.read[m.roots[pure_g]] = true
+                            m.line = pure_line
+                        } else {
+                            record.set_chunk_slice(mut m.recs[0], line_lo, line_hi)
+                            m.section = parse.RULE
+                            m.line = rule_line
+                            code = vm_run_entry(
+                                program,
+                                mut m,
+                                mut s,
+                                act_entry,
+                                act_nregs,
+                                mut out,
+                            )?
+                            if code == NEXTFILE {
+                                record.finish(mut m.recs[0])
+                                break
                             }
+                            if code == EXIT {
+                                more = false
+                                break
+                            }
+                            if m.recs[0].at != next_at { break }
                         }
                     }
                     if !more || left <= 0 || s.bytes >= TURN_BYTES { continue }
@@ -3004,8 +3053,10 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                     if pure_g >= 0 &&
                         (m.kinds[pure_g] == record.NUMBER || m.kinds[pure_g] == record.UNSET) &&
                         !m.folds {
+                        m.line = rule_line
                         let matched = field_matches(mut m, mut s, pk, 0)?
                         if matched {
+                            m.line = pure_line
                             if m.kinds[pure_g] == record.NUMBER {
                                 m.numbers[pure_g] += 1.0
                             } else {
@@ -3017,6 +3068,7 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                         }
                     } else {
                         m.section = parse.RULE
+                        m.line = rule_line
                         code = vm_run_entry(
                             program,
                             mut m,
@@ -3025,7 +3077,6 @@ fn vm_prefilter_records(program: parse.Program, mut m: Machine, mut out: List[by
                             rules_nregs,
                             mut out,
                         )?
-                        m.line = last_line
                         if code == NEXTFILE { record.finish(mut m.recs[0]) }
                         if code == EXIT { more = false }
                     }
