@@ -329,4 +329,30 @@ fn main() {
     var ls = pattern.spaces()
     assert(record.count(mut lr, mut ls) == 5000)
     assert(lr.starts.len == 0, "record.count materialized starts/ends for a long record")
+    // Under POSIX FS="" (record.WHOLE), lazy count on a long record is 1, not BYTE count.
+    var lr_whole = record.new()
+    lr_whole.field_mode = record.WHOLE
+    lr_whole.field_byte = 10 as byte
+    record.set_whole(mut lr_whole, long_rec, record.INPUT, 0.0)
+    assert(record.count(mut lr_whole, mut ls) == 1)
+    assert(lr_whole.starts.len == 0)
+
+    // Redirected print with an empty stdout buffer does not probe os_isatty(1).
+    let rsrc = "BEGIN {{ ORS = \"\"; print \"\" > \"/dev/stderr\" }}"
+    let rraw = parse.program(rsrc.bytes())
+    let rprog = steps.lower_program(take rraw)
+    var rm = run.new(rprog, "awk")
+    assert(run.prepare(rprog, mut rm) == 0)
+    var rout = List[byte]()
+    run.run(rprog, mut rm, mut rout) else |_| { assert(false, "redirected print run failed") }
+    assert(!rm.live_known, "redirected print probed isatty(1) when stdout buffer was empty")
+    // Writing to /dev/stdout populates stdout buffer and still probes isatty(1).
+    let rsrc2 = "BEGIN {{ print \"x\" > \"/dev/stdout\" }}"
+    let rraw2 = parse.program(rsrc2.bytes())
+    let rprog2 = steps.lower_program(take rraw2)
+    var rm2 = run.new(rprog2, "awk")
+    assert(run.prepare(rprog2, mut rm2) == 0)
+    var rout2 = List[byte]()
+    run.run(rprog2, mut rm2, mut rout2) else |_| { assert(false, "stdout redirected print failed") }
+    assert(rm2.live_known, "print to /dev/stdout did not probe isatty(1)")
 }
