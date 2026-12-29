@@ -1,0 +1,84 @@
+{"name":"edge-001","argv":["/a/{IGNORECASE=1;print}"],"section":"edges","stdin":{"text":"\na\nA\n"}}
+{"name":"edge-002","argv":["/a/{gsub(/.*/,\"1\",IGNORECASE);print}"],"section":"edges","stdin":{"text":"\na\nA\n"}}
+{"name":"edge-003","argv":["/a/{getline IGNORECASE < \"v\";print}"],"section":"edges","stdin":{"text":"\na\nA\n"},"files":{"v":{"text":"1\n"}}}
+{"name":"edge-004","argv":["/a/{IGNORECASE=1;print}","m1","m2"],"section":"edges","files":{"m1":{"text":"\na\n"},"m2":{"text":"A\n"}}}
+{"name":"edge-005","argv":["/a/{RS=\":\";print}"],"section":"edges","stdin":{"text":"\na\na:\n"}}
+{"name":"edge-006","argv":["/a/{RS=\"\";print}"],"section":"edges","stdin":{"text":"\na\n\nb\n\na\nc\n"}}
+{"name":"edge-007","argv":["/a/{RS=\"[:;]\";print}"],"section":"edges","stdin":{"text":"\na\na:b;a\n"}}
+{"name":"edge-008","argv":["/a/{gsub(/.*/,\":\",RS);print}"],"section":"edges","stdin":{"text":"\na\na:\n"}}
+{"name":"edge-009","argv":["/a/{RS=\":\";print}"],"section":"edges","stdin":{"text":"\na\nb:a:c\n"}}
+{"name":"edge-010","argv":["/a/{print 1/0}"],"section":"edges","stdin":{"text":"\na\n"}}
+{"name":"edge-011","argv":["/a/{print}END{print 1/0}"],"section":"edges","stdin":{"text":"\na\nb\n"}}
+{"name":"edge-012","argv":["/a/{n++}END{print 1/0}"],"section":"edges","stdin":{"text":"\na\nb\nc\n"}}
+{"name":"edge-013","argv":["/a/{print (log(-1)==0)}"],"section":"edges","stdin":{"text":"x\ny\na\n"}}
+{"name":"edge-014","argv":["/a/{print 1/0}","f"],"section":"edges","files":{"f":{"text":"x\nx\nx\nx\nx\nx\nx\nx\nx\nx\na\n"}}}
+{"name":"edge-015","argv":["/a/{n++}END{print 1/0}","f"],"section":"edges","files":{"f":{"text":"x\n","repeat":10000}}}
+{"name":"edge-016","argv":["/a/{n++}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-017","argv":["/a/{n++}","m","adir"],"section":"edges","files":{"m":{"text":"a\n"},"adir":{"kind":"dir"}}}
+{"name":"edge-018","argv":["/a/{\nn++\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-019","argv":["/a/{\nn++\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\nb\n"}}}
+{"name":"edge-020","argv":["/a/{\nn++\n}","m","nofile"],"section":"edges","files":{"m":{"text":"b\n"}}}
+{"name":"edge-021","argv":["/a/{\nn++\n}","m","nofile"],"section":"edges","files":{"m":{"text":""}}}
+{"name":"edge-022","argv":["{\nnext\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-023","argv":["/b/ {\nnextfile\nx = 1\n}\n/a/ {\ny = 2\n}","m","nofile"],"section":"edges","files":{"m":{"text":"b\n"}}}
+{"name":"edge-024","argv":["{\nif (1)\nx = 1\nelse\ny = 2\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-026","argv":["{\nfor (i = 0; i < 2; i++)\nx = 1\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-027","argv":["function f() {\nx = 1\nreturn 2\n}\n{\nf()\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-028","argv":["function f() {\nnext\n}\n{\nf()\n}","m","nofile"],"section":"edges","files":{"m":{"text":"x\n"}}}
+{"name":"edge-029","argv":["{\n$1 = \"x\"\nprint\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-030","argv":["BEGIN {\nOFMT = \"%d %d\"\n}\n{\n$0 = 1.5\nprint\n}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-031","argv":["1 {\nx = length($1)\n}","m","adir"],"section":"edges","files":{"m":{"text":"a\n"},"adir":{"kind":"dir"}}}
+{"name":"edge-032","argv":["BEGIN{print OFS++,1}"],"section":"edges"}
+{"name":"edge-033","argv":["{print OFS++,1 > \"/dev/stdout\"}"],"section":"edges","stdin":{"text":"x\n"}}
+{"name":"edge-037","argv":["BEGIN{print 1,(ORS=\"!\"),2}"],"section":"edges"}
+{"name":"edge-039","argv":["BEGIN{for(i=0;i<1;i++) print OFS++,1}"],"section":"edges"}
+{"name":"edge-041","argv":["function f(a){a[1]=1; print OFS++,1} BEGIN{f(x)}"],"section":"edges"}
+{"name":"edge-042","argv":["$1<1"],"section":"edges","stdin":{"text":"+nan\n"}}
+{"name":"edge-043","argv":["$1<=1"],"section":"edges","stdin":{"text":"+nan\n"}}
+{"name":"edge-044","argv":["$1>1"],"section":"edges","stdin":{"text":"+nan\n"}}
+{"name":"edge-045","argv":["$1>=1"],"section":"edges","stdin":{"text":"+nan\n"}}
+{"name":"edge-046","argv":["BEGIN{x=log(-1); if(x<1)print \"a\"; if(x<=1)print \"b\"; if(x>1)print \"c\"; if(x>=1)print \"d\"; if(!(x<1))print \"e\"; if(!(x<=1))print \"f\"; if(!(x>1))print \"g\"; if(!(x>=1))print \"h\"}"],"section":"edges"}
+{"name":"edge-047","argv":["BEGIN{x=log(-1); while(x<1){print \"w1\";break} while(x<=1){print \"w2\";break} while(x>1){print \"w3\";break} while(x>=1){print \"w4\";break} print (x<1?\"T\":\"F\"), (x<=1?\"T\":\"F\"), (x>1?\"T\":\"F\"), (x>=1?\"T\":\"F\")}"],"section":"edges"}
+{"name":"edge-048","argv":["BEGIN{x=log(-1); for(i=x;i<1;i++)print \"f1\"; for(i=x;i<=1;i++)print \"f2\"; print ((x<1)&&1), ((x>1)&&1), ((x<=1)||0), ((x>=1)||0)}"],"section":"edges"}
+{"name":"edge-049","argv":["{x=$1+0; y=$2+0; if(x<y)print \"lt\"; if(x<=y)print \"le\"; if(x>y)print \"gt\"; if(x>=y)print \"ge\"; if(x==y)print \"eq\"; if(x!=y)print \"ne\"}"],"section":"edges","stdin":{"text":"+nan 1\n1 +nan\n+nan +nan\n"}}
+{"name":"edge-050","argv":["BEGIN{x=log(-1); for(i=x;i<=NF;i++)print \"nf\"}"],"section":"edges"}
+{"name":"edge-051","argv":["{a[$1]=$2}END{n=asort(a,b);print b[1],b[2]}"],"section":"edges","stdin":{"text":"2 01\n1 1\n"}}
+{"name":"edge-052","argv":["{a[$1]=$2}END{n=asort(a,b);print b[1],b[2],b[3]}"],"section":"edges","stdin":{"text":"2 01\n1 1\n3 1.0\n"}}
+{"name":"edge-053","argv":["{a[$1]=$2}END{n=asort(a,b);print b[1],b[2],b[3]}"],"section":"edges","stdin":{"text":"z 01\na 1\nm 1.0\n"}}
+{"name":"edge-054","argv":["{a[$1]=$2}END{n=asort(a,b,\"@val_type_desc\");print b[1],b[2],b[3]}"],"section":"edges","stdin":{"text":"z 01\na 1\nm 1.0\n"}}
+{"name":"edge-055","argv":["{a[$1]=$2}END{IGNORECASE=1;n=asort(a,b);print b[1],b[2]}"],"section":"edges","stdin":{"text":"b 01\nA 1\n"}}
+{"name":"edge-056","argv":["{a[$1]=$2}END{n=asort(a);print a[1],a[2]}"],"section":"edges","stdin":{"text":"2 01\n1 1\n"}}
+{"name":"edge-063","argv":["{print $(-0.5)}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-064","argv":["BEGIN{i=-0.5}{a[$i]++; print a[\"a\"]}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-065","argv":["{x=-0.5; $x=\"z\"; print}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-068","argv":["{print $9223372036854774784}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-069","argv":["/a/ { NF = 0; print $1, ($1 = \"Y\"), $1; for (i = 1; i <= NF; i++) s = s $i } END { print length(s) }"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-070","argv":["{ NF = 2.5; for (i = 2.2; i <= NF; i++) n++ } END { print n }"],"section":"edges","stdin":{"text":"a b c\n"}}
+{"name":"edge-071","argv":["BEGIN {\nCONVFMT = \"%d %d\"\n}\n{\n$0 = 1.5\nprint\n}"],"section":"edges","stdin":{"text":"a\n"}}
+{"name":"edge-074","argv":["--posix","$1 { print $1 + 0, ($1 == 16), ($1 < 20) }"],"section":"edges","stdin":{"text":"0x0\n0x10\ninf\nnan\n"}}
+{"name":"edge-075","argv":["-P","{ a[$1] += $2; b[$1]++ } END { print a[\"0x1\"], b[\"0x1\"] }"],"section":"edges","stdin":{"text":"0x1 0x10\n0x1 0x2\n"}}
+{"name":"edge-076","argv":["/a/{ IGNORECASE = 1; print }"],"section":"edges","env":{"POSIXLY_CORRECT":"1"},"stdin":{"text":"a\nA\n"}}
+{"name":"edge-077","argv":["--posix","{ x = $1; if (x == 16) print \"eq\", x + 1 }"],"section":"edges","stdin":{"text":"0x10\n15\n"}}
+{"name":"edge-078","argv":["--posix","BEGIN { FS = \"\"; RS = \"\\n\" } { print NF, length($1) }"],"section":"edges","stdin":{"text":"a b c d e f g h i j k l m n o p q r s t u v w x y z\n"}}
+{"name":"edge-079","argv":["--posix","BEGIN { printf \"%ld\\n\", 1 }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-080","argv":["--posix","BEGIN { printf }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-081","argv":["--posix","BEGIN { print ENVIRON[\"EDGE_POSIX_ENV\"] }"],"section":"edges","env":{"EDGE_POSIX_ENV":"ok"},"stdin":{"text":""}}
+{"name":"edge-082","argv":["--posix","{ gsub(/a/, \"\\\\\\\\&\"); print }"],"section":"edges","stdin":{"text":"aba\n"}}
+{"name":"edge-083","argv":["BEGIN { for (i = 0; i < 3; i++) s = s strftime(\"%Y-%m-%d %H\", 0) \"|\"; print s, mktime(\"1970 01 01 00 00 00\") }"],"section":"edges","env":{"TZ":"UTC0"},"stdin":{"text":""}}
+{"name":"edge-084","argv":["BEGIN { ENVIRON[\"TZ\"] = \"EST5\"; t = mktime(\"1970 01 01 00 00 00\"); for (i = 0; i < 2; i++) r = strftime(\"%Y-%m-%d %H:%M:%S\", t); print t, r }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-085","argv":["BEGIN { PROCINFO[\"strftime\"] = \"%Y\"; for (i = 0; i < 2; i++) r = strftime(\"\", 0, 1) \"|\" (strftime() + 0 >= 2020); print r, (systime() > 1700000000) }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-086","argv":["function f(t) { return strftime(\"%Y-%m-%d\", t, 1) } BEGIN { for (i = 0; i < 3; i++) r = f(86400 * i); print r, mktime(\"1970 01 03 00 00 00\", 1) }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-087","argv":["--posix","function strftime(x) { return x + 1 } BEGIN { systime = 7; mktime = 3; for (i = 0; i < 3; i++) s += strftime(systime + mktime); print s }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-088","argv":["BEGIN { x = sqrt(-1); for (i = 0; i < 2; i++) s = and(x, x) \" \" or(x, 1) \" \" xor(x, x) \" \" compl(x) \" \" lshift(x, 1) \" \" rshift(x, 1); print s }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-089","argv":["{ x = $1 + 0; print and(x, x), or(x, 1), xor(x, 1), compl(x), lshift(x, 1), rshift(x, 1) }"],"section":"edges","stdin":{"text":"+nan\n-nan\n"}}
+{"name":"edge-090","argv":["function b(x) { return and(x, x) \" \" or(x, 1) \" \" xor(x, x) \" \" compl(x) \" \" lshift(x, 1) \" \" rshift(x, 1) } BEGIN { print b(log(-1)) }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-091","argv":["--posix","function and(a, b) { return a + b } BEGIN { xor = 5; for (i = 0; i < 3; i++) s += and(xor, i); print s }"],"section":"edges","stdin":{"text":""}}
+{"name":"edge-092","argv":["/a/ { FS = \":\"; $1 = \"Z\"; print }"],"section":"edges","stdin":{"text":"x\na1:b2;a3\nA1:B2\n"}}
+{"name":"edge-093","argv":["{ FS = \":\"; $2 = \"Z\"; print }"],"section":"edges","stdin":{"text":"a:b:c\nd:e:f\n"}}
+{"name":"edge-094","argv":["/a/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-095","argv":["/a/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"b\n"}}}
+{"name":"edge-096","argv":["BEGIN {\n}\n/a/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-097","argv":["/a/&&\n1{\n}\n/z/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-098","argv":["/z/&&\n1{\n}\n/a/&&\n1{\n}","m","nofile"],"section":"edges","files":{"m":{"text":"a\n"}}}
+{"name":"edge-099","argv":["/a\\u20ac/ { IGNORECASE = 1; print }"],"section":"edges","stdin":{"text":"x\na?\nA?\n"}}
+{"name":"edge-100","argv":["-v","IGNORECASE=1","/a\\u20ac/ { n++ } END { print n }"],"section":"edges","stdin":{"text":"a?\nA?\nx\n"}}
