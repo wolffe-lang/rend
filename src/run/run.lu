@@ -1599,7 +1599,7 @@ fn in_order(
         return
     }
     let (way, item) = sort_mode(program, mut m, how, line)?
-    let items = items_of(mut m, k, way, true)?
+    let items = items_of(mut m, k, way)?
     for i in ranked_with(program, mut m, mut out, mut s, items, way, item, line)? {
         append_bytes(mut keys, items.keys[i])
         (mut ends).push(keys.len)
@@ -3686,7 +3686,7 @@ fn sort_mode(program: parse.Program, mut m: Machine, how: List[byte], line: int)
     (-1, item)
 }
 
-fn items_of(mut m: Machine, k: int, way: int, want_keys: bool) -> Items ! {halt} {
+fn items_of(mut m: Machine, k: int, way: int) -> Items ! {halt} {
     var items = Items {
         keys: List[List[byte]](),
         values: List[form.Value](),
@@ -3701,28 +3701,25 @@ fn items_of(mut m: Machine, k: int, way: int, want_keys: bool) -> Items ! {halt}
         let need_num = kind_way == BY_NUMBER
         let need_type = kind_way == BY_TYPE
         let need_text = kind_way == BY_TEXT || need_num || need_type
-        let need_keys = want_keys || kind_way == 0 || need_idx
         let all = m.tables[k].hashes.len
         for e in 0..all {
             let h = m.tables[k].hashes[e]
             if h == -1 { continue }
             var key = List[byte]()
             var idx_val = 0.0
-            if need_keys {
-                if h <= -2 {
-                    let n = -2 - h
-                    num.put_int(mut key, n)
-                    if need_idx { idx_val = n as f64 }
+            if h <= -2 {
+                let n = -2 - h
+                num.put_int(mut key, n)
+                if need_idx { idx_val = n as f64 }
+            } else {
+                let start = m.tables[k].starts[e]
+                let end = if e + 1 < all {
+                    m.tables[k].starts[e + 1]
                 } else {
-                    let start = m.tables[k].starts[e]
-                    let end = if e + 1 < all {
-                        m.tables[k].starts[e + 1]
-                    } else {
-                        m.tables[k].keys.len
-                    }
-                    for j in start..end { (mut key).push(m.tables[k].keys[j]) }
-                    if need_idx { idx_val = num.parse(key, 0, key.len, m.strict) }
+                    m.tables[k].keys.len
                 }
+                for j in start..end { (mut key).push(m.tables[k].keys[j]) }
+                if need_idx { idx_val = num.parse(key, 0, key.len, m.strict) }
             }
             let v = element_value(m.tables, ELEMENT + k * PER_TABLE + e)
             var text = List[byte]()
@@ -3972,7 +3969,7 @@ fn sort(
     if count > 2 { how = argument_text(program, mut m, mut output, mut s, at, 2)? }
     if how.len == 0 { how = (if by_key then "@ind_str_asc" else "@val_type_asc").bytes() }
     let (way, item) = sort_mode(program, mut m, how, line)?
-    let items = items_of(mut m, from, way, by_key)?
+    let items = items_of(mut m, from, way)?
     let places = ranked_with(program, mut m, mut output, mut s, items, way, item, line)?
     table.clear(mut m.tables[to])
     for i in 0..places.len {
