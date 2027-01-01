@@ -44,7 +44,7 @@ awk: cmd. line:1:            ^ syntax error
 ```
 
 Unsupported gawk options are refused by name. This release does not include
-`--posix`, `strftime`, `mktime` or `systime`, or UTF-8 locale support.
+UTF-8 locale support.
 [CONTRACT.md](CONTRACT.md) lists the remaining work.
 
 ## Install

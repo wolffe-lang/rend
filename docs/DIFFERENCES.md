@@ -135,7 +135,7 @@ precision are refused by name.
 ## Extensions
 
 rend runs many POSIX awk programs and selected gawk extensions, including
-`gensub`, `asort`, `PROCINFO["sorted_in"]` and `IGNORECASE`. `--posix`, the clock
-functions and UTF-8 locale support are not in this release. `CONTRACT.md` lists
+`gensub`, `asort`, `PROCINFO["sorted_in"]`, `IGNORECASE`, `--posix` and the clock
+functions. UTF-8 locale support is not in this release. `CONTRACT.md` lists
 the compatibility target and what is not planned. An unsupported option is
 refused by name, not silently ignored.

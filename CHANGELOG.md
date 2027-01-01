@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — 2026-12-28
+## 0.1.0 — 2027-01-01
 
 The first experimental release of Rend, an awk for the C locale. Install `rend`
 without replacing your system `awk`. Archives are available for GNU/Linux
@@ -8,8 +8,7 @@ x86-64 and macOS arm64. The static PAX build is separate.
 
 Rend is checked against gawk 5.4.2 in its default mode on Linux x86-64. It is
 not a complete POSIX or GNU awk replacement. This release does not include
-`--posix`, `strftime`, `mktime` or `systime`, the change to how bit functions
-convert NaN, or UTF-8 locale support. See [the known differences](docs/DIFFERENCES.md).
+UTF-8 locale support. See [the known differences](docs/DIFFERENCES.md).
 
 - The scaffold: the pinned toolchain (wolf 0.2.48, lupin 0.1.64) and oracle
   (gawk 5.4.2), the byte harness, the frozen workloads, scent's regex engine
