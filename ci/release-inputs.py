@@ -60,6 +60,11 @@ def main():
         require(path.is_file() and not path.is_symlink() and path.read_bytes().strip(), "release-notices", f"missing or empty: {rel}")
     print("PASS release-config single-binary experimental distribution-notices")
 
+    pin = re.search(r'(?ms)^\[scent\]$.*?^rev = "([0-9a-f]{40})"$', (ROOT / "vendor.toml").read_text())
+    carried = re.findall(r"wolffe-lang/scent/tree/([0-9a-f]{40})", (ROOT / "notices/SOURCE-CARRY").read_text())
+    require(pin and carried == [pin[1]], "release-notices", "the carried-source notice does not name vendor.toml's scent revision")
+    print(f"PASS release-carried-source {pin[1][:8]}")
+
 
 if __name__ == "__main__":
     main()
