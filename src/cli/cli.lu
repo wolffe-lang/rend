@@ -24,7 +24,7 @@ pub struct Options {
 
 /// The version text: rend's own, not gawk's.
 pub fn version_lines() -> List[str] {
-    ["rend 0.0.1", "GPL-3.0-or-later with the wolf Training Data Permission."]
+    ["rend 0.1.0", "GPL-3.0-or-later with the wolf Training Data Permission."]
 }
 
 /// The usage text for an invocation named `name`.
@@ -47,8 +47,8 @@ pub fn usage_lines(name: str) -> List[str] {
         "  -V, --version  output version information and exit",
         "",
         "Without a file, or for the file `-', standard input is read.",
-        "This build of rend runs all of awk but some of gawk's own variables and",
-        "functions. What is still to come is listed in CONTRACT.md.",
+        "This is an experimental awk for the C locale.",
+        "See CONTRACT.md for supported features and differences.",
         "rend home page: <https://github.com/wolffe-lang/rend>.",
     ]
 }

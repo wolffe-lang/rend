@@ -5,7 +5,8 @@ for byte with gawk 5.4.2.
 
 ## Status
 
-**Not an awk yet.** rend reads the whole language and runs much of it:
+**Experimental.** rend is an awk for the C locale, not a complete POSIX or GNU
+awk replacement. It reads the language and runs many common programs:
 `BEGIN`, `END`, patterns and ranges; tests and loops, `next` and `exit`; regular
 expressions, with `~` and `!~`; the functions on texts and numbers, and `split`;
 arrays, with `in` and `delete`; `print`, `printf` and `sprintf`; files and commands,
@@ -42,8 +43,18 @@ awk: cmd. line:1: { print $1 ) }
 awk: cmd. line:1:            ^ syntax error
 ```
 
-gawk's own extensions are refused by name. [CONTRACT.md](CONTRACT.md)
-lists what comes, in order, with what will prove each part.
+Unsupported gawk options are refused by name. This release does not include
+UTF-8 locale support.
+[CONTRACT.md](CONTRACT.md) lists the remaining work.
+
+## Install
+
+From the [releases page](https://github.com/wolffe-lang/rend/releases), download
+and verify the archive and SHA-256 file for GNU/Linux x86-64 or macOS arm64.
+Extract the archive and put the `rend` executable in a directory you control on
+`PATH`, such as `~/.local/bin`. The GNU/Linux archive uses the system glibc.
+Neither archive installs an `awk` alias or replaces your system `awk`. The
+static x86-64 build for PAX is built and checked separately.
 
 ## How it is checked
 
@@ -74,8 +85,8 @@ and black-box runs of the pinned build. No awk implementation's source is read.
 
 The regular expression engine in `src/re/` is
 [scent](https://github.com/wolffe-lang/scent)'s, this organisation's own `grep`,
-carried byte for byte and checked by `tools/check-vendor`. No command uses it
-yet.
+carried byte for byte and checked by `tools/check-vendor`. Rend uses it for
+regular-expression matching.
 
 ## Build and test
 

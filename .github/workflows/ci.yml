@@ -90,6 +90,8 @@ jobs:
       - run: python3 -I ci/tiers-test.py
       - name: every workflow file parses and has a workflow's shape (ci/workflows-test.py)
         run: python3 -I ci/workflows-test.py
+      - name: release metadata and distribution notices
+        run: python3 -I ci/release-inputs.py
       - name: the toolchain fetch retried through any error (ci/fetch-retry-test.py)
         run: python3 -I ci/fetch-retry-test.py
       - run: python3 -I ci/oracle-inputs-test.py
@@ -190,6 +192,11 @@ jobs:
       - name: The static build, twice (tools/mkrend)
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
         run: tools/in-container tools/mkrend target/mkrend
+      - name: Static Rend reports the released version and runs a field sum
+        if: ${{ !cancelled() && steps.image.outcome == 'success' }}
+        run: |
+          version=$(python3 -I ci/release-inputs.py --version)
+          tools/in-container python3 -I ci/release-archive.py static "$version" target/mkrend/rend
       # Its live run against the pinned gawk; only a run with nothing wrong writes the reference.
       - name: GNU oracle, the static build, capturing gawk's outcomes
         if: ${{ !cancelled() && steps.image.outcome == 'success' }}
